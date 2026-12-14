@@ -1,9 +1,31 @@
 :root { --ion-font-family: system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; --ion-background-color: #f6f5ef; --ion-text-color: #183b36; --ion-color-primary: #286557; --ion-color-primary-contrast: #ffffff; }
 main { max-width: 760px; margin: 0 auto; padding: 64px 24px; }
 .account-bar { display: flex; align-items: center; justify-content: space-between; }
-.login { max-width: 440px; }
+.login { box-sizing: border-box; width: 100%; max-width: 440px; padding: max(28px,env(safe-area-inset-top)) clamp(16px,6vw,28px) calc(24px + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
 .login form, .password-form { display: grid; gap: 18px; margin-top: 32px; }
-.login label { display: grid; gap: 8px; color: #344b45; font-size: 14px; }
+/* iPhone 聚焦小字号输入框时会自动放大页面，保留用户手动缩放能力。 */
+ion-content:has(> .login) { --background: #f4f6fa; }
+.login { --ink: #182b40; --accent: #345d92; --muted: #526780; --surface: white; --outline: #95a9c0; color: var(--ink); }
+.login .brand { color: var(--accent); margin: 8px 0 16px; font-weight: 700; }
+.login h1 { margin: 0 0 16px; font-size: 28px; }
+.login .note { color: var(--muted); margin-top: 12px; }
+.login form, .login fieldset, .login label { display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; }
+.login form { margin-top: 24px; }
+.login label { gap: 8px; color: var(--ink); font-size: 15px; font-weight: 500; }
+.login input, .login button { box-sizing: border-box; width: 100%; min-width: 0; min-height: 50px; padding: 12px 14px; font-size: 16px; line-height: 1.4; border-radius: 12px; }
+.login input { appearance: none; border: 1px solid var(--outline); background: var(--surface); color: var(--ink); }
+.login input::placeholder { color: var(--muted); opacity: 1; font-weight: 400; }
+.login input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.login button { background: #345d92; color: white; font-weight: 600; }
+.login button:disabled { background: #dbe4ef; color: #415877; opacity: 1; }
+.login .login-links { display: flex; justify-content: space-between; flex-wrap: wrap; margin-top: 12px; }
+.login a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
+@media (prefers-color-scheme: dark) {
+  ion-content:has(> .login) { --background: #101927; }
+  .login { color-scheme: dark; --ink: #eef5ff; --accent: #b2d3ff; --muted: #b9cbe1; --surface: #19293b; --outline: #637f9f; }
+  .login button:disabled { background: #293e59; color: #c3d5e9; }
+  .login .error { color: #ffafa7; }
+}
 .error { color: #a52f2f; }
 .brand { font-size: 12px; letter-spacing: .2em; }
 h1 { margin: 48px 0 24px; font-size: clamp(32px, 6vw, 56px); line-height: 1.3; }

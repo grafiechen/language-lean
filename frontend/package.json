@@ -11,6 +11,7 @@
     "build": "vue-tsc --noEmit && vite build",
     "test": "vitest run",
     "test:mobile": "node mobile-check.cjs",
+    "test:login": "node login-mobile.cjs",
     "preview": "vite preview --host 127.0.0.1",
     "deploy": "wrangler deploy",
     "preview:cloudflare": "wrangler preview"

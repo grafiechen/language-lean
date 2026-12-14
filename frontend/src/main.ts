@@ -40,7 +40,7 @@ router.beforeEach(async to => {
   if (!auth.checked) {
     try { await auth.restore() } catch { /* The login page handles connectivity failures. */ }
   }
-  if (to.meta.requiresAuth && !auth.authenticated) return '/login'
+  if (to.meta.requiresAuth && !auth.authenticated) return to.path === '/study' ? '/login?next=study' : '/login'
   if (to.meta.requiresServer && (!auth.serverAuthenticated || !navigator.onLine)) return '/offline'
   if (to.meta.requiresAdmin && !auth.user?.roles.includes('ADMIN')) return '/'
   if (to.path === '/login' && auth.serverAuthenticated && to.query.reauth !== '1') return '/'

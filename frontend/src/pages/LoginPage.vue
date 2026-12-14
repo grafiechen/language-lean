@@ -2,7 +2,7 @@
 import { onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useRoute } from 'vue-router'
-import { IonPage, IonContent, IonInput, IonButton, onIonViewWillLeave } from '@ionic/vue'
+import { IonPage, IonContent, onIonViewWillLeave } from '@ionic/vue'
 import { useAuth } from '../features/auth/store'
 const identifier = ref('')
 const password = ref('')
@@ -18,7 +18,7 @@ async function submit() {
   if (auth.busy || !identifier.value.trim() || !password.value) return
   if (await auth.login(identifier.value.trim(), password.value)) {
     clearPassword()
-    await router.replace('/')
+    await router.replace(route.query.next === 'study' ? '/study' : '/')
   }
 }
 </script>
@@ -29,16 +29,17 @@ async function submit() {
       <h1>继续学习</h1>
       <p v-if="route.query.closed === '1'" role="status">账号已注销。再次创建同名账号将从零开始。</p>
       <form @submit.prevent="submit">
-        <label>用户名或邮箱<ion-input v-model="identifier" autocomplete="username" fill="outline" /></label>
-        <label>密码<ion-input v-model="password" type="password" autocomplete="current-password" fill="outline" /></label>
+        <label>用户名或邮箱<input type="text" v-model="identifier" name="username" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="输入用户名或邮箱"></label>
+        <label>密码<input v-model="password" name="password" type="password" required autocomplete="current-password" enterkeyhint="go" placeholder="输入密码"></label>
         <p v-if="auth.error" class="error" role="alert">{{ auth.error }}</p>
-        <ion-button expand="block" type="submit" :disabled="auth.busy || !identifier.trim() || !password">
+        <button type="submit" :disabled="auth.busy || !identifier.trim() || !password">
           {{ auth.busy ? '正在登录…' : '登录' }}
-        </ion-button>
+        </button>
       </form>
-      <p class="note">第一版账号由管理员创建。</p>
-      <p><router-link to="/forgot-password">忘记密码？</router-link></p>
-      <router-link to="/offline">使用已准备的离线内容</router-link>
+      <div class="login-links">
+        <router-link to="/forgot-password">忘记密码？</router-link>
+        <router-link to="/offline">离线学习</router-link>
+      </div>
     </main>
   </ion-content></ion-page>
 </template>
