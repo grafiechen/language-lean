@@ -38,6 +38,13 @@ import {
 import { read, save, sync } from "../features/mobile/store";
 import { ApiError } from "../shared/api";
 import { candidates } from "../features/mobile/dictionary";
+import {
+  examples,
+  spoken,
+  planAudio,
+  importClips,
+} from "../features/mobile/clips";
+import { accountKey } from "../platform/web/database";
 const auth = useAuth(),
   router = useRouter(),
   route = useRoute();
@@ -211,6 +218,7 @@ onIonViewWillLeave(() => {
   ready.value = false;
   selected.value = draft.value = undefined;
   backup.value = undefined;
+  clipStatus.value = "";
   response.value = "";
   state.value = fresh();
   incoming.value = undefined;
@@ -286,15 +294,185 @@ async function reverse() {
   }
 }
 let audio: SpeechSynthesisUtterance | undefined;
+const clipBusy = ref(false),
+  clipStatus = ref(""),
+  clipVersion = ref(0);
+const clipMap = shallowRef(new Map<string, Blob>());
+const clipReady = ref(false);
+const coverage = ref("");
+/** 只读取主键统计覆盖率，不把整本词书的 MP3 加载进内存。 */
+watch([page, ready, state, clipVersion], async (_, __, cancel) => {
+  let stale = false;
+  cancel(() => (stale = true));
+  coverage.value = "";
+  if (page.value !== 4 || !ready.value) return;
+  const texts = new Set<string>();
+  for (const i of state.value.items)
+    if (!i.archived) {
+      texts.add(spoken(i));
+      for (const example of examples(i)) texts.add(example);
+    }
+  try {
+    const keys = await db.mobileClips
+      .where("accountKey")
+      .equals(accountKey(scope()))
+      .primaryKeys();
+    if (!stale)
+      coverage.value =
+        "本机已备齐 " +
+        keys.filter((k) => texts.has(k[1])).length +
+        " / " +
+        texts.size +
+        " 段";
+  } catch {
+    if (!stale) coverage.value = "无法读取本机音频数量";
+  }
+});
+let playing: HTMLAudioElement | undefined,
+  url = "";
+/** 题目变动时先从 IndexedDB 取出本题音频，保证点击回调内同步调用 play。 */
+watch([current, selected, page, ready, clipVersion], async (_, __, cancel) => {
+  let stale = false;
+  cancel(() => (stale = true));
+  clipMap.value = new Map();
+  clipReady.value = false;
+  const i =
+    page.value === 5
+      ? current.value
+      : page.value === 10
+        ? selected.value
+        : undefined;
+  if (!ready.value || !i) return;
+  const key = accountKey(scope());
+  try {
+    const rows = await db.mobileClips.bulkGet(
+      [spoken(i), ...examples(i)].map((t) => [key, t]),
+    );
+    if (!stale)
+      clipMap.value = new Map(
+        rows.filter((r) => !!r).map((r) => [r.text, r.blob]),
+      );
+  } catch {
+    if (!stale) msg.value = "本地音频读取失败，可使用系统朗读";
+  } finally {
+    if (!stale) clipReady.value = true;
+  }
+});
+/** 导出仅限朗读材料，不包含作答、用户信息或复习进度。 */
+async function exportAudio(missing: boolean) {
+  if (clipBusy.value) return;
+  clipBusy.value = true;
+  clipStatus.value = "整理日语文本…";
+  const account = scope();
+  try {
+    const plan = await planAudio(state.value.items);
+    if (missing) {
+      const keys = await db.mobileClips
+        .where("accountKey")
+        .equals(accountKey(account))
+        .primaryKeys();
+      const known = new Set(keys.map((k) => k[1]));
+      plan.clips = plan.clips.filter((c) => !known.has(c.text));
+    }
+    if (!ready.value || owner !== account.userId) return;
+    if (plan.clips.length) download(plan, "jp-audio-plan");
+    clipStatus.value = plan.clips.length
+      ? "已导出 " + plan.clips.length + " 段日语文本"
+      : "没有需要导出的内容";
+  } catch {
+    clipStatus.value = "导出失败，请检查浏览器存储及安全连接";
+  } finally {
+    clipBusy.value = false;
+  }
+}
+async function uploadAudio(e: Event) {
+  const input = e.target as HTMLInputElement,
+    files = Array.from(input.files ?? []);
+  input.value = "";
+  if (clipBusy.value || !files.length) return;
+  clipBusy.value = true;
+  const account = scope();
+  let matched = 0,
+    skipped = 0;
+  try {
+    for (const [index, file] of files.entries()) {
+      if (!ready.value || owner !== account.userId) return;
+      clipStatus.value = "正在读取第 " + (index + 1) + " 包";
+      const result = await importClips(
+        db,
+        account,
+        state.value.items,
+        file,
+        (n, total) =>
+          (clipStatus.value =
+            "校验 " +
+            (index + 1) +
+            " / " +
+            files.length +
+            " 包 · " +
+            n +
+            " / " +
+            total),
+      );
+      matched += result.matched;
+      skipped += result.skipped;
+      clipVersion.value++;
+    }
+    clipStatus.value =
+      "已匹配 " +
+      matched +
+      " 段，跳过 " +
+      skipped +
+      " 段。重复导入不会增加副本。";
+  } catch (err) {
+    clipStatus.value =
+      "已保存 " +
+      matched +
+      " 段。当前包未写入，检查 ZIP 完整性、词书及设备空间。" +
+      (err instanceof Error ? err.message.slice(0, 90) : "");
+  } finally {
+    clipBusy.value = false;
+  }
+}
 function stop() {
+  if (playing) {
+    playing.pause();
+    playing.removeAttribute("src");
+    playing = undefined;
+  }
+  if (url) {
+    URL.revokeObjectURL(url);
+    url = "";
+  }
   if (audio) {
     audio = undefined;
     window.speechSynthesis?.cancel();
   }
 }
-function speak(i: Item) {
+function speak(i: Item, text = spoken(i)) {
   stop();
   msg.value = "";
+  const clip = clipMap.value.get(text);
+  if (clip) {
+    const player = new Audio();
+    playing = player;
+    url = URL.createObjectURL(clip);
+    player.src = url;
+    player.defaultPlaybackRate = player.playbackRate = state.value.speed;
+    player.preservesPitch = true;
+    player.onended = () => {
+      if (playing === player) stop();
+    };
+    const fail = () => {
+      if (playing === player) {
+        stop();
+        msg.value = "本地音频播放失败，请重新导入或跳过本题";
+      }
+    };
+    player.onerror = fail;
+    void player.play().catch(fail);
+    return;
+  }
   try {
     const synth = window.speechSynthesis;
     const voices = synth
@@ -304,9 +482,7 @@ function speak(i: Item) {
     const voice = voices.find((v) => navigator.onLine || v.localService);
     if (!voice && (!navigator.onLine || synth.getVoices().length))
       throw Error("请先安装日语语音，或跳过本题");
-    const u = new SpeechSynthesisUtterance(
-      i.kind === "word" ? i.reading || i.word : i.word,
-    );
+    const u = new SpeechSynthesisUtterance(text);
     u.lang = "ja-JP";
     u.voice = voice ?? null;
     u.rate = state.value.speed;
@@ -789,6 +965,30 @@ async function search(id?: string, target = 0, query = q.value) {
               </button>
             </section>
             <section>
+              <h2>离线日语音频</h2>
+              <b>{{ coverage }}</b>
+              <small
+                >导出未移出的单词、句子和例句。导入的 MP3
+                仅保存在此设备，优先播放，缺少时使用系统朗读。请另外保留
+                ZIP。</small
+              >
+              <button :disabled="clipBusy" @click="exportAudio(false)">
+                导出全部朗读清单
+              </button>
+              <button :disabled="clipBusy" @click="exportAudio(true)">
+                仅导出缺少音频的文本
+              </button>
+              <label
+                >导入日语音频包 ZIP<input
+                  type="file"
+                  multiple
+                  accept=".zip"
+                  :disabled="clipBusy"
+                  @change="uploadAudio"
+              /></label>
+              <small role="status">{{ clipStatus }}</small>
+            </section>
+            <section>
               <h2>数据与同步</h2>
               <button :disabled="syncing" @click="retry">立即同步</button>
               <small
@@ -839,7 +1039,8 @@ async function search(id?: string, target = 0, query = q.value) {
                   "
                 >
                   <div class="line">
-                    <button @click="speak(current)">朗读 / 重播</button
+                    <button :disabled="!clipReady" @click="speak(current)">
+                      朗读 / 重播</button
                     ><select
                       aria-label="语速"
                       :value="state.speed"
@@ -861,6 +1062,14 @@ async function search(id?: string, target = 0, query = q.value) {
                   ><h2 lang="ja">{{ current.word }}　{{ current.reading }}</h2>
                   {{ current.meaning }}
                   <p>{{ current.example }}</p>
+                  <button
+                    v-for="(ex, n) in examples(current)"
+                    :key="n"
+                    :disabled="!clipReady"
+                    @click="speak(current, ex)"
+                  >
+                    朗读例句 {{ n + 1 }}
+                  </button>
                   <small>{{ current.notes }} {{ current.source }}</small>
                   <input
                     placeholder="错误类型（可选）"
@@ -929,7 +1138,7 @@ async function search(id?: string, target = 0, query = q.value) {
                 word: '日语原文',
                 reading: '假名',
                 meaning: '释义或翻译',
-                example: '例句与搭配',
+                example: '例句与搭配（每行一句，译文前加「 · 」）',
                 notes: '关联词汇、语法与备注',
                 tags: '标签',
                 level: '等级',
@@ -1051,7 +1260,17 @@ async function search(id?: string, target = 0, query = q.value) {
               {{ selected.meaning }}
               <p>{{ selected.example }}</p>
               <small>{{ selected.notes }} {{ selected.source }}</small
-              ><button @click="speak(selected)">朗读</button>
+              ><button :disabled="!clipReady" @click="speak(selected)">
+                朗读
+              </button>
+              <button
+                v-for="(ex, n) in examples(selected)"
+                :key="n"
+                :disabled="!clipReady"
+                @click="speak(selected, ex)"
+              >
+                朗读例句 {{ n + 1 }}
+              </button>
             </section>
             <button
               v-for="m in choices.filter((m) => eligible(selected!, m))"

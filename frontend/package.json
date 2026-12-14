@@ -18,6 +18,7 @@
   "dependencies": {
     "@ionic/vue": "^8.0.0",
     "@ionic/vue-router": "^8.0.0",
+    "@zip.js/zip.js": "^2.27.0",
     "dexie": "^4.0.0",
     "papaparse": "^5.7.2",
     "pinia": "^3.0.0",

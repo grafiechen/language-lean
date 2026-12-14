@@ -14,7 +14,7 @@ const baseline = { item: { progressEpoch: 'epoch', progressVersion: '0', lastRev
 async function seed() {
   for (const scope of [owner, other]) for (const table of db.tables) await table.put({
     accountKey: accountKey(scope), eventId: 'event', batchId: 'batch', learningItemId: 'item',
-    audioVersionId: 'audio', wordbookId: 'book', revision: 4, username: 'same-name', privateBody: 'private',
+    audioVersionId: 'audio', text: 'きょか', wordbookId: 'book', revision: 4, username: 'same-name', privateBody: 'private',
   })
 }
 beforeEach(async () => {

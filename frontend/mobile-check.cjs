@@ -84,6 +84,11 @@ const entry = {
         await click("查询");
         await p.getByText(/許可.*查看义项/).click();
         await p.locator(".row").first().click();
+        if (process.env.MOBILE_AUDIO_SOURCE)
+          await p
+            .locator("textarea")
+            .nth(3)
+            .fill("駅で友達に会います。 · 在车站见朋友。");
         assert(
           (await p.locator("textarea").nth(2).inputValue()).includes("批准"),
         );
@@ -150,6 +155,67 @@ const entry = {
         assert(!prompt.includes("許可") && prompt.includes("朗读不可用"));
         await click("跳过 · 不评分");
         assert((await p.locator("main").innerText()).includes("已评 0 次"));
+        if (process.env.MOBILE_AUDIO_SOURCE) {
+          // 直接使用导出文件调用本地脚本，复用已有音频，禁止联网生成。
+          const path = require("node:path");
+          const dir = fs.mkdtempSync(
+            path.join(require("node:os").tmpdir(), "study-audio-"),
+          );
+          await click("设置");
+          const pending = p.waitForEvent("download");
+          await click("导出全部朗读清单");
+          const plan = await (await pending).path();
+          const raw = fs.readFileSync(plan, "utf8");
+          assert(!raw.includes("在车站") && !raw.includes("reviews"));
+          const run = require("node:child_process").spawnSync(
+            process.env.MOBILE_PYTHON || "python",
+            [
+              "../tools/mobile_audio.py",
+              plan,
+              "--reuse",
+              process.env.MOBILE_AUDIO_SOURCE,
+              "--output",
+              dir,
+            ],
+            { encoding: "utf8" },
+          );
+          assert([0, 2].includes(run.status), run.stderr);
+          const zip = path.join(
+            dir,
+            fs.readdirSync(dir).find((s) => s.endsWith(".zip")),
+          );
+          await p.locator('input[accept=".zip"]').setInputFiles(zip);
+          await p.getByText(/已匹配 2 段/).waitFor();
+          await click("仅导出缺少音频的文本");
+          await p.getByText("已导出 1 段日语文本").waitFor();
+          await p.reload();
+          await p.getByText("本机已备齐 2 / 3 段").waitFor();
+          await click("词库");
+          await p.locator(".row").filter({ hasText: "許可" }).first().click();
+          await p.evaluate(() => {
+            window.played = [];
+            const Original = window.Audio;
+            window.Audio = function () {
+              const player = new Original();
+              player.addEventListener("ended", () =>
+                window.played.push(player.duration),
+              );
+              return player;
+            };
+          });
+          await p.context().setOffline(true);
+          await click("朗读");
+          await p.waitForFunction(() => window.played.length === 1, null, {
+            timeout: 6000,
+          });
+          await click("朗读例句 1");
+          await p.waitForFunction(() => window.played.length === 2, null, {
+            timeout: 8000,
+          });
+          const durations = await p.evaluate(() => window.played);
+          assert(durations[0] > 0 && durations[1] > durations[0]);
+          console.log("offline MP3 seconds", durations);
+        }
         console.log(width, "passed");
       } catch (e) {
         console.log(await p.locator("body").innerText());
