@@ -19,6 +19,7 @@ const pinia = createPinia()
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    { path: '/study', component: () => import('./pages/StudyPage.vue'), meta: { requiresAuth: true } },
     { path: '/', component: HomePage, meta: { requiresAuth: true } },
     { path: '/login', component: LoginPage },
     { path: '/forgot-password', component: () => import('./pages/PasswordRecoveryPage.vue') },

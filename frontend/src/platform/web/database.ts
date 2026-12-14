@@ -34,6 +34,8 @@ export function confirmedAccountClosed(key: string): boolean {
 }
 /** 浏览器端学习数据库，数据表都按账号分区。 */
 export class LearningDatabase extends Dexie {
+  mobile!: Table<{ accountKey: string; revision: number; payload: import('../../features/mobile/study').Study
+    base?: string | null; pending?: string[] }, string>
   pending!: Table<PendingRow, [string, string]>
   drafts!: Table<DraftRow, [string, string]>
   states!: Table<StateRow, [string, string]>
@@ -55,6 +57,8 @@ export class LearningDatabase extends Dexie {
     this.version(3).stores({ accounts: 'accountKey, serverId', preparations: '[accountKey+wordbookId], accountKey' })
     this.version(4).stores({ issues: '[accountKey+eventId], accountKey', syncMeta: 'accountKey' })
     this.version(5).stores({ projections: '[accountKey+eventId], accountKey' })
+    // 新卡片与原三档状态分离，沿用账号注销清理机制。
+    this.version(6).stores({ mobile: 'accountKey' })
   }
 }
 /** 未确认事件的计算结果，与服务器确认状态分表保存，不冒充正式上传。 */

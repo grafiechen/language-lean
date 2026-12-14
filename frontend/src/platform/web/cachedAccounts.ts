@@ -19,7 +19,8 @@ export async function availableCachedAccounts(serverId: string): Promise<CachedA
   const available: CachedAccountRow[] = []
   for (const row of rows) {
     if (confirmedAccountClosed(row.accountKey) || (await learningDatabase.syncMeta.get(row.accountKey))?.retired) continue
-    if (await learningDatabase.preparations.where('accountKey').equals(row.accountKey).count()
+    if (await learningDatabase.mobile.where('accountKey').equals(row.accountKey).count()
+      || await learningDatabase.preparations.where('accountKey').equals(row.accountKey).count()
       || await learningDatabase.resources.where('accountKey').equals(row.accountKey).count()
       || await learningDatabase.pending.where('accountKey').equals(row.accountKey).count()
       || await learningDatabase.drafts.where('accountKey').equals(row.accountKey).count()) available.push(row)

@@ -1,0 +1,167 @@
+import "fake-indexeddb/auto";
+import Dexie from "dexie";
+import { candidates } from "./dictionary";
+import type { PublicEntry } from "../dictionary/types";
+it("按义项保留英文回退和独立例句出处，不显示封禁词", () => {
+  const entry: PublicEntry = {
+    id: crypto.randomUUID(),
+    written: "猫",
+    languageCode: "ja",
+    scriptCode: "Jpan",
+    originType: "IMPORT",
+    status: "PUBLISHED",
+    currentRevision: 1,
+    hasDraft: false,
+    content: {
+      schemaVersion: 1,
+      sourceName: "JMdict",
+      license: "CC BY-SA 4.0",
+      readings: [],
+      senses: [
+        {
+          id: crypto.randomUUID(),
+          partOfSpeech: "noun",
+          gloss: "cat",
+          examples: [
+            {
+              id: crypto.randomUUID(),
+              text: "猫です。",
+              pronunciationText: "ねこです。",
+              translation: "A cat.",
+              translationLanguage: "en",
+              translations: {
+                "zh-Hans": {
+                  text: "是猫。",
+                  sourceName: "例句译者",
+                  license: "CC0",
+                },
+              },
+            },
+          ],
+        },
+      ],
+    },
+  };
+  const rows = candidates(entry, "我的词书");
+  expect(rows[0]?.meaning).toBe("cat");
+  expect(rows[0]?.notes).toBe("English");
+  expect(rows[1]?.kind).toBe("sentence");
+  expect(rows[1]?.meaning).toBe("是猫。");
+  expect(rows[1]?.source).toContain("例句译者");
+  expect(candidates({ ...entry, status: "BANNED" }, "我的词书")).toEqual([]);
+});
+import { it, expect } from "vitest";
+import {
+  begin,
+  plan,
+  day,
+  preview,
+  fresh,
+  rate,
+  undo,
+  active,
+  restore,
+  report,
+  mergeReport,
+} from "./study";
+import { read, save } from "./store";
+import { LearningDatabase } from "../../platform/web/database";
+const now = new Date("2026-12-15T15:00:00Z");
+it("从 v5 增量升级保留旧待提交事件和账号分区", async () => {
+  const name = crypto.randomUUID(),
+    legacy = new Dexie(name);
+  legacy.version(5).stores({
+    pending: "[accountKey+eventId], accountKey",
+    accounts: "accountKey, serverId",
+  });
+  const old = {
+    accountKey: "legacy",
+    eventId: crypto.randomUUID(),
+    payload: { finalRating: "GOOD" },
+  };
+  await legacy.table("pending").put(old);
+  await legacy
+    .table("accounts")
+    .put({ accountKey: "legacy", serverId: "site" });
+  legacy.close();
+  const db = new LearningDatabase(name);
+  try {
+    expect(await db.pending.get(["legacy", old.eventId])).toEqual(old);
+    expect(await db.accounts.count()).toBe(1);
+    expect(await db.mobile.count()).toBe(0);
+  } finally {
+    await db.delete();
+  }
+});
+it("跨库报告往返与幂等，相同事件不同内容拒绝合并", () => {
+  const s = setup();
+  rate(s, s.items[0]!.id, 2, "きょか", 500, "", now);
+  const data = report(s, "", "9999");
+  const imported = mergeReport(fresh(), data);
+  expect(mergeReport(imported, data)).toEqual(imported);
+  data.reviews[0]!.rating = 4;
+  expect(() => mergeReport(imported, data)).toThrow("冲突");
+});
+it("句子按模式隔离，原文和答案只来自用户词库", () => {
+  const s = fresh();
+  s.items = preview(
+    '[{"kind":"sentence","word":"雨です。","meaning":"下雨了。"}]',
+    s,
+    "我的词书",
+  ).accepted;
+  expect(plan(s, "reading").newItems).toHaveLength(0);
+  begin(s, "compose", s.items);
+  rate(s, s.items[0]!.id, 3, "", 1300);
+  expect(s.reviews[0]!.correctAnswer).toBe("雨です。");
+  expect(plan(s, "translate").newItems).toHaveLength(1);
+});
+function setup() {
+  const s = fresh();
+  s.items = preview(
+    "word,reading,meaning\n許可,きょか,许可",
+    s,
+    s.decks[0]!,
+  ).accepted;
+  begin(s, "reading", s.items);
+  return s;
+}
+it("跨日、四档调度、重复事件、独立卡和撤销审计", () => {
+  for (const g of [1, 2, 3, 4] as const) {
+    const s = setup(),
+      id = s.items[0]!.id,
+      event = crypto.randomUUID();
+    rate(s, id, g, "", 300, "", now, event);
+    rate(s, id, g, "", 300, "", now, event);
+    expect(s.reviews).toHaveLength(1);
+    expect(s.reviews[0]?.response).toBeNull();
+    expect(day(now)).toBe("2026-12-16");
+    expect(plan(s, "reading", "", now).newItems).toHaveLength(0);
+    expect(plan(s, "meaning", "", now).newItems).toHaveLength(1);
+    expect(report(s, "2026-12-16", "2026-12-16").reviews).toHaveLength(1);
+    expect(restore(JSON.parse(JSON.stringify(s)))).toEqual(s);
+    undo(s);
+    expect(active(s)).toHaveLength(0);
+    expect(s.reviews).toHaveLength(1);
+    expect(s.session?.queue).toEqual([id]);
+  }
+});
+it("导入保留 UUID，拒绝重复与损坏引用", () => {
+  const s = setup();
+  expect(preview(JSON.stringify(s.items), s, "x").errors).toHaveLength(1);
+  expect(() => restore({ ...s, items: [] })).toThrow();
+});
+it("刷新恢复、账号隔离与并发拒绝", async () => {
+  const db = new LearningDatabase(crypto.randomUUID()),
+    scope = { userId: "a", serverId: "local" };
+  try {
+    const s = setup();
+    await save(db, scope, 0, s);
+    expect((await read(db, scope)).payload).toEqual(s);
+    expect((await read(db, { ...scope, userId: "b" })).payload.items).toEqual(
+      [],
+    );
+    await expect(save(db, scope, 0, s)).rejects.toThrow("其他窗口");
+  } finally {
+    await db.delete();
+  }
+});

@@ -32,6 +32,41 @@ class DictionaryIntegrationTest {
     @Autowired LanguageAdminService languages;
     @Autowired SystemDictionaryService systemDictionaries;
 
+    /** 新版迁移在旧表之上执行，验证账号隔离、幂等、断线冲突和历史保护。 */
+    @Test
+    @org.springframework.test.context.jdbc.Sql("/db/migration/V23__mobile_study.sql")
+    void mobileSync() throws Exception {
+        var user = accounts.saveAndFlush(UserAccountEntity.create("mobile", "mobile@example.com",
+            encoder.encode("Mobile12!"), Set.of(Role.USER)));
+        var reader = login("mobile", "Mobile12!");
+        var admin = login("editor", "Editor12!");
+        String path = "/api/v1/learning/mobile";
+        assertEquals(401, get(client(), path).statusCode());
+        var data = new HashMap<String,Object>();
+        data.put("schemaVersion", "mobile-1");
+        data.put("items", List.of());
+        data.put("decks", List.of("词书"));
+        data.put("reviews", List.of(Map.of("eventId", UUID.randomUUID())));
+        data.put("undos", List.of());
+        UUID version = UUID.randomUUID();
+        var request = new HashMap<String,Object>();
+        request.put("owner", user.getId());
+        request.put("revision", version);
+        request.put("payload", data);
+        assertEquals(403, post(admin, path, request).statusCode());
+        assertEquals(200, post(reader, path, request).statusCode());
+        assertEquals(200, post(reader, path, request).statusCode());
+        assertTrue(get(reader, path).body().contains(version.toString()));
+        assertFalse(get(admin, path).body().contains(version.toString()));
+        request.put("revision", UUID.randomUUID());
+        assertEquals(409, post(reader, path, request).statusCode());
+        request.put("base", version);
+        assertEquals(200, post(reader, path, request).statusCode());
+        request.put("base", request.put("revision", UUID.randomUUID()));
+        data.put("reviews", List.of());
+        assertEquals(409, post(reader, path, request).statusCode());
+    }
+
     /** 多语种内容在草稿、公开和历史恢复中保留，外部出处必须安全且有来源。 */
     @Test
     void retainsTranslationsAndValidatesTheirProvenance() {

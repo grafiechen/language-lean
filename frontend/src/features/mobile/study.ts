@@ -1,0 +1,369 @@
+import {
+  createEmptyCard,
+  fsrs,
+  FSRSVersion,
+  generatorParameters,
+  type Card,
+  type Grade,
+} from "ts-fsrs";
+import { z } from "zod";
+import Papa from "papaparse";
+export const modes = {
+  meaning: "词义",
+  reading: "读音",
+  listening: "听辨",
+  recall: "主动表达",
+  translate: "日译中",
+  compose: "中译日",
+  audio: "听句",
+  shadow: "跟读",
+};
+export type Mode = keyof typeof modes;
+export const choices = Object.keys(modes) as Mode[];
+const mode = z.enum(choices),
+  id = z.uuid(),
+  time = z.iso.datetime(),
+  text = z.string().max(4000);
+export const item = z.object({
+  id,
+  deck: text.min(1),
+  kind: z.enum(["word", "sentence"]),
+  word: text.trim().min(1),
+  reading: text,
+  meaning: text.trim().min(1),
+  example: text,
+  notes: text,
+  source: text,
+  sourceId: text,
+  level: text,
+  tags: text,
+  archived: z.boolean(),
+});
+export type Item = z.infer<typeof item>;
+const card = z.object({
+  due: time,
+  last_review: time.optional(),
+  stability: z.number().nonnegative(),
+  difficulty: z.number().min(0).max(10),
+  elapsed_days: z.int().nonnegative(),
+  scheduled_days: z.int().nonnegative(),
+  reps: z.int().nonnegative(),
+  lapses: z.int().nonnegative(),
+  learning_steps: z.int().nonnegative(),
+  state: z.int().min(0).max(3),
+});
+const log = z.object({
+  eventId: id,
+  sessionId: id,
+  wordId: id,
+  mode,
+  reviewedAt: time,
+  rating: z.int().min(1).max(4),
+  response: text.nullable(),
+  correctAnswer: text,
+  errorType: text,
+  durationMs: z.int().nonnegative(),
+  before: card.nullable(),
+  after: card,
+  algorithm: text,
+  retention: z.number().min(0.7).max(0.97),
+});
+const schema = z.object({
+  schemaVersion: z.literal("mobile-1"),
+  timezone: z.literal("Asia/Tokyo"),
+  decks: z.array(text.min(1)),
+  items: z.array(item),
+  reviews: z.array(log),
+  undos: z.array(z.object({ eventId: id, target: id, at: time })),
+  limit: z.int().min(0).max(500),
+  retention: z.number().min(0.7).max(0.97),
+  speed: z.union([z.literal(0.8), z.literal(1), z.literal(1.2)]),
+  session: z
+    .object({
+      id,
+      mode,
+      queue: z.array(id),
+      total: z.int().nonnegative(),
+      skipped: z.int().nonnegative(),
+    })
+    .nullable(),
+});
+export type Study = z.infer<typeof schema>;
+export function fresh(): Study {
+  return {
+    schemaVersion: "mobile-1",
+    timezone: "Asia/Tokyo",
+    decks: ["我的词书"],
+    items: [],
+    reviews: [],
+    undos: [],
+    session: null,
+    limit: 20,
+    retention: 0.9,
+    speed: 1,
+  };
+}
+export const day = (at: string | Date = new Date()) =>
+  new Date(new Date(at).getTime() + 32400000).toISOString().slice(0, 10);
+export const eligible = (i: Item, m: Mode) =>
+  !i.archived &&
+  (i.kind === "word") === choices.indexOf(m) < 4 &&
+  (m !== "reading" || !!i.reading.trim());
+/** 仅撤销标记影响统计，原记录始终保留。 */
+export function active(s: Study) {
+  const removed = new Set(s.undos.map((u) => u.target));
+  return s.reviews
+    .filter((r) => !removed.has(r.eventId))
+    .sort((a, b) => a.reviewedAt.localeCompare(b.reviewedAt));
+}
+/** 每个知识点按模式独立调度。只为实际评分的卡片保存状态。 */
+export function plan(s: Study, m: Mode, deck = "", now = new Date()) {
+  const history = active(s),
+    last = new Map(
+      history.filter((r) => r.mode === m).map((r) => [r.wordId, r.after]),
+    );
+  const items = s.items.filter(
+    (i) => eligible(i, m) && (!deck || deck === i.deck),
+  );
+  const due = items
+    .filter((i) => last.has(i.id) && Date.parse(last.get(i.id)!.due) <= +now)
+    .sort((a, b) => last.get(a.id)!.due.localeCompare(last.get(b.id)!.due));
+  const used = history.filter(
+    (r) => !r.before && day(r.reviewedAt) === day(now),
+  ).length;
+  return {
+    due,
+    newItems: items
+      .filter((i) => !last.has(i.id))
+      .slice(0, Math.max(0, s.limit - used)),
+  };
+}
+export function begin(s: Study, m: Mode, items: Item[]) {
+  if (s.session?.queue.length) throw Error("请先继续或结束上轮学习");
+  s.session = {
+    id: crypto.randomUUID(),
+    mode: m,
+    total: items.length,
+    queue: items.map((i) => i.id),
+    skipped: 0,
+  };
+}
+/** 保存前核对题目，避免双击跨题。口头自评不伪造转录。 */
+export function rate(
+  s: Study,
+  wordId: string,
+  grade: Grade,
+  response: string,
+  durationMs: number,
+  errorType = "",
+  now = new Date(),
+  eventId = crypto.randomUUID(),
+) {
+  if (s.reviews.some((r) => r.eventId === eventId)) return;
+  const session = s.session,
+    i = s.items.find((i) => i.id === wordId);
+  if (
+    !session ||
+    session.queue[0] !== wordId ||
+    !i ||
+    !eligible(i, session.mode)
+  )
+    throw Error("题目已变动，请刷新");
+  const m = session.mode,
+    before =
+      active(s)
+        .reverse()
+        .find((r) => r.wordId === wordId && r.mode === m)?.after ?? null;
+  const input: Card = before
+    ? {
+        ...before,
+        due: new Date(before.due),
+        last_review: before.last_review
+          ? new Date(before.last_review)
+          : undefined,
+      }
+    : createEmptyCard(now);
+  const result = fsrs({
+    request_retention: s.retention,
+    enable_fuzz: false,
+  }).next(input, now, grade);
+  s.reviews.push(
+    log.parse({
+      eventId,
+      sessionId: session.id,
+      wordId,
+      mode: m,
+      reviewedAt: now.toISOString(),
+      rating: grade,
+      response: response.trim() || null,
+      correctAnswer: answer(i, m),
+      durationMs,
+      errorType,
+      before,
+      after: JSON.parse(JSON.stringify(result.card)),
+      algorithm: FSRSVersion,
+      retention: s.retention,
+    }),
+  );
+  session.queue.shift();
+}
+export function answer(i: Item, m: Mode) {
+  return m === "reading"
+    ? i.reading
+    : ["compose", "recall", "shadow"].includes(m)
+      ? i.word
+      : i.meaning;
+}
+export function undo(s: Study) {
+  const last = active(s)
+    .filter((r) => r.sessionId === s.session?.id)
+    .at(-1);
+  if (!last || !s.session) return;
+  if (!s.items.some((i) => i.id === last.wordId && eligible(i, last.mode)))
+    throw Error("请先恢复关联词句或补全读音");
+  s.undos.push({
+    eventId: crypto.randomUUID(),
+    target: last.eventId,
+    at: new Date().toISOString(),
+  });
+  s.session.queue.unshift(last.wordId);
+}
+/** 预览期间只创建候选项，不能改动现有 UUID、义项和历史。 */
+export function preview(raw: string, s: Study, deck: string) {
+  let rows: unknown[];
+  if (raw.trim().startsWith("[")) rows = JSON.parse(raw);
+  else {
+    const csv = Papa.parse(raw.trim(), {
+      header: true,
+      skipEmptyLines: "greedy",
+    });
+    if (csv.errors.length)
+      throw Error("CSV 格式错误：" + csv.errors[0]!.message);
+    rows = csv.data;
+  }
+  const accepted: Item[] = [],
+    errors: string[] = [];
+  const key = (i: Item) =>
+    JSON.stringify(
+      [i.kind, i.word, i.reading, i.meaning].map((v) =>
+        v.normalize("NFKC").trim(),
+      ),
+    );
+  const ids = new Set(s.items.map((i) => i.id)),
+    keys = new Set(s.items.map(key));
+  for (const [n, row] of rows.entries()) {
+    const r = row as Partial<Item>;
+    const result = item.safeParse({
+      kind: "word",
+      deck,
+      reading: "",
+      example: "",
+      notes: "",
+      source: "个人导入",
+      sourceId: "",
+      level: "",
+      tags: "",
+      ...r,
+      id: r?.id || crypto.randomUUID(),
+      archived: false,
+    });
+    if (!result.success) {
+      errors.push("第 " + (n + 1) + " 条无效，请检查 UUID、word 和 meaning");
+      continue;
+    }
+    const i = result.data;
+    if (ids.has(i.id) || keys.has(key(i))) {
+      errors.push("第 " + (n + 1) + " 条已存在：" + i.word);
+      continue;
+    }
+    ids.add(i.id);
+    keys.add(key(i));
+    accepted.push(i);
+  }
+  return { accepted, errors };
+}
+/** 校验引用和事件唯一性，拒绝混用其他版本备份。 */
+export function restore(value: unknown) {
+  const s = schema.parse(value),
+    ids = new Set(s.items.map((i) => i.id)),
+    events = new Set(s.reviews.map((r) => r.eventId));
+  if (
+    !s.decks.length ||
+    ids.size !== s.items.length ||
+    s.items.some((i) => !s.decks.includes(i.deck)) ||
+    events.size !== s.reviews.length ||
+    new Set([...events, ...s.undos.map((u) => u.eventId)]).size !==
+      events.size + s.undos.length ||
+    s.reviews.some((r) => !ids.has(r.wordId)) ||
+    s.undos.some((u) => !events.has(u.target)) ||
+    s.session?.queue.some(
+      (k) => !s.items.some((i) => i.id === k && eligible(i, s.session!.mode)),
+    )
+  )
+    throw Error("备份存在重复或缺失引用");
+  return s;
+}
+export function report(s: Study, from: string, to: string, sessionId?: string) {
+  const reviews = s.reviews.filter(
+    (r) =>
+      day(r.reviewedAt) >= from &&
+      day(r.reviewedAt) <= to &&
+      (!sessionId || r.sessionId === sessionId),
+  );
+  const ids = new Set(reviews.map((r) => r.wordId));
+  return {
+    schemaVersion: "report-1",
+    timezone: s.timezone,
+    parameters: generatorParameters({
+      request_retention: s.retention,
+      enable_fuzz: false,
+    }),
+    items: s.items.filter((i) => ids.has(i.id)),
+    reviews,
+    undos: s.undos.filter(
+      (u) =>
+        reviews.some((r) => r.eventId === u.target) ||
+        (!sessionId && day(u.at) >= from && day(u.at) <= to),
+    ),
+  };
+}
+
+/** 增量导入只追加从未出现过的事件。同 ID 不同内容时拒绝整批，防止覆写原历史。 */
+export function mergeReport(current: Study, value: unknown) {
+  const input = z
+    .object({
+      schemaVersion: z.literal("report-1"),
+      timezone: z.literal("Asia/Tokyo"),
+      items: schema.shape.items,
+      reviews: schema.shape.reviews,
+      undos: schema.shape.undos,
+    })
+    .parse(value);
+  const s = structuredClone(current);
+  const existing = new Map(s.items.map((i) => [i.id, i]));
+  for (const i of input.items) {
+    const old = existing.get(i.id);
+    if (old && (i.kind !== old.kind || i.word !== old.word))
+      throw Error("同一 UUID 对应不同词句");
+    if (!old) {
+      s.items.push(i);
+      existing.set(i.id, i);
+      if (!s.decks.includes(i.deck)) s.decks.push(i.deck);
+    }
+  }
+  function append<T extends { eventId: string }>(target: T[], rows: T[]) {
+    const seen = new Map(target.map((r) => [r.eventId, r]));
+    for (const r of rows) {
+      const old = seen.get(r.eventId);
+      if (old && JSON.stringify(old) !== JSON.stringify(r))
+        throw Error("事件 ID 冲突");
+      if (!old) {
+        target.push(r);
+        seen.set(r.eventId, r);
+      }
+    }
+  }
+  append(s.reviews, input.reviews);
+  append(s.undos, input.undos);
+  return restore(s);
+}

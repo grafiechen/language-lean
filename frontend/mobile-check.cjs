@@ -1,0 +1,167 @@
+// 只在测试进程解压本地辞书样本。浏览器使用模拟 HTTP，不接触真实用户和数据库。
+const { chromium } = require("playwright");
+const fs = require("fs"),
+  z = require("zlib"),
+  Papa = require("papaparse"),
+  assert = require("assert");
+const id = "ac3a4f91-4aad-5f8c-be8c-2a904874b8b8";
+function extract(f, n) {
+  const line = z
+    .gunzipSync(fs.readFileSync("../data/" + f + ".sql.gz"))
+    .toString()
+    .split("\n")
+    .find((l) => l.includes(id) && l.includes('""'));
+  return JSON.parse(Papa.parse(line, { delimiter: "," }).data[0][n]);
+}
+const content = extract("jmdict/generated/jmdict-initial", 2),
+  translations = extract("tomoshi/generated/tomoshi-translations", 3);
+for (const s of content.senses) s.translations = translations[s.id];
+const entry = {
+  id,
+  content,
+  written: "許可",
+  status: "PUBLISHED",
+  languageCode: "ja",
+  currentRevision: 2,
+};
+(async () => {
+  const server = await (
+    await import("vite")
+  ).preview({
+    root: ".",
+    configFile: false,
+    preview: { host: "127.0.0.1", port: 4589, strictPort: true },
+  });
+  const browser = await chromium.launch();
+  try {
+    for (const width of [320, 390]) {
+      const p = await browser.newPage({
+        viewport: { width, height: 824 },
+        isMobile: true,
+        colorScheme: width === 320 ? "dark" : "light",
+      });
+      p.on("pageerror", (e) => console.log(e.message));
+      p.setDefaultTimeout(3000);
+      const owner = "00000000-0000-4000-8000-000000000001";
+      let remote = { owner, revision: null, payload: null },
+        offline = false;
+      await p.route("**/api/**", (r) => {
+        const u = r.request().url();
+        if (offline) return r.abort();
+        if (u.endsWith("/mobile") && r.request().method() === "POST") {
+          const body = r.request().postDataJSON();
+          assert.equal(body.base, remote.revision);
+          remote = body;
+          return r.fulfill({ json: remote.revision });
+        }
+        return r.fulfill({
+          json: u.endsWith("/csrf")
+            ? { headerName: "X-CSRF", token: "test" }
+            : u.endsWith("/mobile")
+              ? remote
+              : u.includes("/auth/me")
+                ? { id: owner, username: "test", roles: [] }
+                : u.endsWith(id)
+                  ? entry
+                  : { items: [entry], total: 1 },
+        });
+      });
+      const click = async (t) => {
+        await p.getByText(t, { exact: true }).first().click();
+        await p.waitForTimeout(100);
+        assert(
+          await p
+            .locator("main")
+            .evaluate((e) => e.scrollWidth <= e.clientWidth),
+          t,
+        );
+      };
+      try {
+        await p.goto("http://127.0.0.1:4589/study");
+        await click("词库");
+        await click("查辞书");
+        await p.locator("form input").fill("きょか");
+        await click("查询");
+        await p.getByText(/許可.*查看义项/).click();
+        await p.locator(".row").first().click();
+        assert(
+          (await p.locator("textarea").nth(2).inputValue()).includes("批准"),
+        );
+        await click("保存并加入词书");
+        await click("查辞书");
+        await p.locator("form input").fill("許可");
+        await click("查询");
+        await p.getByText(/許可.*查看义项/).click();
+        await p.locator(".row").first().click();
+        await click("保存并加入词书");
+        assert((await p.locator("main").innerText()).includes("词条已存在"));
+        await click("学习");
+        await click("开始学习 · 到期优先");
+        await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+        offline = true;
+        await p.context().setOffline(true);
+        await p.reload();
+        await click("显示答案");
+        await click("简单");
+        await click("撤销上次评分");
+        await click("显示答案");
+        await click("记得");
+        offline = false;
+        await p.context().setOffline(false);
+        await p.waitForTimeout(500);
+        assert.equal(remote.payload.reviews.length, 2);
+        await click("设置");
+        const download = p.waitForEvent("download");
+        await click("导出完整备份");
+        const data = JSON.parse(fs.readFileSync(await (await download).path()));
+        assert.equal(data.reviews.length, 2);
+        assert.equal(data.undos.length, 1);
+        assert(data.items[0].source.includes("Tomoshi"));
+        await click("词库");
+        await p.locator("input[type=file]").setInputFiles({
+          name: "sentences.csv",
+          mimeType: "text/csv",
+          buffer: Buffer.from(
+            "kind,word,meaning\nsentence,もう帰ります。,我这就回去。",
+          ),
+        });
+        await click("确认导入");
+        await click("学习");
+        await p.getByRole("button", { name: /中译日/ }).click();
+        await click("开始学习 · 到期优先");
+        assert(
+          !(await p.locator("main").innerText()).includes("もう帰ります。"),
+        );
+        await click("显示答案");
+        assert(
+          (await p.locator("main").innerText()).includes("もう帰ります。"),
+        );
+        await click("困难");
+        await click("学习");
+        await p.getByRole("button", { name: /听辨/ }).click();
+        await click("开始学习 · 到期优先");
+        await p.evaluate(() =>
+          Object.defineProperty(window, "speechSynthesis", {
+            value: undefined,
+          }),
+        );
+        await click("朗读 / 重播");
+        const prompt = await p.locator("main").innerText();
+        assert(!prompt.includes("許可") && prompt.includes("朗读不可用"));
+        await click("跳过 · 不评分");
+        assert((await p.locator("main").innerText()).includes("已评 0 次"));
+        console.log(width, "passed");
+      } catch (e) {
+        console.log(await p.locator("body").innerText());
+        throw e;
+      }
+      await p.close();
+    }
+  } finally {
+    await browser.close();
+    server.httpServer.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
