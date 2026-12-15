@@ -404,37 +404,32 @@ const entry = {
         await click("记得");
         await p.getByText(/已评 1 次/).waitFor();
         await click("词库");
-        await click("教材与学习进度");
-        await click("基础核心语法10讲");
-        await p.getByLabel("章节", { exact: true }).fill("第一章");
-        await p.getByLabel("知识点").fill("助词");
-        await click("保存章节");
-        await p.getByLabel("学习日期").fill("2020-01-01");
-        await p.getByLabel("实际分钟数").fill("12");
-        await click("标记本次完成章节");
-        await click("记录学习");
-        for (const n of [7, 28]) {
-          const summary = p
-            .locator("summary")
-            .filter({ hasText: "添加复测题" });
-          if (!(await p.getByLabel("新题题面").isVisible()))
-            await summary.click();
-          await p.getByLabel("新题题面").fill("测试题" + n);
-          await p.getByLabel("参考答案").fill("答案" + n);
-          await click("保存新题");
-          await click("开始第 " + n + " 天测验");
-          assert(!(await p.locator("main").innerText()).includes("答案" + n));
-          await p.getByPlaceholder("独立作答").fill("作答" + n);
-          await click("查看参考答案");
-          await click("记得");
-        }
-        await p.reload();
-        await click("第一章 · 助词");
-        await p.getByText("测试题28 · 作答28").waitFor();
-        assert.equal(
-          remote.payload.materials.filter((e) => e.type === "check").length,
-          2,
-        );
+        assert(!(await p.locator("main").innerText()).includes("教材"))
+        await click("管理词书与导入")
+        const sample=p.waitForEvent("download")
+        await click("下载 AI 导入模板")
+        const examples=JSON.parse(fs.readFileSync(await (await sample).path()))
+        const custom={...examples.find(e=>e.deck==="动词活用"),deck:"AI 整理",word:"泳いで",reading:"およいで",meaning:"泳ぐ 的て形"}
+        const before=remote.payload.reviews.length
+        await p.locator("input[type=file]").setInputFiles({name:"practice.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify([custom,custom]))})
+        await p.getByText(/已存在：泳いで/).waitFor()
+        await click("确认导入")
+        await click("复习管理")
+        await p.getByText("选择学习 · 主动表达").waitFor()
+        assert.equal(remote.payload.reviews.length,before)
+        assert.equal(await p.getByText("选择学习 · 词义").count(),0)
+        await click("选择学习 · 主动表达")
+        await click("开始学习 · 到期优先")
+        assert(!(await p.locator("main").innerText()).includes("泳いで"))
+        await click("显示答案")
+        await p.getByText(/泳いで/).first().waitFor()
+        await click("记得")
+        await click("词库")
+        await click("复习管理")
+        await p.getByText(/下次到期/).waitFor()
+        assert.equal(await p.getByText("只复习到期 · 主动表达").count(),0)
+        assert.equal(remote.payload.reviews.length,before+1)
+        assert.equal(remote.payload.reviews.at(-1).mode,"recall")
         }
         await click("词库");
         await click("Podcast 节目库");

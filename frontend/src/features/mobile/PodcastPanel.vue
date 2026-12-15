@@ -13,7 +13,10 @@ import {
   type ListeningAction,
 } from "./podcast";
 import SpeechPractice from "./SpeechPractice.vue";
-import { stamp } from "./textbook";
+const stamp = () => ({
+  eventId: crypto.randomUUID(),
+  at: new Date().toISOString(),
+});
 const props = defineProps<{ scope: AccountScope; today: string }>();
 const emit = defineEmits<{
   download: [value: unknown, name: string];

@@ -8,7 +8,7 @@ import {
 } from "ts-fsrs";
 import { z } from "zod";
 import Papa from "papaparse";
-import { materialEvent, validateMaterials, materialReport } from "./textbook";
+import { splitSentence } from "./puzzle";
 export const modes = {
   meaning: "词义",
   reading: "读音",
@@ -92,7 +92,8 @@ const schema = z.object({
   decks: z.array(text.min(1)),
   items: z.array(item),
   reviews: z.array(log),
-  materials: z.array(materialEvent).optional(),
+  // 旧教材事件只作原样备份和同步，不再产生任务或修改 FSRS。
+  materials: z.array(z.looseObject({ eventId: id })).optional(),
   undos: z.array(z.object({ eventId: id, target: id, at: time })),
   limit: z.int().min(0).max(500),
   retention: z.number().min(0.7).max(0.97),
@@ -178,11 +179,16 @@ export function active(s: Study) {
     .sort((a, b) => a.reviewedAt.localeCompare(b.reviewedAt));
 }
 /** 每个知识点按模式独立调度。只为实际评分的卡片保存状态。 */
-export function plan(s: Study, m: Mode, deck = "", now = new Date()) {
-  const history = active(s),
-    last = new Map(
-      history.filter((r) => r.mode === m).map((r) => [r.wordId, r.after]),
-    );
+export function plan(
+  s: Study,
+  m: Mode,
+  deck = "",
+  now = new Date(),
+  history = active(s),
+) {
+  const last = new Map(
+    history.filter((r) => r.mode === m).map((r) => [r.wordId, r.after]),
+  );
   const items = s.items.filter(
     (i) => eligible(i, m) && (!deck || booksOf(i).includes(deck)),
   );
@@ -192,8 +198,15 @@ export function plan(s: Study, m: Mode, deck = "", now = new Date()) {
   const used = history.filter(
     (r) => !r.before && day(r.reviewedAt) === day(now),
   ).length;
+  let nextDue: string | undefined;
+  for (const i of items) {
+    const at = last.get(i.id)?.due;
+    if (at && Date.parse(at) > +now && (!nextDue || at < nextDue)) nextDue = at;
+  }
   return {
     due,
+    nextDue,
+    unseen: items.filter((i) => !last.has(i.id)).length,
     newItems: items
       .filter((i) => !last.has(i.id))
       .slice(0, Math.max(0, s.limit - used)),
@@ -310,10 +323,10 @@ export function preview(raw: string, s: Study, deck: string) {
         v.normalize("NFKC").trim(),
       ),
     );
-  const ids = new Set(s.items.map((i) => i.id)),
+  const ids = new Map(s.items.map((i) => [i.id, key(i)])),
     keys = new Set(s.items.map(key));
   for (const [n, row] of rows.entries()) {
-    const r = row as Partial<Item>;
+    const r = row as Partial<Item> & { modes?: unknown };
     const result = item.safeParse({
       kind: "word",
       deck,
@@ -333,7 +346,33 @@ export function preview(raw: string, s: Study, deck: string) {
       continue;
     }
     const i = result.data;
-    if (ids.has(i.id) && !keys.has(key(i))) {
+    if (r.modes !== undefined) {
+      const requested = z.array(mode).nonempty().safeParse(r.modes);
+      if (
+        !requested.success ||
+        r.disabledModes !== undefined ||
+        requested.data.some((m) => !eligible(i, m))
+      ) {
+        errors.push(
+          "第 " + (n + 1) + " 条模式无效，请核对 kind、modes 和假名读音",
+        );
+        continue;
+      }
+      i.disabledModes = choices.filter((m) => !requested.data.includes(m));
+    }
+    if (!choices.some((m) => eligible(i, m))) {
+      errors.push("第 " + (n + 1) + " 条没有可用练习模式");
+      continue;
+    }
+    if (
+      [i.segmentation, i.basicSplit, i.advancedSplit].some(
+        (s) => s && !splitSentence(i.word, s).length,
+      )
+    ) {
+      errors.push("第 " + (n + 1) + " 条词块无法还原原句");
+      continue;
+    }
+    if (ids.has(i.id) && ids.get(i.id) !== key(i)) {
       errors.push("第 " + (n + 1) + " 条 UUID 冲突，未覆盖原词句");
       continue;
     }
@@ -341,7 +380,7 @@ export function preview(raw: string, s: Study, deck: string) {
       errors.push("第 " + (n + 1) + " 条已存在：" + i.word);
       continue;
     }
-    ids.add(i.id);
+    ids.set(i.id, key(i));
     keys.add(key(i));
     accepted.push(i);
   }
@@ -352,8 +391,11 @@ export function restore(value: unknown) {
   const s = schema.parse(value),
     ids = new Set(s.items.map((i) => i.id)),
     events = new Set(s.reviews.map((r) => r.eventId));
-  validateMaterials(s.materials ?? []);
+  const legacyIds = (s.materials ?? []).map((e) => e.eventId);
   if (
+    new Set([...legacyIds, ...events, ...s.undos.map((u) => u.eventId)])
+      .size !==
+      legacyIds.length + s.reviews.length + s.undos.length ||
     !s.decks.length ||
     ids.size !== s.items.length ||
     s.items.some((i) => booksOf(i).some((d) => !s.decks.includes(d))) ||
@@ -379,9 +421,6 @@ export function report(s: Study, from: string, to: string, sessionId?: string) {
   const ids = new Set(reviews.map((r) => r.wordId));
   return {
     schemaVersion: "report-1",
-    materials: sessionId
-      ? undefined
-      : materialReport(s.materials ?? [], from, to),
     timezone: s.timezone,
     parameters: generatorParameters({
       request_retention: s.retention,

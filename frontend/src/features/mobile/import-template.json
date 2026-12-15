@@ -1,0 +1,44 @@
+[
+  {
+    "deck": "日常单词",
+    "kind": "word",
+    "word": "用意",
+    "reading": "ようい",
+    "meaning": "准备",
+    "example": "朝ご飯を用意します。 · 准备早饭。",
+    "tags": "日常",
+    "source": "自编示例",
+    "modes": ["meaning", "reading", "listening"]
+  },
+  {
+    "deck": "日常句子",
+    "kind": "sentence",
+    "word": "窓を開けてもいいですか。",
+    "reading": "まどをあけてもいいですか。",
+    "meaning": "可以开窗吗？",
+    "tags": "征求许可",
+    "source": "自编示例",
+    "modes": ["compose", "puzzle", "audio"]
+  },
+  {
+    "deck": "语法",
+    "kind": "word",
+    "word": "ながら",
+    "reading": "ながら",
+    "meaning": "一边……一边……（接动词ます形去ます）",
+    "example": "音楽を聞きながら歩きます。 · 边听音乐边走。",
+    "tags": "语法",
+    "source": "自编示例",
+    "modes": ["recall"]
+  },
+  {
+    "deck": "动词活用",
+    "kind": "word",
+    "word": "書いて",
+    "reading": "かいて",
+    "meaning": "書く 的て形",
+    "tags": "五段动词",
+    "source": "自编示例",
+    "modes": ["recall"]
+  }
+]

@@ -85,6 +85,7 @@ const cues: Record<Mode, string> = {
   puzzle: "中文 → 乱序词块",
 };
 import PracticePanel from "../features/mobile/PracticePanel.vue";
+import importTemplate from "../features/mobile/import-template.json";
 import CoursePanel from "../features/mobile/CoursePanel.vue";
 import PodcastPanel from "../features/mobile/PodcastPanel.vue";
 function collectSentence(text: string, source: string) {
@@ -94,14 +95,6 @@ function collectSentence(text: string, source: string) {
     word: text,
     source: "Podcast · " + source,
   });
-}
-import TextbookPanel from "../features/mobile/TextbookPanel.vue";
-import {
-  recordMaterial,
-  type MaterialEvent,
-} from "../features/mobile/textbook";
-function saveMaterial(e: MaterialEvent) {
-  return change((s) => recordMaterial(s, e));
 }
 import { exerciseItems, type Exercise } from "../features/mobile/courses";
 async function train(course: string, rows: Exercise[]) {
@@ -126,7 +119,7 @@ const tabs = ["首页", "学习", "词库", "统计", "设置"],
     "词条详情",
     "专项学习",
     "可选练习",
-    "教材与学习进度",
+    "复习管理",
     "Podcast 精听",
   ];
 const page = computed(() =>
@@ -173,27 +166,63 @@ const list = computed(() =>
   ),
 );
 const clock = ref(Date.now());
+/** 同一批有效历史只排序一次，撤销、重连和到期刷新后重算。 */
+function scheduleFor(book: string) {
+  const now = new Date(clock.value);
+  const history = logs.value;
+  return new Map(
+    choices.map((m) => [m, plan(state.value, m, book, now, history)]),
+  );
+}
+const allPlans = computed(() => scheduleFor(""));
+const schedules = computed(() =>
+  deck.value ? scheduleFor(deck.value) : allPlans.value,
+);
 const overview = computed(() =>
   [true, false].map((word) => {
     const group = choices.filter((m) => wordModes.includes(m) === word);
-    const due = group.reduce(
-      (sum, m) =>
-        sum + plan(state.value, m, "", new Date(clock.value)).due.length,
-      0,
-    );
+    const p = allPlans.value;
     return {
       word,
-      due,
+      due: group.reduce((sum, m) => sum + p.get(m)!.due.length, 0),
       mode:
-        group.find(
-          (m) => plan(state.value, m, "", new Date(clock.value)).due.length,
-        ) ?? group[0]!,
+        group.find((m) => p.get(m)!.due.length) ??
+        group.find((m) => p.get(m)!.newItems.length) ??
+        group[0]!,
     };
   }),
 );
-const queue = computed(() =>
-  plan(state.value, mode.value, deck.value, new Date(clock.value)),
+const queue = computed(() => schedules.value.get(mode.value)!);
+const reviewGroups = computed(() =>
+  choices
+    .map((m) => ({ m, ...schedules.value.get(m)! }))
+    .filter((g) => g.due.length || g.unseen || g.nextDue)
+    .sort((a, b) => {
+      const rank = (g: typeof a) =>
+        g.due.length ? 0 : g.newItems.length ? 1 : 2;
+      return (
+        rank(a) - rank(b) ||
+        b.due.length - a.due.length ||
+        (a.nextDue ?? "~").localeCompare(b.nextDue ?? "~")
+      );
+    }),
 );
+const tokyoTime = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: "Asia/Tokyo",
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+function when(at: string) {
+  return tokyoTime.format(new Date(at));
+}
+function chooseReview() {
+  const first = reviewGroups.value[0];
+  if (first) mode.value = first.m;
+  go(1);
+}
 const shown = ref(false),
   response = ref(""),
   errorType = ref(""),
@@ -274,6 +303,7 @@ const issue = (e: unknown) => {
   msg.value = e instanceof Error ? e.message.slice(0, 180) : "操作失败，请重试";
 };
 function go(n: number) {
+  clock.value = Date.now();
   msg.value = "";
   stop();
   void router.replace({ path: "/study", query: { view: n } });
@@ -823,7 +853,11 @@ function dueLabel(i: Item, m: Mode) {
   const last = logs.value
     .filter((r) => r.wordId === i.id && r.mode === m)
     .at(-1);
-  return last ? day(last.after.due) : "未学习";
+  return last
+    ? Date.parse(last.after.due) <= clock.value
+      ? "已到期"
+      : when(last.after.due)
+    : "未学习";
 }
 async function removeBook() {
   if (
@@ -922,9 +956,18 @@ async function apply() {
       s.items = s.items.concat(rows);
     }))
   ) {
-    deck.value = "";
+    const rows = incoming.value.accepted;
+    deck.value = rows.every((i) => i.deck === rows[0]?.deck)
+      ? rows[0]!.deck
+      : "";
     q.value = "";
+    const first = rows[0];
+    if (first)
+      mode.value = choices.find((m) => eligible(first, m)) ?? mode.value;
+    incoming.value = undefined;
     go(2);
+    msg.value =
+      "已导入 " + rows.length + " 条，尚未评分。可进入复习管理选择练习。";
   }
 }
 const results = ref<EntryRow[]>([]),
@@ -1029,13 +1072,24 @@ async function search(id?: string, target = 0, query = q.value) {
             ><button
               v-if="!current"
               class="primary"
-              @click="go(state.items.some((i) => !i.archived) ? 1 : 2)"
+              @click="
+                deck = '';
+                state.items.some((i) => !i.archived) ? chooseReview() : go(2);
+              "
             >
               {{
                 state.items.some((i) => !i.archived)
                   ? "继续学习"
                   : "导入词书或从辞书收藏"
               }}
+            </button>
+            <button
+              @click="
+                deck = '';
+                go(13);
+              "
+            >
+              复习管理
             </button>
             <DailyPlanPanel
               :key="owner"
@@ -1053,19 +1107,49 @@ async function search(id?: string, target = 0, query = q.value) {
               "
             />
           </template>
-          <label v-if="[1, 2, 7].includes(page)"
+          <label v-if="[1, 2, 7, 13].includes(page)"
             >词书<select v-model="deck">
               <option value="">全部词书</option>
               <option v-for="d in state.decks" :key="d">{{ d }}</option>
             </select></label
           >
-          <TextbookPanel
-            v-if="page === 13"
-            :events="state.materials ?? []"
-            :busy="busy"
-            :today="today"
-            :save="saveMaterial"
-          />
+          <template v-if="page === 13">
+            <small
+              >东京时间 · 每种练习独立计算 FSRS
+              到期时间。共享词条只计一次。</small
+            >
+            <section v-for="g in reviewGroups" :key="g.m">
+              <h2>{{ modes[g.m] }} · 到期 {{ g.due.length }}</h2>
+              <small
+                >未学 {{ g.unseen }} · 今日可新学 {{ g.newItems.length }}</small
+              >
+              <small v-if="g.nextDue">下次到期 {{ when(g.nextDue) }}</small>
+              <button
+                v-if="g.due.length"
+                class="primary"
+                :disabled="!!current || busy"
+                @click="
+                  mode = g.m;
+                  start(g.due.slice(0, amount));
+                "
+              >
+                只复习到期 · {{ modes[g.m] }}
+              </button>
+              <button
+                v-if="g.newItems.length || g.due.length"
+                @click="
+                  mode = g.m;
+                  go(1);
+                "
+              >
+                选择学习 · {{ modes[g.m] }}
+              </button>
+            </section>
+            <p v-if="!reviewGroups.length">
+              暂无启用的练习，请导入内容或调整词条模式。
+            </p>
+            <button @click="go(2)">打开词库</button>
+          </template>
           <PracticePanel
             v-if="page === 12"
             @download="download"
@@ -1092,7 +1176,10 @@ async function search(id?: string, target = 0, query = q.value) {
                 :aria-pressed="mode === m"
                 @click="mode = m"
               >
-                <b>{{ modes[m] }}</b><small>{{ cues[m] }}</small>
+                <b>{{ modes[m] }}</b><small
+                  >{{ cues[m] }} · 到期 {{ schedules.get(m)?.due.length }} ·
+                  可新学 {{ schedules.get(m)?.newItems.length }}</small
+                >
               </button>
             </div>
             <label v-if="mode === 'puzzle'"
@@ -1125,11 +1212,13 @@ async function search(id?: string, target = 0, query = q.value) {
               开始学习 · 到期优先
             </button>
             <section v-else>
-              没有待学习的卡片。可检查新学上限，或添加词句。<button
-                @click="go(2)"
+              <span v-if="queue.nextDue"
+                >下次复习 {{ when(queue.nextDue) }}（东京时间）</span
               >
-                打开词库
-              </button>
+              <span v-else-if="queue.unseen">今日新学额度已用完</span>
+              <span v-else>当前词书没有适用此模式的内容。</span>
+              <button @click="go(13)">复习管理</button
+              ><button @click="go(2)">打开词库</button>
             </section>
             <button
               v-if="queue.due.length"
@@ -1147,7 +1236,7 @@ async function search(id?: string, target = 0, query = q.value) {
             ><small>普通学习不使用付费 API。</small>
           </template>
           <template v-if="page === 2">
-            <button @click="go(13)">教材与学习进度</button>
+            <button @click="go(13)">复习管理</button>
             <button @click="go(14)">Podcast 节目库</button>
             <div class="grid">
               <button class="primary" @click="go(7)">查辞书</button
@@ -1155,6 +1244,13 @@ async function search(id?: string, target = 0, query = q.value) {
             </div>
             <details>
               <summary>管理词书与导入</summary>
+              <button @click="download(importTemplate, 'learning-template')">
+                下载 AI 导入模板
+              </button>
+              <small
+                >让 AI 按模板输出 JSON 数组，删除示例。语法、活用等可用 word
+                保存日语答案，meaning 保存问题，modes 填 ["recall"]。</small
+              >
               <input
                 placeholder="新词书名称"
                 v-model="book"
@@ -1215,13 +1311,6 @@ async function search(id?: string, target = 0, query = q.value) {
             <p v-if="!list.length">没有匹配的词句</p>
           </template>
           <template v-if="page === 3">
-            <button @click="go(13)">
-              教材与复测 ·
-              {{
-                (state.materials ?? []).filter((e) => e.type === "check").length
-              }}
-              次测验
-            </button>
             <section>
               <h2>全部自评</h2>
               {{ logs.length }} 次 ·
@@ -1735,9 +1824,8 @@ async function search(id?: string, target = 0, query = q.value) {
             <button @click="edit()">手动新增</button></template
           >
           <template v-if="page === 8">
-            <small v-if="backup"
-              >恢复后教材记录
-              {{ backup.materials?.length ?? 0 }} 条（含章节与题库）</small
+            <small v-if="backup?.materials?.length"
+              >保留旧版归档 {{ backup.materials.length }} 条，不参与复习</small
             >
             <template v-if="backup"
               ><p v-if="incremental">
@@ -1763,7 +1851,13 @@ async function search(id?: string, target = 0, query = q.value) {
                 {{ incoming.errors.length }}
               </p>
               <p v-for="i in incoming.accepted.slice(0, 5)" :key="i.id">
-                {{ i.word }} · {{ i.meaning }}
+                {{ i.deck }} · {{ i.word }} · {{ i.meaning
+                }}<small>{{
+                  choices
+                    .filter((m) => eligible(i, m))
+                    .map((m) => modes[m])
+                    .join(" / ")
+                }}</small>
               </p>
               <p v-for="e in incoming.errors.slice(0, 10)" :key="e">{{ e }}</p>
               <button
