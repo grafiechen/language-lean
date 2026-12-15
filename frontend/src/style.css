@@ -1,4 +1,4 @@
-:root { --ion-font-family: system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; --ion-background-color: #f6f5ef; --ion-text-color: #183b36; --ion-color-primary: #286557; --ion-color-primary-contrast: #ffffff; }
+:root { --ion-font-family: system-ui, "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; --ion-background-color: #f4f6fa; --ion-text-color: #182b40; --ion-color-primary: #345d92; --ion-color-primary-contrast: #ffffff; }
 main { max-width: 760px; margin: 0 auto; padding: 64px 24px; }
 .account-bar { display: flex; align-items: center; justify-content: space-between; }
 .login { box-sizing: border-box; width: 100%; max-width: 440px; padding: max(28px,env(safe-area-inset-top)) clamp(16px,6vw,28px) calc(24px + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
@@ -10,7 +10,7 @@ ion-content:has(> .login) { --background: #f4f6fa; }
 .login h1 { margin: 0 0 16px; font-size: 28px; }
 .login .note { color: var(--muted); margin-top: 12px; }
 .login form, .login fieldset, .login label { display: grid; grid-template-columns: minmax(0,1fr); min-width: 0; }
-.login form { margin-top: 24px; }
+.login form { margin-top: 20px; padding:16px; border-radius:16px;background:var(--surface) }
 .login label { gap: 8px; color: var(--ink); font-size: 15px; font-weight: 500; }
 .login input, .login button { box-sizing: border-box; width: 100%; min-width: 0; min-height: 50px; padding: 12px 14px; font-size: 16px; line-height: 1.4; border-radius: 12px; }
 .login input { appearance: none; border: 1px solid var(--outline); background: var(--surface); color: var(--ink); }
@@ -40,11 +40,11 @@ li { padding: 12px 0; }
 /* 后台采用原生表单控件，保持键盘操作和小屏幕下的清晰布局。 */
 .workspace { max-width: 1320px; padding-top: 32px; }
 .workspace h1 { margin-top: 24px; font-size: clamp(28px, 4vw, 42px); }
-a { color: #286557; text-underline-offset: 4px; }
-button, .button-link { background: #286557; color: white; border: 1px solid transparent; border-radius: 8px; padding: 10px 16px; font: inherit; cursor: pointer; text-decoration: none; display: inline-block; }
+a { color: #345d92; text-underline-offset: 4px; }
+button, .button-link { background: #345d92; color: white; border: 1px solid transparent; border-radius: 8px; padding: 10px 16px; font: inherit; cursor: pointer; text-decoration: none; display: inline-block; }
 button:disabled { opacity: .5; cursor: not-allowed; }
-.secondary { color: #286557; background: #f1f5ef; border-color: #d1ded5; }
-.quiet { background: transparent; color: #286557; padding: 5px 8px; }
+.secondary { color: #345d92; background: #f1f5ef; border-color: #d1ded5; }
+.quiet { background: transparent; color: #345d92; padding: 5px 8px; }
 .danger { color: #a52f2f; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #85b4a6; outline-offset: 2px; }
 .actions, .section-heading, .pagination, .tabs { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -52,7 +52,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .section-heading h2, .section-heading h3 { margin: 0; }
 .tabs { margin-top: 28px; }
 .tabs button { color: #536963; background: transparent; border-color: #d1ded5; }
-.tabs button.active { color: white; background: #286557; }
+.tabs button.active { color: white; background: #345d92; }
 .admin-grid { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 24px; align-items: start; }
 .admin-grid section { margin-top: 24px; min-width: 0; }
 .editor-fields, fieldset { display: grid; gap: 18px; }
@@ -60,7 +60,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { font-weight: 600; margin-bottom: 18px; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 label { display: grid; gap: 7px; font-size: 14px; color: #344b45; }
-input, select, textarea { box-sizing: border-box; width: 100%; background: white; color: #183b36; border: 1px solid #bdcfc4; border-radius: 7px; padding: 10px 12px; font: inherit; min-height: 42px; }
+input, select, textarea { box-sizing: border-box; width: 100%; background: white; color: #182b40; border: 1px solid #bdcfc4; border-radius: 7px; padding: 10px 12px; font: inherit; min-height: 42px; }
 textarea { resize: vertical; }
 input:disabled, select:disabled { background: #f3f5f0; }
 .check-label { display: flex; align-items: center; }
@@ -69,9 +69,9 @@ input:disabled, select:disabled { background: #f3f5f0; }
 .search-form label { flex: 1; min-width: 120px; }
 .catalog-panel .search-form { display: grid; }
 .entry-list { display: grid; gap: 8px; }
-.entry-row { display: flex; flex-direction: column; gap: 8px; align-items: start; width: 100%; padding: 16px; text-align: left; background: #f7f8f4; color: #183b36; border: 1px solid #e0e6db; border-radius: 9px; text-decoration: none; overflow-wrap: anywhere; }
+.entry-row { display: flex; flex-direction: column; gap: 8px; align-items: start; width: 100%; padding: 16px; text-align: left; background: #f7f8f4; color: #182b40; border: 1px solid #e0e6db; border-radius: 9px; text-decoration: none; overflow-wrap: anywhere; }
 .entry-row span { color: #64736a; font-size: 13px; }
-.entry-row.selected { border-color: #286557; background: #edf5ed; }
+.entry-row.selected { border-color: #345d92; background: #edf5ed; }
 .pagination { justify-content: space-between; margin-top: 20px; font-size: 14px; }
 .subcard { background: #f7f8f4; border: 1px solid #e0e6db; border-radius: 10px; padding: 18px; display: grid; gap: 14px; }
 .learning-add { margin-top: 28px; }
@@ -107,7 +107,7 @@ blockquote { margin: 16px 0; padding-left: 16px; border-left: 3px solid #cdddcf;
 .warning { color: #8a5b00; }
 .import-table-wrap { overflow-x: auto; margin-top: 20px; }
 .dictionary-items-heading { margin-top: 32px; }
-.config-dialog { box-sizing: border-box; width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; padding: 26px; color: #183b36; background: white; border: 1px solid #d1ded5; border-radius: 14px; box-shadow: 0 18px 60px rgb(24 59 54 / 25%); }
+.config-dialog { box-sizing: border-box; width: min(680px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; padding: 26px; color: #182b40; background: white; border: 1px solid #d1ded5; border-radius: 14px; box-shadow: 0 18px 60px rgb(24 59 54 / 25%); }
 .config-dialog::backdrop { background: rgb(24 59 54 / 45%); }
 .config-dialog .section-heading { margin-bottom: 22px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 6px; }
@@ -117,7 +117,7 @@ th { background: #f3f5f0; }
 code { overflow-wrap: anywhere; }
 @media (max-width: 850px) { .admin-grid { grid-template-columns: 1fr; } .form-grid { grid-template-columns: 1fr; } .workspace { padding: 24px 16px; } section { padding: 20px; } }
 @media (max-width: 850px) { .import-layout { grid-template-columns: 1fr; } .import-report { grid-column: auto; } }
-.offline-banner { position: fixed; z-index: 100; bottom: 0; left: 0; right: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #e8eee5; color: #183b36; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .85rem; }
+.offline-banner { position: fixed; z-index: 100; bottom: 0; left: 0; right: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #e8eee5; color: #182b40; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .85rem; }
 /* 背词区域使用独立外观，避免影响后台、录入与账户表单。 */
 .study-content { --background: #f7f7fa; --color: #24242b; }
 .study-shell { max-width: 1000px; padding: 28px 24px 72px; color: #24242b; }
@@ -184,3 +184,18 @@ code { overflow-wrap: anywhere; }
 .training-rule { text-align: center; }.training-finish { text-align: center; }.training-finish .actions { justify-content: center; }
 .training-complete-icon { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: #edf5f1; color: #367557; font-size: 30px; margin: 4px auto 24px; }
 @media (max-width: 680px) { .study-shell { padding: 20px 20px 72px; }.study-shell section { padding: 20px; }.study-book-grid { grid-template-columns: 1fr; }.study-book-card { padding: 20px; }.study-book-body { gap: 16px; }.study-title { gap: 12px; }.study-title > button { margin-bottom: 8px; }.study-shell .study-overview { padding: 0; }.study-training-answer > h2 { font-size: 44px; }.training-hidden-answer { min-height: 310px; }.training-ratings { gap: 8px; } }
+/* 账号入口沿用学习页的卡片与触控尺寸，保留原词库、后台和注销入口。 */
+.account-hub { max-width: 540px; display: grid; grid-template-columns:minmax(0,1fr); gap:14px; padding:calc(20px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom)); overflow-wrap:anywhere; }
+.account-hub h1{font-size:24px;margin:0}
+.account-hub section{margin:0;border:0;border-radius:16px;padding:16px}
+.account-hub .actions[aria-label]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.account-hub .button-link{display:grid;align-items:center;min-height:52px;border:0;border-radius:16px;text-align:center;font-weight:600}
+.account-hub .actions .button-link{background:white;color:#345d92}
+.account-hub .account-bar{flex-wrap:wrap}
+.account-hub label{color:inherit}
+@media(prefers-color-scheme:dark){
+ion-content:has(> .account-hub){--background:#101927}
+.account-hub,.account-hub .note{color:#eef5ff}
+.account-hub section,.account-hub .actions .button-link{background:#19293b;color:#eef5ff}
+.account-hub ion-button{--ion-color-primary:#b2d3ff}
+}

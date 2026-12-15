@@ -60,6 +60,42 @@ const entry = {
         if (r.request().method() === "OPTIONS")
           return r.fulfill({ status: 204, headers });
         if (offline) return r.abort();
+        if (u.endsWith("/practice")) {
+          if (r.request().method() === "GET")
+            return r.fulfill({
+              headers,
+              json: {
+                enabled: true,
+                model: "local-mock",
+                reserve: 0.01,
+                today: { calls: 0, usd: 0 },
+                month: { calls: 0, usd: 0 },
+                daily: 1,
+                monthly: 2,
+              },
+            });
+          const request = r.request().postDataJSON();
+          assert(request.confirmed);
+          const content = request.answer
+            ? {
+                verdict: "正确",
+                corrected: "雨です。",
+                natural: "雨です。",
+                kana: "あめです。",
+                translation: "下雨了。",
+                errorType: "无",
+                grammar: "名词＋です",
+                explanation: "礼貌表达",
+                retest: "今天晴天。",
+              }
+            : {
+                questions: ["下雨了。", "晴天。", "阴天。", "今天。", "明天。"],
+              };
+          return r.fulfill({
+            headers,
+            json: { content, usd: 0.001, input: 10, output: 20 },
+          });
+        }
         if (u.endsWith("/mobile") && r.request().method() === "POST") {
           const body = r.request().postDataJSON();
           assert.equal(body.base, remote.revision);
@@ -91,6 +127,13 @@ const entry = {
       };
       try {
         await p.goto("http://127.0.0.1:4589/study");
+        await p.getByText(/今日已评/).waitFor();
+        await p.waitForTimeout(300);
+        assert(await p.locator('.study nav').evaluate(nav =>
+          nav.getBoundingClientRect().top >= nav.previousElementSibling.getBoundingClientRect().bottom - 1 &&
+          nav.getBoundingClientRect().bottom <= innerHeight && nav.scrollWidth <= nav.clientWidth));
+        if (process.env.CAPTURE_STUDY)
+          await p.screenshot({ path: "../.cache/home" + width + ".png" });
         await click("词库");
         await click("查辞书");
         await p.locator("form input").fill("きょか");
@@ -216,6 +259,35 @@ const entry = {
           await click("记得");
           await p.getByText(/已评 1 次/).waitFor();
         }
+        await click("学习");
+        await p.getByRole("button", { name: /句子拼接/ }).click();
+        await click("开始学习 · 到期优先");
+        const pool = p.locator(".pool button");
+        await pool.first().click();
+        const firstPiece = await p.locator(".picked button").innerText();
+        await click("暂停");
+        await p.reload();
+        await p.getByRole("button", { name: /继续上轮/ }).click();
+        await p.locator(".picked button").waitFor();
+        assert.equal(await p.locator(".picked button").innerText(), firstPiece);
+        await click("撤销");
+        await click("提示");
+        while (await pool.count()) await pool.first().click();
+        await click("提交拼接");
+        await click("困难");
+        await p.getByText(/已评 1 次/).waitFor();
+        await click("学习");
+        await p.getByRole("button", { name: /跟读/ }).click();
+        await click("开始学习 · 到期优先");
+        await p.evaluate(() =>
+          Object.defineProperty(navigator, "mediaDevices", {
+            value: undefined,
+            configurable: true,
+          }),
+        );
+        await click("开始录音");
+        await p.getByText(/无法使用麦克风/).waitFor();
+        await click("跳过 · 不评分");
         if (process.env.MOBILE_AUDIO_SOURCE) {
           // 直接使用导出文件调用本地脚本，复用已有音频，禁止联网生成。
           const path = require("node:path");
@@ -277,6 +349,33 @@ const entry = {
           assert(durations[0] > 0 && durations[1] > durations[0]);
           console.log("offline MP3 seconds", durations);
         }
+        await click("首页");
+        await click("语法与动词");
+        await click("动词");
+        await click("查看完整表");
+        await p.getByText("行く · 五段特例 → て", { exact: true }).click();
+        await click("显示答案");
+        await p
+          .getByText(/行って/)
+          .first()
+          .waitFor();
+        await click("记得");
+        await p.getByText(/已评 1 次/).waitFor();
+        await click("设置");
+        await click("AI 练习与预算");
+        await p.getByText("local-mock").waitFor();
+        const submit = p.getByRole("button", { name: "生成 5 题" });
+        assert(await submit.isDisabled());
+        await p.getByRole("checkbox").check();
+        await click("生成 5 题");
+        assert(!(await p.locator("main").innerText()).includes("雨です"));
+        await p.getByPlaceholder("独立输入日语答案").fill("雨です。");
+        await p.getByRole("checkbox").check();
+        await click("提交批改");
+        await click("确认加入私人词书并独立复习");
+        await click("显示答案");
+        await click("记得");
+        await p.getByText(/已评 1 次/).waitFor();
         console.log(width, "passed");
       } catch (e) {
         console.log(await p.locator("body").innerText());

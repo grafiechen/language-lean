@@ -17,6 +17,7 @@ export const modes = {
   compose: "中译日",
   audio: "听句",
   shadow: "跟读",
+  puzzle: "句子拼接",
 };
 export type Mode = keyof typeof modes;
 export const choices = Object.keys(modes) as Mode[];
@@ -27,6 +28,8 @@ const mode = z.enum(choices),
 export const item = z.object({
   id,
   deck: text.min(1),
+  also: z.array(text.min(1)).optional(),
+  disabledModes: z.array(mode).optional(),
   kind: z.enum(["word", "sentence"]),
   word: text.trim().min(1),
   reading: text,
@@ -38,6 +41,7 @@ export const item = z.object({
   level: text,
   tags: text,
   archived: z.boolean(),
+  segmentation: text.optional(),
 });
 export type Item = z.infer<typeof item>;
 const card = z.object({
@@ -62,6 +66,15 @@ const log = z.object({
   response: text.nullable(),
   correctAnswer: text,
   errorType: text,
+  assembly: z
+    .object({
+      source: z.enum(["manual", "intl"]),
+      version: z.literal(1),
+      parts: z.array(text),
+      order: z.array(z.int()),
+      hints: z.int().nonnegative(),
+    })
+    .optional(),
   durationMs: z.int().nonnegative(),
   before: card.nullable(),
   after: card,
@@ -77,7 +90,12 @@ const schema = z.object({
   undos: z.array(z.object({ eventId: id, target: id, at: time })),
   limit: z.int().min(0).max(500),
   retention: z.number().min(0.7).max(0.97),
-  speed: z.union([z.literal(0.8), z.literal(1), z.literal(1.2)]),
+  speed: z.union([
+    z.literal(0.6),
+    z.literal(0.8),
+    z.literal(1),
+    z.literal(1.2),
+  ]),
   session: z
     .object({
       id,
@@ -85,6 +103,21 @@ const schema = z.object({
       queue: z.array(id),
       total: z.int().nonnegative(),
       skipped: z.int().nonnegative(),
+      paused: z
+        .object({
+          itemId: id,
+          original: text,
+          shown: z.boolean(),
+          response: text,
+          errorType: text,
+          picked: z.array(z.int().nonnegative()).max(4000),
+          hints: z.int().nonnegative(),
+          elapsed: z.int().nonnegative(),
+          preview: z.boolean(),
+          prepared: z.boolean(),
+          split: text.optional(),
+        })
+        .optional(),
     })
     .nullable(),
 });
@@ -105,9 +138,29 @@ export function fresh(): Study {
 }
 export const day = (at: string | Date = new Date()) =>
   new Date(new Date(at).getTime() + 32400000).toISOString().slice(0, 10);
-export const wordModes:readonly Mode[]=["meaning","reading","listening","recall"]
+export const wordModes: readonly Mode[] = [
+  "meaning",
+  "reading",
+  "listening",
+  "recall",
+];
+/** 同一词条只增加词书引用，保留原 ID 和评分。 */
+export const booksOf = (i: Item) => [...new Set([i.deck, ...(i.also ?? [])])];
+export function remapBook(
+  i: Item,
+  from: string,
+  to: string | undefined,
+  fallback: string,
+) {
+  const names = booksOf(i).flatMap((d) =>
+    d === from ? (to ? [to] : []) : [d],
+  );
+  i.deck = names[0] ?? fallback;
+  i.also = [...new Set(names)].filter((d) => d !== i.deck);
+}
 export const eligible = (i: Item, m: Mode) =>
   !i.archived &&
+  !i.disabledModes?.includes(m) &&
   (i.kind === "word") === wordModes.includes(m) &&
   (m !== "reading" || !!i.reading.trim());
 /** 仅撤销标记影响统计，原记录始终保留。 */
@@ -124,7 +177,7 @@ export function plan(s: Study, m: Mode, deck = "", now = new Date()) {
       history.filter((r) => r.mode === m).map((r) => [r.wordId, r.after]),
     );
   const items = s.items.filter(
-    (i) => eligible(i, m) && (!deck || deck === i.deck),
+    (i) => eligible(i, m) && (!deck || booksOf(i).includes(deck)),
   );
   const due = items
     .filter((i) => last.has(i.id) && Date.parse(last.get(i.id)!.due) <= +now)
@@ -211,7 +264,7 @@ export function rate(
 export function answer(i: Item, m: Mode) {
   return m === "reading"
     ? i.reading
-    : ["compose", "recall", "shadow"].includes(m)
+    : ["compose", "recall", "shadow", "puzzle"].includes(m)
       ? i.word
       : i.meaning;
 }
@@ -273,6 +326,10 @@ export function preview(raw: string, s: Study, deck: string) {
       continue;
     }
     const i = result.data;
+    if (ids.has(i.id) && !keys.has(key(i))) {
+      errors.push("第 " + (n + 1) + " 条 UUID 冲突，未覆盖原词句");
+      continue;
+    }
     if (ids.has(i.id) || keys.has(key(i))) {
       errors.push("第 " + (n + 1) + " 条已存在：" + i.word);
       continue;
@@ -291,7 +348,7 @@ export function restore(value: unknown) {
   if (
     !s.decks.length ||
     ids.size !== s.items.length ||
-    s.items.some((i) => !s.decks.includes(i.deck)) ||
+    s.items.some((i) => booksOf(i).some((d) => !s.decks.includes(d))) ||
     events.size !== s.reviews.length ||
     new Set([...events, ...s.undos.map((u) => u.eventId)]).size !==
       events.size + s.undos.length ||
@@ -344,12 +401,18 @@ export function mergeReport(current: Study, value: unknown) {
   const existing = new Map(s.items.map((i) => [i.id, i]));
   for (const i of input.items) {
     const old = existing.get(i.id);
-    if (old && (i.kind !== old.kind || i.word !== old.word))
+    if (
+      old &&
+      (i.kind !== old.kind ||
+        i.word !== old.word ||
+        i.reading !== old.reading ||
+        i.meaning !== old.meaning)
+    )
       throw Error("同一 UUID 对应不同词句");
     if (!old) {
       s.items.push(i);
       existing.set(i.id, i);
-      if (!s.decks.includes(i.deck)) s.decks.push(i.deck);
+      for (const d of booksOf(i)) if (!s.decks.includes(d)) s.decks.push(d);
     }
   }
   function append<T extends { eventId: string }>(target: T[], rows: T[]) {

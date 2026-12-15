@@ -18,14 +18,14 @@ async function submit() {
   if (auth.busy || !identifier.value.trim() || !password.value) return
   if (await auth.login(identifier.value.trim(), password.value)) {
     clearPassword()
-    await router.replace(route.query.next === 'study' ? '/study' : '/')
+    await router.replace(auth.user?.mustChangePassword ? '/' : '/study')
   }
 }
 </script>
 <template>
   <ion-page><ion-content>
     <main class="login">
-      <p class="brand">LANGUAGE LEAN</p>
+      <p class="brand">LANGUAGE LEARN</p>
       <h1>继续学习</h1>
       <p v-if="route.query.closed === '1'" role="status">账号已注销。再次创建同名账号将从零开始。</p>
       <form @submit.prevent="submit">

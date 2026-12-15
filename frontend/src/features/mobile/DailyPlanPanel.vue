@@ -100,7 +100,7 @@ async function confirm() {
 <template>
   <section>
     <h2>今日任务</h2>
-    <p v-if="!tasks.length">自由学习 · 按东京日期统计有效评分</p>
+    <small v-if="!tasks.length">自由学习 · 按东京日期统计</small>
     <button
       v-for="t in tasks"
       :key="t.mode"
@@ -166,6 +166,7 @@ async function confirm() {
 </template>
 <style scoped>
 section {
+  gap: 6px;
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -175,6 +176,10 @@ section {
 h2 {
   font-size: 18px;
   margin: 0;
+}
+section details {
+  padding: 0;
+  margin-top: 4px;
 }
 button,
 summary,

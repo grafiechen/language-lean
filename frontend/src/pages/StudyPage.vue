@@ -20,6 +20,8 @@ import { wordModes } from "../features/mobile/study";
 import {
   active,
   begin,
+  booksOf,
+  remapBook,
   choices,
   day,
   eligible,
@@ -50,6 +52,29 @@ import { accountKey } from "../platform/web/database";
 const auth = useAuth(),
   router = useRouter(),
   route = useRoute();
+import { splitSentence, shuffle, compareText } from "../features/mobile/puzzle";
+import SpeechPractice from "../features/mobile/SpeechPractice.vue";
+const cues: Record<Mode, string> = {
+  meaning: "日语文字 → 中文",
+  reading: "汉字 → 假名",
+  listening: "音频 → 词义（隐藏文字）",
+  recall: "中文 → 日语",
+  translate: "日语原句 → 中文",
+  compose: "中文 → 日语原句",
+  audio: "只听原句 → 中文",
+  shadow: "听音后复述原句",
+  puzzle: "中文 → 乱序词块",
+};
+import PracticePanel from "../features/mobile/PracticePanel.vue";
+import CoursePanel from "../features/mobile/CoursePanel.vue";
+import { exerciseItems, type Exercise } from "../features/mobile/courses";
+async function train(course: string, rows: Exercise[]) {
+  if (await change((s) => begin(s, "recall", exerciseItems(s, course, rows)))) {
+    mode.value = "recall";
+    reset();
+    go(5);
+  }
+}
 const tabs = ["首页", "学习", "词库", "统计", "设置"],
   pages = [
     "今日学习",
@@ -63,6 +88,8 @@ const tabs = ["首页", "学习", "词库", "统计", "设置"],
     "导入预览",
     "学习完成",
     "词条详情",
+    "专项学习",
+    "可选练习",
   ];
 const page = computed(() =>
   pages[Number(route.query.view)] ? Number(route.query.view) : 0,
@@ -95,13 +122,31 @@ const list = computed(() =>
   state.value.items.filter(
     (i) =>
       !i.archived &&
-      (!deck.value || i.deck === deck.value) &&
+      (!deck.value || booksOf(i).includes(deck.value)) &&
       [i.word, i.reading, i.meaning, i.tags, i.level].some((v) =>
         v.normalize("NFKC").includes(q.value.normalize("NFKC").trim()),
       ),
   ),
 );
 const clock = ref(Date.now());
+const overview = computed(() =>
+  [true, false].map((word) => {
+    const group = choices.filter((m) => wordModes.includes(m) === word);
+    const due = group.reduce(
+      (sum, m) =>
+        sum + plan(state.value, m, "", new Date(clock.value)).due.length,
+      0,
+    );
+    return {
+      word,
+      due,
+      mode:
+        group.find(
+          (m) => plan(state.value, m, "", new Date(clock.value)).due.length,
+        ) ?? group[0]!,
+    };
+  }),
+);
 const queue = computed(() =>
   plan(state.value, mode.value, deck.value, new Date(clock.value)),
 );
@@ -119,6 +164,67 @@ const labels = ["忘记", "困难", "记得", "简单"],
   mistakes = ref(false);
 let started = 0,
   timer: number | undefined;
+let hiddenAt = 0,
+  epoch = 0;
+/** 只累计题面在前台的时间，暂停和切后台期间不增加耗时。 */
+function visibility() {
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt) {
+    started += Date.now() - hiddenAt;
+    hiddenAt = 0;
+  }
+}
+function elapsed() {
+  return Math.max(0, (hiddenAt || Date.now()) - started);
+}
+async function pause() {
+  const i = current.value;
+  if (!i) return;
+  if (
+    await change((s) => {
+      s.session!.paused = {
+        itemId: i.id,
+        original: i.word,
+        split: i.segmentation,
+        shown: shown.value,
+        response: response.value,
+        errorType: errorType.value,
+        picked: [...picked.value],
+        hints: hints.value,
+        elapsed: elapsed(),
+        preview: previewRound.value === s.session!.id,
+        prepared: prepared.value === i.id,
+      };
+    })
+  )
+    go(0);
+}
+function resumeDraft() {
+  const saved = session.value?.paused,
+    i = current.value;
+  if (
+    page.value !== 5 ||
+    !saved ||
+    !i ||
+    saved.itemId !== i.id ||
+    saved.original !== i.word ||
+    saved.split !== i.segmentation
+  )
+    return;
+  if (
+    new Set(saved.picked).size !== saved.picked.length ||
+    saved.picked.some((n) => !parts.value[n])
+  )
+    return;
+  picked.value = [...saved.picked];
+  hints.value = saved.hints;
+  shown.value = saved.shown;
+  response.value = saved.response;
+  errorType.value = saved.errorType;
+  started -= saved.elapsed;
+  previewRound.value = saved.preview ? session.value!.id : "";
+  prepared.value = saved.prepared ? i.id : "";
+}
 const issue = (e: unknown) => {
   msg.value = e instanceof Error ? e.message.slice(0, 180) : "操作失败，请重试";
 };
@@ -127,15 +233,32 @@ function go(n: number) {
   stop();
   void router.replace({ path: "/study", query: { view: n } });
 }
+const parts = computed(() =>
+  current.value && session.value?.mode === "puzzle"
+    ? splitSentence(current.value.word, current.value.segmentation)
+    : [],
+);
+const mixed = computed(() => shuffle(parts.value));
+const picked = ref<number[]>([]),
+  hints = ref(0),
+  hintIndex = ref(-1);
+const assembled = computed(() =>
+  picked.value.map((i) => parts.value[i]?.value).join(""),
+);
 function reset() {
+  picked.value = [];
+  hints.value = 0;
   shown.value = false;
   response.value = "";
   errorType.value = "";
   started = Date.now();
+  hiddenAt = document.hidden ? started : 0;
+  hintIndex.value = -1;
   stop();
 }
 watch(page, () => {
   reset();
+  resumeDraft();
   document
     .querySelector(" .study ion-content")
     ?.shadowRoot?.querySelector(".inner-scroll")
@@ -169,6 +292,7 @@ async function retry() {
         limit.value = row.payload.limit;
         retention.value = row.payload.retention;
         reset();
+        resumeDraft();
         selected.value = draft.value = undefined;
         backup.value = incoming.value = undefined;
         if ([6, 8, 10].includes(page.value)) go(2);
@@ -193,6 +317,7 @@ async function retry() {
   }
 }
 onIonViewWillEnter(async () => {
+  const activeEpoch = ++epoch;
   ready.value = false;
   owner = auth.user!.id;
   today.value = day();
@@ -201,14 +326,17 @@ onIonViewWillEnter(async () => {
   mistakes.value = false;
   try {
     const row = await read(db, scope());
+    if (activeEpoch !== epoch || owner !== auth.user?.id) return;
     revision = row.revision;
     state.value = row.payload;
     limit.value = row.payload.limit;
     retention.value = row.payload.retention;
     ready.value = true;
     window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", visibility);
     void retry();
     reset();
+    resumeDraft();
     timer = window.setInterval(() => {
       today.value = day();
       clock.value = Date.now();
@@ -218,6 +346,10 @@ onIonViewWillEnter(async () => {
   }
 });
 onIonViewWillLeave(() => {
+  epoch++;
+  document.removeEventListener("visibilitychange", visibility);
+  previewRound.value = prepared.value = "";
+  reset();
   window.removeEventListener("online", retry);
   clearInterval(timer);
   stop();
@@ -238,10 +370,12 @@ async function change(fn: (s: Study) => void) {
   if (busy.value || !ready.value || auth.user?.id !== owner) return false;
   busy.value = true;
   msg.value = "";
+  const activeEpoch = epoch;
   try {
     const next = structuredClone(state.value);
     fn(next);
     await save(db, scope(), revision, next);
+    if (activeEpoch !== epoch || owner !== auth.user?.id) return false;
     revision++;
     state.value = next;
     today.value = day();
@@ -267,7 +401,7 @@ const filterDate = ref(""),
 const filteredLogs = computed(() => {
   const ids = new Set(
     state.value.items
-      .filter((i) => i.deck === filterDeck.value)
+      .filter((i) => booksOf(i).includes(filterDeck.value))
       .map((i) => i.id),
   );
   return logs.value.filter(
@@ -310,10 +444,19 @@ async function next(g: number) {
           s,
           i.id,
           g as 1 | 2 | 3 | 4,
-          response.value,
-          Math.max(0, Date.now() - started),
+          s.session!.mode === "puzzle" ? assembled.value : response.value,
+          elapsed(),
           errorType.value,
         );
+      delete s.session!.paused;
+      if (g && s.session?.mode === "puzzle")
+        s.reviews.at(-1)!.assembly = {
+          source: i.segmentation ? "manual" : "intl",
+          version: 1,
+          parts: parts.value.map((p) => p.value),
+          order: [...picked.value],
+          hints: hints.value,
+        };
     })
   ) {
     reset();
@@ -555,7 +698,11 @@ async function put() {
   if (
     await change((s) => {
       const v = item.parse(draft.value);
-      if (!s.decks.includes(v.deck)) throw Error("请选择词书");
+      if (v.segmentation && !splitSentence(v.word, v.segmentation).length)
+        throw Error("词块须用全角｜分隔，拼回后与原句完全相同");
+      v.also = booksOf(v).slice(1);
+      if (booksOf(v).some((d) => !s.decks.includes(d)))
+        throw Error("请选择词书");
       if (
         s.items.some(
           (i) =>
@@ -610,7 +757,7 @@ async function renameBook() {
     (await change((s) => {
       if (s.decks.includes(name)) throw Error("词书已存在");
       s.decks = s.decks.map((d) => (d === deck.value ? name : d));
-      for (const i of s.items) if (i.deck === deck.value) i.deck = name;
+      for (const i of s.items) remapBook(i, deck.value, name, s.decks[0]!);
     }))
   ) {
     deck.value = name;
@@ -627,13 +774,15 @@ async function removeBook() {
   if (
     !deck.value ||
     state.value.decks.length < 2 ||
-    !confirm("删除此词书，词条移至剩余第一本词书，保留历史？")
+    !confirm(
+      "删除此词书并保留历史？共享词条仍在其他词书，独有词条移到剩余第一本。",
+    )
   )
     return;
   if (
     await change((s) => {
       s.decks = s.decks.filter((d) => d !== deck.value);
-      for (const i of s.items) if (i.deck === deck.value) i.deck = s.decks[0]!;
+      for (const i of s.items) remapBook(i, deck.value, undefined, s.decks[0]!);
     })
   )
     deck.value = "";
@@ -710,7 +859,7 @@ async function apply() {
     incoming.value &&
     (await change((s) => {
       const rows = incoming.value!.accepted;
-      s.decks = [...new Set([...s.decks, ...rows.map((i) => i.deck)])];
+      s.decks = [...new Set([...s.decks, ...rows.flatMap(booksOf)])];
       s.items = s.items.concat(rows);
     }))
   ) {
@@ -769,14 +918,14 @@ async function search(id?: string, target = 0, query = q.value) {
     ><ion-content>
       <main>
         <header>
-          <small>日本語　/　{{ today }} · {{ status }}</small>
+          <h1>{{ page === 5 && shown ? "答案与评级" : pages[page] }}</h1>
+          <small>{{ today }}　·　{{ status }}</small>
           <p v-if="auth.mode === 'CACHED'">
             <small>离线账号 · {{ auth.user?.username }}</small>
             <router-link v-if="page !== 5" to="/login?reauth=1"
               >重新登录</router-link
             >
           </p>
-          <h1>{{ pages[page] }}</h1>
         </header>
         <p v-if="msg" role="alert">{{ msg }}</p>
         <p v-if="!ready">{{ msg ? "请刷新后重试" : "读取学习记录…" }}</p>
@@ -786,13 +935,49 @@ async function search(id?: string, target = 0, query = q.value) {
           </button>
           <template v-if="page === 0">
             <section class="hero">
-              今日已评 <strong>{{ todayLogs.length }}</strong> 次 ·
-              {{ new Set(todayLogs.map((r) => r.wordId)).size }} 个独立词句
-              <p>
-                词库中有
-                {{ state.items.filter((i) => !i.archived).length }} 个词句
-              </p>
+              <h2>今日已评 {{ todayLogs.length }} 次</h2>
+              <small
+                >{{ new Set(todayLogs.map((r) => r.wordId)).size }}
+                个独立词句　·　答题
+                {{
+                  Math.round(
+                    todayLogs.reduce((n, r) => n + r.durationMs, 0) / 60000,
+                  )
+                }}
+                分钟</small
+              >
             </section>
+            <button
+              v-for="g in overview"
+              :key="g.mode"
+              class="row"
+              @click="
+                mode = g.mode;
+                deck = '';
+                go(1);
+              "
+            >
+              <b>{{ g.word ? "单词复习" : "句子训练" }}　{{ g.due }} 项到期</b
+              ><small>{{
+                g.word
+                  ? "读音 / 词义 / 听辨 / 主动回忆"
+                  : "中译日 · 日译中 · 听句 · 跟读 · 拼接"
+              }}</small>
+            </button>
+            <button class="row" @click="go(11)">
+              <b>语法与动词</b
+              ><small>语法 · 动词活用 · 数字 · Podcast</small></button
+            ><button
+              v-if="!current"
+              class="primary"
+              @click="go(state.items.some((i) => !i.archived) ? 1 : 2)"
+            >
+              {{
+                state.items.some((i) => !i.archived)
+                  ? "继续学习"
+                  : "导入词书或从辞书收藏"
+              }}
+            </button>
             <DailyPlanPanel
               :key="owner"
               :scope="scope()"
@@ -808,27 +993,6 @@ async function search(id?: string, target = 0, query = q.value) {
                 }
               "
             />
-            <section v-for="m in ['meaning', 'compose'] as const" :key="m">
-              <h2>{{ m === "meaning" ? "单词 · 词义" : "句子 · 中译日" }}</h2>
-              <p>
-                到期 {{ plan(state, m).due.length }}　可新学
-                {{ plan(state, m).newItems.length }}
-              </p>
-              <button
-                @click="
-                  mode = m;
-                  deck = '';
-                  go(1);
-                "
-              >
-                选择学习方式 →
-              </button>
-            </section>
-            <button v-if="!state.items.length" class="primary" @click="go(2)">
-              导入词书或从辞书收藏
-            </button>
-            <small>语法与动词 · 后续开放</small
-            ><router-link to="/">返回原版首页</router-link>
           </template>
           <label v-if="[1, 2, 7].includes(page)"
             >词书<select v-model="deck">
@@ -836,16 +1000,22 @@ async function search(id?: string, target = 0, query = q.value) {
               <option v-for="d in state.decks" :key="d">{{ d }}</option>
             </select></label
           >
-          <template v-if="page === 1">
-            <div class="grid">
+          <PracticePanel
+            v-if="page === 12"
+            @download="download"
+            @practice="train"
+            @local="go(11)"
+          /><CoursePanel v-if="page === 11" @practice="train" /><template
+            v-if="page === 1"
+            ><button @click="go(11)">语法 · 动词 · 数字 · Podcast</button>
+            <div class="mode-list">
               <button
                 v-for="m in choices"
                 :key="m"
                 :aria-pressed="mode === m"
                 @click="mode = m"
               >
-                {{ modes[m]
-                }}<small>{{ choices.indexOf(m) < 4 ? "单词" : "句子" }}</small>
+                <b>{{ modes[m] }}</b><small>{{ cues[m] }}</small>
               </button>
             </div>
             <label
@@ -885,7 +1055,8 @@ async function search(id?: string, target = 0, query = q.value) {
             >
               预习新词
             </button>
-            <small>AI 专项默认关闭，尚未接入。普通学习不使用付费 API。</small>
+            <button @click="go(12)">AI 文字练习 · 可选</button
+            ><small>普通学习不使用付费 API。</small>
           </template>
           <template v-if="page === 2">
             <div class="grid">
@@ -958,12 +1129,27 @@ async function search(id?: string, target = 0, query = q.value) {
               <h2>全部自评</h2>
               {{ logs.length }} 次 ·
               {{ new Set(logs.map((r) => r.wordId)).size }} 个独立词句
-              <p v-for="m in choices" :key="m">
-                {{ modes[m] }}　{{ logs.filter((r) => r.mode === m).length }} 次
-                · 忘记
-                {{ logs.filter((r) => r.mode === m && r.rating === 1).length }}
-              </p>
+              <small
+                >答题
+                {{
+                  Math.round(logs.reduce((s, r) => s + r.durationMs, 0) / 60000)
+                }}
+                分钟</small
+              >
             </section>
+            <button
+              class="row"
+              v-for="m in choices"
+              :key="m"
+              @click="filterMode = filterMode === m ? '' : m"
+              :aria-pressed="filterMode === m"
+            >
+              <b>{{ modes[m] }}</b><small
+                >自评 {{ logs.filter((r) => r.mode === m).length }} 次　·　忘记
+                {{ logs.filter((r) => r.mode === m && r.rating === 1).length }}
+                次</small
+              >
+            </button>
             <label>评分日期<input type="date" v-model="filterDate" /></label>
             <select aria-label="筛选模式" v-model="filterMode">
               <option value="">所有模式</option>
@@ -1014,7 +1200,13 @@ async function search(id?: string, target = 0, query = q.value) {
               </button>
             </section>
           </template>
-          <template v-if="page === 4">
+          <template v-if="page === 4"
+            ><button @click="go(12)">AI 练习与预算</button>
+            <section>
+              <h2>同步状态</h2>
+              <small>{{ status }}</small>
+            </section>
+            <router-link to="/">账号与更多功能</router-link>
             <section>
               <h2>学习设置 · 东京时间</h2>
               <label
@@ -1096,7 +1288,7 @@ async function search(id?: string, target = 0, query = q.value) {
                 <small
                   >{{ modes[session.mode] }} · 剩余 {{ session.queue.length }} /
                   {{ session.total }}</small
-                ><button @click="go(0)">暂停</button>
+                ><button :disabled="busy" @click="pause">暂停</button>
               </div>
               <section v-if="previewing">
                 <small>新词预习 · 不计评分</small>
@@ -1119,11 +1311,11 @@ async function search(id?: string, target = 0, query = q.value) {
               </section>
               <template v-else>
                 <section>
-                  <h2 lang="ja" class="prompt">
+                  <h2 lang="ja" class="prompt" v-if="!shown">
                     {{
                       ["audio", "listening", "shadow"].includes(session.mode)
                         ? "请听日语"
-                        : ["compose", "recall"].includes(session.mode)
+                        : ["compose", "recall", "puzzle"].includes(session.mode)
                           ? current.meaning
                           : current.word
                     }}
@@ -1148,16 +1340,38 @@ async function search(id?: string, target = 0, query = q.value) {
                           })
                         "
                       >
-                        <option v-for="v in [0.8, 1, 1.2]" :key="v" :value="v">
+                        <option
+                          v-for="v in [0.6, 0.8, 1, 1.2]"
+                          :key="v"
+                          :value="v"
+                        >
                           {{ v }}×
                         </option>
                       </select>
                     </div></template
                   >
-                  <template v-if="shown"
-                    ><h2 lang="ja">
-                      {{ current.word }}　{{ current.reading }}
-                    </h2>
+                  <SpeechPractice
+                    v-if="session.mode === 'shadow'"
+                    :key="current.id"
+                    @quiet="stop"
+                  />
+                  <template v-if="shown">
+                    <p v-if="session.mode === 'puzzle'">
+                      你的拼接 · {{ assembled
+                      }}<small
+                        >{{
+                          assembled === current.word
+                            ? "与原句相同"
+                            : "与原句不同，请自行判断表达是否合理"
+                        }}
+                        · 提示 {{ hints }} 次</small
+                      >
+                    </p>
+                    <small v-if="session.mode === 'shadow' && response"
+                      >{{ compareText(response, current.word) }} ·
+                      仅文字对照</small
+                    >
+                    <h2 lang="ja">{{ current.word }}　{{ current.reading }}</h2>
                     {{ current.meaning }}
                     <p>{{ current.example }}</p>
                     <button
@@ -1174,6 +1388,58 @@ async function search(id?: string, target = 0, query = q.value) {
                       maxlength="100"
                       v-model="errorType"
                   /></template>
+                  <template v-else-if="session.mode === 'puzzle'">
+                    <small v-if="!parts.length"
+                      >请跳过，在词条编辑中手动划分至少两个词块。</small
+                    >
+                    <template v-else>
+                      <small>已选 · 点击撤回</small>
+                      <div class="pieces picked">
+                        <button
+                          v-for="(id, n) in picked"
+                          :key="id"
+                          @click="picked.splice(n, 1)"
+                        >
+                          {{ parts[id]?.value }}
+                        </button>
+                      </div>
+                      <small>待选词块</small>
+                      <div class="pieces pool">
+                        <button
+                          v-for="part in mixed.filter(
+                            (p) => !picked.includes(p.id),
+                          )"
+                          :key="part.id"
+                          @click="picked.push(part.id)"
+                        >
+                          {{ part.value }}
+                        </button>
+                      </div>
+                      <div class="pieces">
+                        <button @click="picked.pop()">撤销</button
+                        ><button @click="picked = []">重置</button
+                        ><button
+                          v-if="picked.length < parts.length"
+                          @click="
+                            hintIndex = picked.length;
+                            hints++;
+                          "
+                        >
+                          提示
+                        </button>
+                      </div>
+                      <small v-if="hints">已提示 {{ hints }} 次</small
+                      ><small
+                        v-if="
+                          hints &&
+                          hintIndex === picked.length &&
+                          picked.length < parts.length
+                        "
+                        >原句第 {{ picked.length + 1 }} 块 ·
+                        {{ parts[picked.length]?.value }}</small
+                      >
+                    </template></template
+                  >
                   <input
                     v-else
                     v-model="response"
@@ -1190,10 +1456,18 @@ async function search(id?: string, target = 0, query = q.value) {
                       :disabled="busy"
                       @click="next(n + 1)"
                     >
-                      {{ l }}
+                      <span>{{ l }}</span> ·
+                      {{ ["Again", "Hard", "Good", "Easy"][n] }}
                     </button>
                   </div>
-                  <button v-else class="primary" @click="shown = true">
+                  <button
+                    v-else-if="session.mode === 'puzzle'"
+                    class="primary"
+                    :disabled="!parts.length || picked.length !== parts.length"
+                    @click="shown = true"
+                  >
+                    提交拼接</button
+                  ><button v-else class="primary" @click="shown = true">
                     显示答案
                   </button>
                   <div class="line">
@@ -1206,6 +1480,7 @@ async function search(id?: string, target = 0, query = q.value) {
                     @click="
                       change((s) => {
                         s.session!.queue = [];
+                        delete s.session!.paused;
                       }).then((ok) => {
                         if (ok) go(9);
                       })
@@ -1232,6 +1507,54 @@ async function search(id?: string, target = 0, query = q.value) {
                 <option v-for="d in state.decks" :key="d">{{ d }}</option>
               </select></label
             >
+
+            <section v-if="state.decks.length > 1">
+              <h2>同时加入 · 共享进度</h2>
+              <button
+                v-for="d in state.decks.filter((d) => d !== draft?.deck)"
+                :key="d"
+                :aria-pressed="draft.also?.includes(d) ?? false"
+                @click="
+                  draft.also = draft.also?.includes(d)
+                    ? draft.also.filter((x) => x !== d)
+                    : [...(draft.also ?? []), d]
+                "
+              >
+                {{ d }}
+              </button>
+            </section>
+            <label v-if="draft.kind === 'sentence'"
+              >手动拆分（用全角｜分隔，可留空）<textarea
+                v-model="draft.segmentation"
+                :placeholder="draft.word"
+              /><button
+                @click="
+                  draft.segmentation = splitSentence(draft.word)
+                    .map((p) => p.value)
+                    .join('｜')
+                "
+              >
+                预览自动拆分
+              </button></label
+            >
+            <details>
+              <summary>启用的练习模式</summary>
+              <button
+                v-for="m in choices.filter(
+                  (m) => wordModes.includes(m) === (draft?.kind === 'word'),
+                )"
+                :key="m"
+                :aria-pressed="!draft.disabledModes?.includes(m)"
+                @click="
+                  draft.disabledModes = draft.disabledModes?.includes(m)
+                    ? draft.disabledModes.filter((x) => x !== m)
+                    : [...(draft.disabledModes ?? []), m]
+                "
+              >
+                {{ modes[m] }} ·
+                {{ draft.disabledModes?.includes(m) ? "关闭" : "启用" }}
+              </button>
+            </details>
             <label
               v-for="(title, k) in {
                 word: '日语原文',
@@ -1399,186 +1722,290 @@ async function search(id?: string, target = 0, query = q.value) {
           >
         </template>
       </main>
-      <nav v-if="page !== 5">
-        <button
-          v-for="(tab, n) in tabs"
-          :key="tab"
-          :aria-current="page === n ? 'page' : undefined"
-          @click="go(n)"
-        >
-          {{ tab }}
-        </button>
-      </nav>
-    </ion-content></ion-page
-  >
+    </ion-content>
+    <nav v-if="page !== 5" aria-label="学习导航">
+      <button
+        v-for="(tab, n) in tabs"
+        :key="tab"
+        :aria-current="page === n ? 'page' : undefined"
+        @click="go(n)"
+      >
+        {{ tab }}
+      </button>
+    </nav>
+  </ion-page>
 </template>
-<style scoped>
+<style>
 .study {
-  --bg: #f4f6fa;
-  --card: white;
-  --ink: #182b40;
-  --muted: #526980;
-  --line: #dde5ef;
-  --blue: #345d92;
-  --soft: #e6effb;
-  --ion-background-color: var(--bg);
-  --ion-text-color: var(--ink);
-  font-family: "Noto Sans SC", "Noto Sans JP", system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  .study {
-    --bg: #101927;
-    --card: #19293b;
-    --ink: #eef5ff;
-    --muted: #bfd1e5;
-    --line: #425970;
-    --blue: #b2d3ff;
-    --soft: #263f61;
-    color-scheme: dark;
+  & {
+    --bg: #f4f6fa;
+    --card: white;
+    --ink: #182b40;
+    --muted: #526980;
+    --line: #dde5ef;
+    --blue: #345d92;
+    --soft: #e6effb;
+    --ion-background-color: var(--bg);
+    background: var(--bg);
+    --ion-text-color: var(--ink);
+    font-family: "Noto Sans SC", "Noto Sans JP", system-ui, sans-serif;
   }
-}
-main,
-section,
-label,
-details[open],
-.bottom {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: minmax(0, 1fr);
-}
-main {
-  max-width: 540px;
-  padding: calc(20px + env(safe-area-inset-top)) 16px
-    calc(100px + env(safe-area-inset-bottom));
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-section,
-details {
-  margin: 0;
-  background: var(--card);
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-}
-h1 {
-  font-size: 28px;
-  margin: 8px 0;
-}
-h2,
-p {
-  margin: 0;
-  white-space: pre-line;
-  line-height: 1.65;
-}
-small {
-  font-size: 14px;
-  color: var(--muted);
-  display: block;
-  line-height: 1.5;
-}
-button,
-input,
-select,
-textarea,
-a,
-summary {
-  margin: 0;
-  min-width: 0;
-  max-width: 100%;
-  font: inherit;
-  padding: 12px;
-  border-radius: 12px;
-  min-height: 46px;
-  color: var(--blue);
-  background: var(--card);
-  border: 1px solid var(--line);
-  white-space: normal;
-}
-input,
-textarea,
-select {
-  color: var(--ink);
-  width: 100%;
-  font-size: 16px;
-}
-.hero,
-.primary,
-[aria-pressed="true"] {
-  background: #345d92;
-  color: white;
-}
-.hero {
-  padding: 22px;
-}
-.hero strong {
-  font-size: 32px;
-}
-[aria-pressed="true"] small {
-  color: white;
-}
-.grid,
-.grades,
-.line {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.line {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-}
-.grades {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.grades button {
-  padding: 12px 2px;
-  background: var(--soft);
-  font-weight: 600;
-}
-.grades button:first-child,
-[role="alert"] {
-  background: #ffe2dc;
-  color: #8a261c;
-}
-[role="alert"] {
-  padding: 12px;
-}
-.prompt {
-  font-size: 28px;
-  text-align: center;
-  padding: 28px 0;
-}
-.row {
-  text-align: left;
-  line-height: 1.7;
-}
-.bottom {
-  position: sticky;
-  bottom: 0;
-  padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-  background: var(--bg);
-}
-nav {
-  position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(100%, 540px);
-  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  background: var(--card);
-  border-top: 1px solid var(--line);
-}
-nav button {
-  padding: 4px;
-  border: 0;
-  color: var(--muted);
-}
-[aria-current="page"] {
-  color: var(--blue);
-  background: var(--soft);
-  font-weight: bold;
+  @media (prefers-color-scheme: dark) {
+    & {
+      --bg: #101927;
+      --card: #19293b;
+      --ink: #eef5ff;
+      --muted: #bfd1e5;
+      --line: #425970;
+      --blue: #b2d3ff;
+      --soft: #263f61;
+      color-scheme: dark;
+    }
+  }
+  main,
+  section,
+  label,
+  details[open],
+  .bottom {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  main {
+    max-width: 540px;
+    padding: calc(20px + env(safe-area-inset-top)) 16px 14px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  section,
+  details {
+    margin: 0;
+    background: var(--card);
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+  }
+  h1 {
+    font-size: 28px;
+    margin: 8px 0;
+  }
+  h2,
+  p {
+    margin: 0;
+    white-space: pre-line;
+    line-height: 1.65;
+  }
+  small {
+    font-size: 14px;
+    color: var(--muted);
+    display: block;
+    line-height: 1.5;
+  }
+  button,
+  input,
+  select,
+  textarea,
+  a,
+  summary {
+    margin: 0;
+    min-width: 0;
+    max-width: 100%;
+    font: inherit;
+    padding: 12px;
+    border-radius: 12px;
+    min-height: 46px;
+    color: var(--blue);
+    background: var(--card);
+    border: 1px solid var(--line);
+    white-space: normal;
+  }
+  input,
+  textarea,
+  select {
+    color: var(--ink);
+    width: 100%;
+    font-size: 16px;
+  }
+  .primary {
+    background: #345d92;
+    color: white;
+  }
+  .grid,
+  .grades,
+  .line {
+    display: grid;
+    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  [role="alert"] {
+    background: #ffe2dc;
+    color: #8a261c;
+  }
+  [role="alert"] {
+    padding: 12px;
+  }
+  .prompt {
+    font-size: 28px;
+    text-align: center;
+    padding: 28px 0;
+  }
+  .row {
+    text-align: left;
+    line-height: 1.7;
+  }
+  .bottom {
+    position: static;
+    bottom: 0;
+    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
+    background: var(--bg);
+  }
+  nav {
+    flex: none;
+    margin: 6px auto max(10px, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: var(--card);
+    border-top: 1px solid var(--line);
+  }
+  nav button {
+    padding: 4px;
+    border: 0;
+    color: var(--muted);
+  }
+  [aria-current="page"] {
+    color: var(--blue);
+    background: var(--soft);
+    font-weight: bold;
+  }
+
+  main,
+  .mode-list {
+    display: grid;
+    gap: 14px;
+  }
+  main {
+    padding-inline: 20px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  h1 {
+    font-size: 24px;
+    font-weight: 700;
+    margin: 4px 0 10px;
+  }
+  h2,
+  b {
+    font-size: 17px;
+    font-weight: 700;
+  }
+  section,
+  details,
+  button,
+  a,
+  summary {
+    border: none;
+    border-radius: 16px;
+  }
+  button,
+  summary,
+  a {
+    font-weight: 650;
+    background: var(--soft);
+    min-height: 52px;
+    text-decoration: none;
+    text-align: center;
+  }
+  button[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--blue);
+  }
+  button:disabled {
+    opacity: 0.6;
+  }
+  .row,
+  .mode-list button,
+  .hero {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    background: var(--card);
+    min-height: 88px;
+    padding: 16px;
+    text-align: left;
+    color: var(--ink);
+    line-height: 1.45;
+  }
+  small {
+    font-weight: 400;
+  }
+  .mode-list button[aria-pressed="true"],
+  .row[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px var(--blue);
+  }
+  .mode-list button[aria-pressed="true"] small,
+  .row[aria-pressed="true"] small {
+    color: var(--muted);
+  }
+  nav {
+    width: min(calc(100% - 40px), 500px);
+    padding: 6px;
+    border: 0;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px #122b4712;
+    z-index: 4;
+  }
+  nav button {
+    background: transparent;
+    min-height: 46px;
+    font-size: 14px;
+    color: var(--blue);
+    border-radius: 12px;
+  }
+  nav [aria-current="page"] {
+    background: var(--soft);
+  }
+  .grades {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .grades button:nth-child(3) {
+    background: #345d92;
+    color: white;
+  }
+  main:has(.bottom) {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  @media (max-height: 700px) {
+    .grades {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .grades button {
+      padding-inline: 3px;
+      font-size: 14px;
+    }
+  }
+  .pieces {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-height: 46px;
+  }
+  .pieces button {
+    min-width: 44px;
+    min-height: 46px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .course {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  audio {
+    width: 100%;
+  }
 }
 </style>

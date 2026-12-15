@@ -33,14 +33,13 @@ async function changePassword() {
 </script>
 <template>
   <ion-page><ion-content>
-    <main>
+    <main class="account-hub">
       <header class="account-bar">
-        <p class="brand">LANGUAGE LEAN</p>
+        <p class="brand">LANGUAGE LEARN</p>
         <ion-button fill="clear" size="small" @click="auth.logout()">退出 {{ auth.user?.username }}</ion-button>
       </header>
-      <h1>让熟悉的词，<br>也能听得出来。</h1>
-      <router-link class="button-link" to="/study">新版学习 · 单词与句子</router-link>
-      <p class="intro">配合你的单词本，练习听觉回忆。</p>
+      <h1>账号与更多功能</h1>
+      <router-link class="button-link" to="/study">今日学习</router-link>
       <nav class="actions" aria-label="主要功能">
         <router-link class="button-link" to="/dictionary">浏览基础词典</router-link>
         <router-link class="button-link" to="/learning">背词总览</router-link>
