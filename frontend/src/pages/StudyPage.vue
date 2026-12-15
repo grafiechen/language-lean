@@ -15,6 +15,8 @@ import type {
   PublicEntry,
 } from "../features/dictionary/types";
 import { learningDatabase as db } from "../platform/web/reviewSync";
+import DailyPlanPanel from "../features/mobile/DailyPlanPanel.vue";
+import { wordModes } from "../features/mobile/study";
 import {
   active,
   begin,
@@ -193,6 +195,10 @@ async function retry() {
 onIonViewWillEnter(async () => {
   ready.value = false;
   owner = auth.user!.id;
+  today.value = day();
+  clock.value = Date.now();
+  filterDate.value = filterMode.value = filterDeck.value = "";
+  mistakes.value = false;
   try {
     const row = await read(db, scope());
     revision = row.revision;
@@ -248,8 +254,33 @@ async function change(fn: (s: Study) => void) {
     busy.value = false;
   }
 }
+const previewRound = ref(""),
+  prepared = ref("");
+const previewing = computed(
+  () =>
+    session.value?.id === previewRound.value &&
+    current.value?.id !== prepared.value,
+);
+const filterDate = ref(""),
+  filterMode = ref(""),
+  filterDeck = ref("");
+const filteredLogs = computed(() => {
+  const ids = new Set(
+    state.value.items
+      .filter((i) => i.deck === filterDeck.value)
+      .map((i) => i.id),
+  );
+  return logs.value.filter(
+    (r) =>
+      (!mistakes.value || r.rating === 1) &&
+      (!filterDate.value || day(r.reviewedAt) === filterDate.value) &&
+      (!filterMode.value || r.mode === filterMode.value) &&
+      (!filterDeck.value || ids.has(r.wordId)),
+  );
+});
 async function start(
   items = [...queue.value.due, ...queue.value.newItems].slice(0, amount.value),
+  previewFirst = false,
 ) {
   if (
     !Number.isInteger(amount.value) ||
@@ -261,6 +292,8 @@ async function start(
   }
   if (await change((s) => begin(s, mode.value, items))) {
     reset();
+    previewRound.value = previewFirst ? session.value!.id : "";
+    prepared.value = "";
     go(items.length ? 5 : 9);
   }
 }
@@ -760,6 +793,21 @@ async function search(id?: string, target = 0, query = q.value) {
                 {{ state.items.filter((i) => !i.archived).length }} 个词句
               </p>
             </section>
+            <DailyPlanPanel
+              :key="owner"
+              :scope="scope()"
+              :state="state"
+              :today="today"
+              @download="download"
+              @choose="
+                (m, count) => {
+                  mode = m;
+                  amount = count;
+                  deck = '';
+                  go(1);
+                }
+              "
+            />
             <section v-for="m in ['meaning', 'compose'] as const" :key="m">
               <h2>{{ m === "meaning" ? "单词 · 词义" : "句子 · 中译日" }}</h2>
               <p>
@@ -825,6 +873,18 @@ async function search(id?: string, target = 0, query = q.value) {
                 打开词库
               </button>
             </section>
+            <button
+              v-if="queue.due.length"
+              @click="start(queue.due.slice(0, amount))"
+            >
+              仅复习到期
+            </button>
+            <button
+              v-if="queue.newItems.length && wordModes.includes(mode)"
+              @click="start(queue.newItems.slice(0, amount), true)"
+            >
+              预习新词
+            </button>
             <small>AI 专项默认关闭，尚未接入。普通学习不使用付费 API。</small>
           </template>
           <template v-if="page === 2">
@@ -904,14 +964,30 @@ async function search(id?: string, target = 0, query = q.value) {
                 {{ logs.filter((r) => r.mode === m && r.rating === 1).length }}
               </p>
             </section>
+            <label>评分日期<input type="date" v-model="filterDate" /></label>
+            <select aria-label="筛选模式" v-model="filterMode">
+              <option value="">所有模式</option>
+              <option v-for="(label, m) in modes" :key="m" :value="m">
+                {{ label }}
+              </option>
+            </select>
+            <select aria-label="筛选当前词书" v-model="filterDeck">
+              <option value="">所有词书</option>
+              <option v-for="d in state.decks" :key="d">{{ d }}</option>
+            </select>
+            <button
+              @click="
+                filterDate = filterMode = filterDeck = '';
+                mistakes = false;
+              "
+            >
+              清除筛选 · {{ filteredLogs.length }} 条
+            </button>
             <button @click="mistakes = !mistakes">
               {{ mistakes ? "显示全部" : "仅看忘记" }} · 最近 50 条
             </button>
             <section
-              v-for="r in logs
-                .filter((r) => !mistakes || r.rating === 1)
-                .slice(-50)
-                .reverse()"
+              v-for="r in filteredLogs.slice(-50).reverse()"
               :key="r.eventId"
             >
               <small
@@ -1022,100 +1098,123 @@ async function search(id?: string, target = 0, query = q.value) {
                   {{ session.total }}</small
                 ><button @click="go(0)">暂停</button>
               </div>
-              <section>
-                <h2 lang="ja" class="prompt">
-                  {{
-                    ["audio", "listening", "shadow"].includes(session.mode)
-                      ? "请听日语"
-                      : ["compose", "recall"].includes(session.mode)
-                        ? current.meaning
-                        : current.word
-                  }}
-                </h2>
-                <template
-                  v-if="
-                    shown ||
-                    ['listening', 'audio', 'shadow'].includes(session.mode)
-                  "
-                >
-                  <div class="line">
-                    <button :disabled="!clipReady" @click="speak(current)">
-                      朗读 / 重播</button
-                    ><select
-                      aria-label="语速"
-                      :value="state.speed"
-                      @change="
-                        change((s) => {
-                          s.speed = Number(
-                            ($event.target as HTMLSelectElement).value,
-                          ) as Study['speed'];
-                        })
-                      "
-                    >
-                      <option v-for="v in [0.8, 1, 1.2]" :key="v" :value="v">
-                        {{ v }}×
-                      </option>
-                    </select>
-                  </div></template
-                >
-                <template v-if="shown"
-                  ><h2 lang="ja">{{ current.word }}　{{ current.reading }}</h2>
-                  {{ current.meaning }}
-                  <p>{{ current.example }}</p>
-                  <button
-                    v-for="(ex, n) in examples(current)"
-                    :key="n"
-                    :disabled="!clipReady"
-                    @click="speak(current, ex)"
-                  >
-                    朗读例句 {{ n + 1 }}
-                  </button>
-                  <small>{{ current.notes }} {{ current.source }}</small>
-                  <input
-                    placeholder="错误类型（可选）"
-                    maxlength="100"
-                    v-model="errorType"
-                /></template>
-                <input
-                  v-else
-                  v-model="response"
-                  maxlength="4000"
-                  placeholder="口头回忆或输入答案"
-                  @keyup.enter="shown = true"
-                />
-              </section>
-              <div class="bottom">
-                <div v-if="shown" class="grades">
-                  <button
-                    v-for="(l, n) in labels"
-                    :key="l"
-                    :disabled="busy"
-                    @click="next(n + 1)"
-                  >
-                    {{ l }}
-                  </button>
-                </div>
-                <button v-else class="primary" @click="shown = true">
-                  显示答案
+              <section v-if="previewing">
+                <small>新词预习 · 不计评分</small>
+                <h2 lang="ja">{{ current.word }}　{{ current.reading }}</h2>
+                <p>{{ current.meaning }}</p>
+                <p>{{ current.example }}</p>
+                <button :disabled="!clipReady" @click="speak(current)">
+                  朗读单词
                 </button>
-                <div class="line">
-                  <button @click="next(0)">跳过 · 不评分</button
-                  ><button v-if="round.length" @click="reverse">
-                    撤销上次
-                  </button>
-                </div>
                 <button
+                  class="primary"
                   @click="
-                    change((s) => {
-                      s.session!.queue = [];
-                    }).then((ok) => {
-                      if (ok) go(9);
-                    })
+                    prepared = current.id;
+                    reset();
                   "
                 >
-                  结束本轮
+                  开始独立回忆
                 </button>
-              </div> </template
+                <button @click="next(0)">跳过 · 不评分</button>
+              </section>
+              <template v-else>
+                <section>
+                  <h2 lang="ja" class="prompt">
+                    {{
+                      ["audio", "listening", "shadow"].includes(session.mode)
+                        ? "请听日语"
+                        : ["compose", "recall"].includes(session.mode)
+                          ? current.meaning
+                          : current.word
+                    }}
+                  </h2>
+                  <template
+                    v-if="
+                      shown ||
+                      ['listening', 'audio', 'shadow'].includes(session.mode)
+                    "
+                  >
+                    <div class="line">
+                      <button :disabled="!clipReady" @click="speak(current)">
+                        朗读 / 重播</button
+                      ><select
+                        aria-label="语速"
+                        :value="state.speed"
+                        @change="
+                          change((s) => {
+                            s.speed = Number(
+                              ($event.target as HTMLSelectElement).value,
+                            ) as Study['speed'];
+                          })
+                        "
+                      >
+                        <option v-for="v in [0.8, 1, 1.2]" :key="v" :value="v">
+                          {{ v }}×
+                        </option>
+                      </select>
+                    </div></template
+                  >
+                  <template v-if="shown"
+                    ><h2 lang="ja">
+                      {{ current.word }}　{{ current.reading }}
+                    </h2>
+                    {{ current.meaning }}
+                    <p>{{ current.example }}</p>
+                    <button
+                      v-for="(ex, n) in examples(current)"
+                      :key="n"
+                      :disabled="!clipReady"
+                      @click="speak(current, ex)"
+                    >
+                      朗读例句 {{ n + 1 }}
+                    </button>
+                    <small>{{ current.notes }} {{ current.source }}</small>
+                    <input
+                      placeholder="错误类型（可选）"
+                      maxlength="100"
+                      v-model="errorType"
+                  /></template>
+                  <input
+                    v-else
+                    v-model="response"
+                    maxlength="4000"
+                    placeholder="口头回忆或输入答案"
+                    @keyup.enter="shown = true"
+                  />
+                </section>
+                <div class="bottom">
+                  <div v-if="shown" class="grades">
+                    <button
+                      v-for="(l, n) in labels"
+                      :key="l"
+                      :disabled="busy"
+                      @click="next(n + 1)"
+                    >
+                      {{ l }}
+                    </button>
+                  </div>
+                  <button v-else class="primary" @click="shown = true">
+                    显示答案
+                  </button>
+                  <div class="line">
+                    <button @click="next(0)">跳过 · 不评分</button
+                    ><button v-if="round.length" @click="reverse">
+                      撤销上次
+                    </button>
+                  </div>
+                  <button
+                    @click="
+                      change((s) => {
+                        s.session!.queue = [];
+                      }).then((ok) => {
+                        if (ok) go(9);
+                      })
+                    "
+                  >
+                    结束本轮
+                  </button>
+                </div></template
+              > </template
             ><button v-else @click="go(1)">没有进行中的练习，返回选择</button>
           </template>
           <template v-if="page === 6 && draft">
@@ -1245,6 +1344,16 @@ async function search(id?: string, target = 0, query = q.value) {
           <template v-if="page === 9 && session"
             ><section>
               已评 {{ round.length }} 次 · 跳过 {{ session.skipped }} 项
+              <p>
+                {{ new Set(round.map((r) => r.wordId)).size }} 个独立词句 ·
+                记录答题时长
+                {{
+                  Math.round(
+                    round.reduce((sum, r) => sum + r.durationMs, 0) / 1000,
+                  )
+                }}
+                秒
+              </p>
               <p v-for="(l, n) in labels" :key="l">
                 {{ l }}　{{ round.filter((r) => r.rating === n + 1).length }}
               </p>

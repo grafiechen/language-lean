@@ -105,9 +105,10 @@ export function fresh(): Study {
 }
 export const day = (at: string | Date = new Date()) =>
   new Date(new Date(at).getTime() + 32400000).toISOString().slice(0, 10);
+export const wordModes:readonly Mode[]=["meaning","reading","listening","recall"]
 export const eligible = (i: Item, m: Mode) =>
   !i.archived &&
-  (i.kind === "word") === choices.indexOf(m) < 4 &&
+  (i.kind === "word") === wordModes.includes(m) &&
   (m !== "reading" || !!i.reading.trim());
 /** 仅撤销标记影响统计，原记录始终保留。 */
 export function active(s: Study) {

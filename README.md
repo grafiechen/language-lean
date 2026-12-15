@@ -2,6 +2,8 @@
 
 自用的语言学习工具。
 
+v2.0 开发入口见[业务规格](docs/language-learn-spec.md)、[实施与验收清单](docs/v2-plan.md)、[64 页设计对照](docs/v2-figma.md)和[代码与数据库目录](docs/v2-inventory.md)。
+
 项目当前已建立日语 Web 版 MVP 的前后端骨架，业务功能逐步实现中。
 
 - frontend：Vue 3 / TypeScript / Ionic Vue / Vite，包含账户、词典管理、投稿审核、私人内容、单词本、听音训练和多账号离线缓存。

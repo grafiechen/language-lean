@@ -1,0 +1,141 @@
+import { z } from "zod";
+import { active, choices, day, eligible, modes, type Study } from "./study";
+import type { AccountScope } from "../../core/reviews";
+import {
+  accountKey,
+  requireLiveCache,
+  type LearningDatabase,
+} from "../../platform/web/database";
+
+export const slots = {
+  morning: "早上",
+  noon: "中午",
+  commute: "通勤",
+  evening: "晚间",
+};
+const task = z.strictObject({
+  slot: z.enum(["morning", "noon", "commute", "evening"]),
+  mode: z.enum(choices),
+  target: z.int().min(1).max(500),
+});
+const proposal = z.strictObject({
+  schemaVersion: z.literal("daily-plan-1"),
+  date: z.iso.date(),
+  timezone: z.literal("Asia/Tokyo"),
+  tasks: z.array(task).min(1).max(choices.length),
+});
+export type DailyPlan = z.infer<typeof proposal>;
+export const tomorrow = (date: string) =>
+  new Date(Date.parse(date + "T00:00:00Z") + 86400000)
+    .toISOString()
+    .slice(0, 10);
+
+/** 只接收日期、固定模式与数量。模型不能指定用户、成绩、词条内容或可执行操作。 */
+export function parsePlan(raw: string, today = day()) {
+  if (new TextEncoder().encode(raw).length > 16384)
+    throw Error("计划超过 16 KB");
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw Error("请只粘贴 JSON，不含说明和代码围栏");
+  }
+  const result = proposal.safeParse(value);
+  if (!result.success)
+    throw Error(
+      "格式不符合 daily-plan-1，请使用导出模板；目标需为 1–500 的整数，不能带额外字段",
+    );
+  const p = result.data;
+  if (p.date !== today && p.date !== tomorrow(today))
+    throw Error("只允许导入东京时间今天或明天的计划");
+  if (new Set(p.tasks.map((t) => t.mode)).size !== p.tasks.length)
+    throw Error("同一天每种模式只能安排一次，避免重复计数");
+  return p;
+}
+/** 同日提案只有人工确认才落盘；拒绝覆盖别的标签刚修改的计划。 */
+export async function acceptPlan(
+  db: LearningDatabase,
+  scope: AccountScope,
+  input: DailyPlan,
+  previous?: DailyPlan,
+) {
+  const value = parsePlan(JSON.stringify(input)),
+    key = accountKey(scope);
+  return db.transaction("rw", db.mobilePlans, db.syncMeta, async () => {
+    await requireLiveCache(db, scope);
+    const old = await db.mobilePlans.get([key, value.date]);
+    if (JSON.stringify(old?.plan) === JSON.stringify(value)) return false;
+    if (JSON.stringify(old?.plan) !== JSON.stringify(previous))
+      throw Error("计划已变化，请刷新后重新预览");
+    await db.mobilePlans.put({
+      accountKey: key,
+      date: value.date,
+      plan: value,
+    });
+    return true;
+  });
+}
+/** 严格按白名单构造分享文件，不复制账户信息、词条、输入、错误备注、来源、事件 ID 或密钥。 */
+export function dailySummary(
+  s: Study,
+  now = new Date(),
+  todayPlan?: DailyPlan,
+) {
+  const date = day(now),
+    all = active(s),
+    reviews = all.filter((r) => day(r.reviewedAt) === date);
+  const byMode = choices.map((mode) => {
+    const events = reviews.filter((r) => r.mode === mode);
+    const cards = new Map(
+      all.filter((r) => r.mode === mode).map((r) => [r.wordId, r.after.due]),
+    );
+    let due = 0,
+      unseen = 0;
+    for (const item of s.items)
+      if (eligible(item, mode)) {
+        const next = cards.get(item.id);
+        if (!next) unseen++;
+        else if (Date.parse(next) <= +now) due++;
+      }
+    const goal =
+      todayPlan?.date === date
+        ? todayPlan.tasks.find((t) => t.mode === mode)
+        : undefined;
+    return {
+      mode,
+      label: modes[mode],
+      target: goal?.target ?? null,
+      events: events.length,
+      uniqueItems: new Set(events.map((r) => r.wordId)).size,
+      selfRatings: {
+        again: events.filter((r) => r.rating === 1).length,
+        hard: events.filter((r) => r.rating === 2).length,
+        good: events.filter((r) => r.rating === 3).length,
+        easy: events.filter((r) => r.rating === 4).length,
+      },
+      due,
+      unseen,
+    };
+  });
+  return {
+    schemaVersion: "daily-summary-1",
+    timezone: "Asia/Tokyo",
+    date,
+    asOf: now.toISOString(),
+    source: "mobile-self-review",
+    events: reviews.length,
+    uniqueItems: new Set(reviews.map((r) => r.wordId)).size,
+    undosToday: s.undos.filter((u) => day(u.at) === date).length,
+    recordedResponseMs: reviews.reduce((n, r) => n + r.durationMs, 0),
+    dailyNewLimit: s.limit,
+    byMode,
+    request:
+      "请根据上述自评安排明天的学习。只返回符合 planTemplate 的 JSON，示例目标可改。slot 仅 morning、noon、commute、evening。mode 使用 byMode 中的标识，每种至多一次。target 为全天目标评分次数，整数 1–500。未启用的模式先征询意愿，不推断正确率或掌握度。没有可学内容时建议先添加，不能编造完成记录。",
+    planTemplate: {
+      schemaVersion: "daily-plan-1",
+      date: tomorrow(date),
+      timezone: "Asia/Tokyo",
+      tasks: [{ slot: "commute", mode: "meaning", target: 10 }],
+    },
+  };
+}

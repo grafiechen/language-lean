@@ -1,5 +1,5 @@
 // 只在测试进程解压本地辞书样本。浏览器使用模拟 HTTP，不接触真实用户和数据库。
-const { chromium } = require("playwright");
+const { chromium, webkit } = require("playwright");
 const fs = require("fs"),
   z = require("zlib"),
   Papa = require("papaparse"),
@@ -32,12 +32,16 @@ const entry = {
     configFile: false,
     preview: { host: "127.0.0.1", port: 4589, strictPort: true },
   });
-  const browser = await chromium.launch();
+  const browser = await (
+    process.env.MOBILE_WEBKIT ? webkit : chromium
+  ).launch();
   try {
     for (const width of [320, 390]) {
       const p = await browser.newPage({
         viewport: { width, height: 824 },
         isMobile: true,
+        // WebKit 的 Service Worker 会绕过 Playwright 模拟接口，断网重开单独在 Chromium 验证。
+        serviceWorkers: process.env.MOBILE_WEBKIT ? "block" : "allow",
         colorScheme: width === 320 ? "dark" : "light",
       });
       p.on("pageerror", (e) => console.log(e.message));
@@ -47,14 +51,23 @@ const entry = {
         offline = false;
       await p.route("**/api/**", (r) => {
         const u = r.request().url();
+        const headers = {
+          "Access-Control-Allow-Origin": "http://127.0.0.1:4589",
+          "Access-Control-Allow-Credentials": "true",
+          "Access-Control-Allow-Headers": "content-type,x-csrf",
+          "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+        };
+        if (r.request().method() === "OPTIONS")
+          return r.fulfill({ status: 204, headers });
         if (offline) return r.abort();
         if (u.endsWith("/mobile") && r.request().method() === "POST") {
           const body = r.request().postDataJSON();
           assert.equal(body.base, remote.revision);
           remote = body;
-          return r.fulfill({ json: remote.revision });
+          return r.fulfill({ headers, json: remote.revision });
         }
         return r.fulfill({
+          headers,
           json: u.endsWith("/csrf")
             ? { headerName: "X-CSRF", token: "test" }
             : u.endsWith("/mobile")
@@ -102,10 +115,11 @@ const entry = {
         assert((await p.locator("main").innerText()).includes("词条已存在"));
         await click("学习");
         await click("开始学习 · 到期优先");
-        await p.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+        if (!process.env.MOBILE_WEBKIT)
+          await p.waitForFunction(() => !!navigator.serviceWorker.controller);
         offline = true;
         await p.context().setOffline(true);
-        await p.reload();
+        if (!process.env.MOBILE_WEBKIT) await p.reload();
         await click("显示答案");
         await click("简单");
         await click("撤销上次评分");
@@ -155,6 +169,53 @@ const entry = {
         assert(!prompt.includes("許可") && prompt.includes("朗读不可用"));
         await click("跳过 · 不评分");
         assert((await p.locator("main").innerText()).includes("已评 0 次"));
+        await click("首页");
+        await click("与 ChatGPT 交换计划");
+        const reportDownload = p.waitForEvent("download");
+        await click("导出脱敏日报");
+        const summary = JSON.parse(
+          fs.readFileSync(await (await reportDownload).path()),
+        );
+        assert.equal(summary.events, 2);
+        assert(!JSON.stringify(summary).includes("許可"));
+        const proposal = {
+          ...summary.planTemplate,
+          date: summary.date,
+          tasks: [{ mode: "reading", target: 1, slot: "commute" }],
+        };
+        const json = p.getByLabel("任务 JSON");
+        await json.fill(JSON.stringify({ ...proposal, rating: 4 }));
+        await click("预览任务");
+        assert.equal(await p.getByText("确认保存任务").count(), 0);
+        await json.fill(JSON.stringify(proposal));
+        await click("预览任务");
+        await click("确认保存任务");
+        await p.reload();
+        await click("通勤 · 读音 0 / 1 去学习");
+        await click("预习新词");
+        assert((await p.locator("main").innerText()).includes("きょか"));
+        await click("开始独立回忆");
+        assert(!(await p.locator("main").innerText()).includes("きょか"));
+        await click("显示答案");
+        await click("忘记");
+        await click("首页");
+        await p.getByText(/读音 1 \/ 1 已完成/).waitFor();
+        await click("统计");
+        await p.getByLabel("筛选模式").selectOption("reading");
+        await click("仅看忘记 · 最近 50 条");
+        await p.getByText(/清除筛选 · 1 条/).waitFor();
+        if (!process.env.MOBILE_AUDIO_SOURCE) {
+          const due = remote.payload.reviews.find((r) => r.mode === "reading")
+            .after.due;
+          await p.clock.setFixedTime(new Date(Date.parse(due) + 1000));
+          await p.reload();
+          await click("学习");
+          await p.getByRole("button", { name: /读音/ }).first().click();
+          await click("仅复习到期");
+          await click("显示答案");
+          await click("记得");
+          await p.getByText(/已评 1 次/).waitFor();
+        }
         if (process.env.MOBILE_AUDIO_SOURCE) {
           // 直接使用导出文件调用本地脚本，复用已有音频，禁止联网生成。
           const path = require("node:path");
