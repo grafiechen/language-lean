@@ -1684,10 +1684,11 @@ async function search(id?: string, target = 0, query = q.value) {
               仅复习到期
             </button>
             <button
-              v-if="queue.newItems.length && wordModes.includes(mode)"
+              v-if="queue.newItems.length"
+              :disabled="busy || !!current"
               @click="start(queue.newItems.slice(0, amount), true)"
             >
-              预习新词
+              {{ wordModes.includes(mode) ? "预习新词" : "预习新句" }}
             </button>
             <button @click="go(12)">场景复盘与 AI 文字练习</button
             ><small>普通学习不使用付费 API。</small>
@@ -2068,13 +2069,23 @@ async function search(id?: string, target = 0, query = q.value) {
                 ><button :disabled="busy" @click="pause">暂停</button>
               </div>
               <section v-if="previewing">
-                <small>新词预习 · 不计评分</small>
+                <small
+                  >{{ current.kind === "sentence" ? "新句" : "新词" }}预习 ·
+                  不计评分</small
+                >
                 <h2 lang="ja">{{ current.word }}　{{ current.reading }}</h2>
                 <p>{{ current.meaning }}</p>
                 <p>{{ current.example }}</p>
                 <button :disabled="!clipReady" @click="speak(current)">
-                  朗读单词
+                  {{ current.kind === "sentence" ? "朗读原句" : "朗读单词" }}
                 </button>
+                <SpeechPractice
+                  v-if="current.kind === 'sentence'"
+                  :key="'preview-' + current.id"
+                  :scope="scope()"
+                  :subject="current.id"
+                  @quiet="stop"
+                />
                 <ExampleReader
                   :item="current"
                   :preferences="examplePrefs"
@@ -2537,6 +2548,21 @@ async function search(id?: string, target = 0, query = q.value) {
                 @choose="chooseExample($event, selected)"
                 @play="speak(selected!, $event)"
               />
+              <details v-if="preferredExample(selected, examplePrefs)">
+                <summary>跟读常用例句</summary>
+                <p lang="ja">{{ preferredExample(selected, examplePrefs) }}</p>
+                <SpeechPractice
+                  :key="preferredExample(selected, examplePrefs)"
+                  :scope="scope()"
+                  :subject="
+                    'example:' +
+                    selected.id +
+                    ':' +
+                    preferredExample(selected, examplePrefs)
+                  "
+                  @quiet="stop"
+                />
+              </details>
             </section>
             <button
               v-for="m in choices.filter((m) => eligible(selected!, m))"

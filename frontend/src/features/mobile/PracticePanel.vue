@@ -4,6 +4,7 @@ import type { AccountScope } from "../../core/reviews";
 import { learningDatabase as db } from "../../platform/web/reviewSync";
 import {
   weakTopic,
+  togglePractice,
   storePractice,
   savedPractice,
   removePractice,
@@ -76,6 +77,62 @@ const scene = ref(""),
   reading = ref(""),
   note = ref("");
 const weak = computed(() => weakTopic(props.study));
+const find = ref(""),
+  archived = ref(false),
+  onlyStars = ref(false),
+  opposite = ref(""),
+  uncertain = ref(false);
+const editing = ref<PracticeEntry>(),
+  editedLines = ref<Line[]>([]);
+const visibleEntries = computed(() =>
+  archive.value.filter(
+    (e) =>
+      !!e.archived === archived.value &&
+      (!onlyStars.value || e.favorite) &&
+      e.title.toLowerCase().includes(find.value.toLowerCase().trim()),
+  ),
+);
+async function toggle(entry: PracticeEntry, flag: "archived" | "favorite") {
+  try {
+    await togglePractice(db, props.scope, entry.eventId, flag);
+    await reloadArchive();
+  } catch {
+    notice.value = "未能更新记录，请刷新";
+  }
+}
+function revise(entry: PracticeEntry) {
+  editing.value = entry;
+  editedLines.value = JSON.parse(entry.content).lines;
+}
+async function saveRevision() {
+  const prior = editing.value;
+  if (!prior || saving.value) return;
+  if (editedLines.value.some((l) => !l.word.trim())) {
+    notice.value = "请补充日语原文";
+    return;
+  }
+  saving.value = true;
+  try {
+    const original = JSON.parse(prior.content);
+    const version = (prior.version ?? 1) + 1;
+    await storePractice(db, props.scope, {
+      kind: "scene",
+      parent: prior.eventId,
+      version,
+      eventId: crypto.randomUUID(),
+      title: prior.title,
+      at: new Date().toISOString(),
+      content: JSON.stringify({ ...original, lines: editedLines.value }),
+    });
+    editing.value = undefined;
+    notice.value = "新版本已保存，原记录保留";
+    await reloadArchive();
+  } catch {
+    notice.value = "版本保存失败，修改已保留";
+  } finally {
+    saving.value = false;
+  }
+}
 watch([topic, answer], () => {
   consent.value = false;
 });
@@ -97,6 +154,8 @@ async function keep(manual: boolean) {
       ? JSON.stringify({
           prompt: prompt.value.trim(),
           original: original.value.trim(),
+          opposite: opposite.value.trim(),
+          uncertain: uncertain.value || !opposite.value.trim(),
           correction: correction.value.trim(),
           reading: reading.value.trim(),
           note: note.value.trim(),
@@ -157,7 +216,15 @@ function describe(entry: PracticeEntry) {
       ),
     ].join("\n");
   return entry.kind === "manual"
-    ? [r.prompt, r.original, r.correction, r.reading, r.note]
+    ? [
+        r.uncertain ? "对方原话不确定" : "",
+        r.opposite && "对方：" + r.opposite,
+        r.prompt,
+        r.original && "实际回答：" + r.original,
+        "目标表达：" + r.correction,
+        r.reading,
+        r.note,
+      ]
         .filter(Boolean)
         .join("\n")
     : r
@@ -253,6 +320,10 @@ async function send(grade: boolean) {
       <details>
         <summary>记录一次对话</summary>
         <label>场景名称<input maxlength="100" v-model="scene" /></label>
+        <label
+          >对方原话（可选）<textarea maxlength="1000" v-model="opposite" />
+        </label>
+        <label><input type="checkbox" v-model="uncertain" />原话不确定</label>
         <label>中文提示<textarea maxlength="1000" v-model="prompt" /></label>
         <label
           >当时的回答（可选）<textarea maxlength="1000" v-model="original" />
@@ -267,11 +338,54 @@ async function send(grade: boolean) {
         <button :disabled="saving" @click="keep(true)">保存个人复盘</button>
       </details>
       <small role="status">{{ notice }}</small>
-      <details v-for="entry in archive" :key="entry.eventId">
+      <div v-if="archive.length">
+        <input v-model="find" placeholder="搜索场景或主题" />
+        <button :aria-pressed="onlyStars" @click="onlyStars = !onlyStars">
+          {{ onlyStars ? "显示全部" : "只看收藏" }}
+        </button>
+        <button @click="archived = !archived">
+          {{ archived ? "返回记录" : "查看归档" }}
+        </button>
+        <small v-if="!visibleEntries.length">没有匹配的记录</small>
+      </div>
+      <details v-for="entry in visibleEntries" :key="entry.eventId">
         <summary>
           {{ entry.title }} · {{ new Date(entry.at).toLocaleDateString() }}
+          {{ entry.version ? "v" + entry.version : "" }}
+          {{ entry.favorite ? "★" : "" }}
         </summary>
         <p style="white-space: pre-wrap">{{ describe(entry) }}</p>
+        <button @click="toggle(entry, 'favorite')">
+          {{ entry.favorite ? "取消收藏" : "收藏记录" }}
+        </button>
+        <button @click="toggle(entry, 'archived')">
+          {{ entry.archived ? "恢复记录" : "归档记录" }}
+        </button>
+        <template v-if="entry.kind === 'scene'">
+          <button @click="revise(entry)">编辑为新版本</button>
+          <template v-if="editing?.eventId === entry.eventId">
+            <div v-for="(line, n) in editedLines" :key="n">
+              <label
+                >日语表达<textarea
+                  maxlength="500"
+                  v-model="line.word"
+                  :readonly="!!line.segmentation"
+                />
+              </label>
+              <label
+                >假名读音<textarea maxlength="500" v-model="line.reading" />
+              </label>
+              <label
+                >译文<textarea maxlength="500" v-model="line.meaning" />
+              </label>
+              <label
+                >用法说明<textarea maxlength="500" v-model="line.notes" />
+              </label>
+            </div>
+            <button :disabled="saving" @click="saveRevision">另存新版本</button>
+            <button @click="editing = undefined">放弃修改</button>
+          </template>
+        </template>
         <button v-if="entry.kind === 'manual'" @click="practice(entry)">
           确认加入词书并练习表达
         </button>

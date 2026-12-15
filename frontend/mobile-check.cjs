@@ -327,7 +327,13 @@ const entry = {
         await click("学习");
         await p.getByRole("button", { name: /句子拼接/ }).click();
         await p.getByLabel("拼接难度").selectOption("advanced");
-        await click("开始学习 · 到期优先");
+        const countBeforePreview=remote.payload.reviews.length
+        await click("预习新句")
+        await p.getByText("朗读原句",{exact:true}).waitFor()
+        assert((await p.locator("main").innerText()).includes("もう帰ります。"))
+        await click("开始独立回忆")
+        assert.equal(remote.payload.reviews.length,countBeforePreview)
+        assert(!(await p.locator("main").innerText()).includes("もう帰ります。"))
         const pool = p.locator(".pool button");
         await pool.first().click();
         const firstPiece = await p.locator(".picked button").innerText();
@@ -492,6 +498,21 @@ const entry = {
         await p.getByText("AI 建议 3",{exact:true}).waitFor()
         await click("保存场景到本机")
         await p.getByText(/已保存在本机，可从复盘/).waitFor()
+        await p.locator("summary").filter({hasText:"说明天气"}).click()
+        await click("编辑为新版本")
+        await p.getByLabel("用法说明").first().fill("场景修订")
+        await click("另存新版本")
+        await p.getByText(/新版本已保存/).waitFor()
+        assert.equal(await p.locator("summary").filter({hasText:"说明天气"}).count(),2)
+        const openedWeather=p.locator("details[open]").filter({has:p.locator("summary").filter({hasText:"说明天气"})})
+        await openedWeather.getByRole("button",{name:"收藏记录",exact:true}).click()
+        await p.getByRole("button",{name:"取消收藏",exact:true}).waitFor()
+        await click("只看收藏")
+        await p.getByText("取消收藏",{exact:true}).waitFor()
+        await click("归档记录")
+        await p.getByText("没有匹配的记录").waitFor()
+        await click("查看归档")
+        assert.equal(await p.locator("summary").filter({hasText:"说明天气"}).count(),1)
         await click("预览加入私人句库")
         await p.getByText("确认导入",{exact:true}).waitFor()
         await click("取消")

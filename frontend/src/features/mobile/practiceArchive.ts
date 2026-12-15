@@ -13,7 +13,26 @@ export type PracticeEntry = {
   title: string;
   kind: "manual" | "ai" | "scene";
   content: string;
+  parent?: string;
+  version?: number;
+  favorite?: boolean;
+  archived?: boolean;
 };
+/** 收藏和归档只修改标记，防止其他窗口已删除的场景被旧页重新创建。 */
+export function togglePractice(
+  db: LearningDatabase,
+  scope: AccountScope,
+  id: string,
+  flag: "favorite" | "archived",
+) {
+  return db.transaction("rw", db.practiceArchive, db.syncMeta, async () => {
+    await requireLiveCache(db, scope);
+    const key: [string, string] = [accountKey(scope), id];
+    const entry = await db.practiceArchive.get(key);
+    if (!entry) throw Error("记录已删除");
+    await db.practiceArchive.update(key, { [flag]: !entry[flag] });
+  });
+}
 
 /** 只提取最近仍未掌握的词句和模式，不带答题原文、备注和身份。 */
 export function weakTopic(s: Study) {
