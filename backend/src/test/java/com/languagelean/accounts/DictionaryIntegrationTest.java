@@ -32,6 +32,41 @@ class DictionaryIntegrationTest {
     @Autowired LanguageAdminService languages;
     @Autowired SystemDictionaryService systemDictionaries;
 
+    /** 真实迁移与预算流水，外部模型完全由测试替身代替。 */
+    @Test
+    @org.springframework.test.context.jdbc.Sql("/db/migration/V24__practice_usage.sql")
+    void practiceBudget(@Autowired org.springframework.jdbc.core.JdbcTemplate db,
+                        @Autowired org.springframework.transaction.support.TransactionTemplate tx) throws Exception {
+        assertEquals(401,get(client(),"/api/v1/practice").statusCode());
+        assertEquals("{\"enabled\":false}",get(login("editor","Editor12!"),"/api/v1/practice").body());
+        var user = accounts.saveAndFlush(UserAccountEntity.create("practice", "practice@example.com",
+            encoder.encode("Practice12!"), Set.of(Role.USER)));
+        var principal=UserAccountPrincipal.from(user);
+        var calls=new java.util.concurrent.atomic.AtomicInteger();
+        var mock=new PracticeProvider(){
+            public boolean ready(){return true;}
+            public tools.jackson.databind.JsonNode call(String model,String text,boolean grade){
+                calls.incrementAndGet();
+                var data=Map.of("questions",List.of("甲","乙","丙","丁","戊"));
+                return json.valueToTree(Map.of("status","completed","usage",Map.of("input_tokens",80,"output_tokens",20),
+                    "output", List.of(Map.of("content",List.of(Map.of("type","output_text","text",json.writeValueAsString(data)))))));
+            }
+        };
+        var api=new PracticeController(mock,json,db,tx,accounts);
+        var task=new PracticeController.Task(UUID.randomUUID(),"动词","",true);
+        assertThrows(ResponseStatusException.class,()->api.practice(principal,task));
+        api.enabled=true; api.allowed=user.getId().toString(); api.model="test-model";
+        api.daily=api.monthly=api.inputPrice=api.outputPrice=java.math.BigDecimal.ONE;
+        api.dayCount=api.monthCount=2;
+        assertEquals(5,api.practice(principal,task).content().path("questions").size());
+        assertEquals(409,assertThrows(ResponseStatusException.class,()->api.practice(principal,task)).getStatusCode().value());
+        var bad=new PracticeController.Task(UUID.randomUUID(),"动词","答",true);
+        assertEquals(502,assertThrows(ResponseStatusException.class,()->api.practice(principal,bad)).getStatusCode().value());
+        var extra=new PracticeController.Task(UUID.randomUUID(),"动词","",true);
+        assertEquals(429,assertThrows(ResponseStatusException.class,()->api.practice(principal,extra)).getStatusCode().value());
+        assertEquals(2,calls.get());
+    }
+
     /** 新版迁移在旧表之上执行，验证账号隔离、幂等、断线冲突和历史保护。 */
     @Test
     @org.springframework.test.context.jdbc.Sql("/db/migration/V23__mobile_study.sql")
