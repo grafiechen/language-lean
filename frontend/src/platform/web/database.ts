@@ -40,6 +40,7 @@ export class LearningDatabase extends Dexie {
   mobilePlans!: Table<{accountKey:string;date:string;plan:import('../../features/mobile/daily').DailyPlan},[string,string]>
   mobileClips!: Table<{ accountKey: string; text: string; id: string; digest: string; blob: Blob }, [string, string]>
   mobile!: Table<{ accountKey: string; revision: number; payload: import('../../features/mobile/study').Study
+    answerDraft?: import('../../features/mobile/store').AnswerDraft
     base?: string | null; pending?: string[] }, string>
   pending!: Table<PendingRow, [string, string]>
   drafts!: Table<DraftRow, [string, string]>

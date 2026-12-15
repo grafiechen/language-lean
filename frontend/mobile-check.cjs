@@ -248,6 +248,13 @@ const entry = {
         await click("预习新词");
         assert((await p.locator("main").innerText()).includes("きょか"));
         await click("开始独立回忆");
+        const partial=p.getByPlaceholder("口头回忆或输入答案")
+        await partial.fill("きょ")
+        await p.waitForTimeout(450)
+        await p.reload()
+        await p.locator('input[placeholder="口头回忆或输入答案"]').waitFor()
+        assert.equal(await partial.inputValue(),"きょ")
+        assert(!JSON.stringify(remote.payload).includes('"response":"きょ"'))
         assert(!(await p.locator("main").innerText()).includes("きょか"));
         await click("显示答案");
         await click("忘记");
@@ -423,13 +430,24 @@ const entry = {
         assert(!(await p.locator("main").innerText()).includes("泳いで"))
         await click("显示答案")
         await p.getByText(/泳いで/).first().waitFor()
-        await click("记得")
+        assert.equal(await p.locator(".grades button").filter({hasText:/约 \d+ /}).count(),4)
+        await click("忘记")
+        await p.getByText("重练本轮忘记 × 1").waitFor()
         await click("词库")
         await click("复习管理")
         await p.getByText(/下次到期/).waitFor()
         assert.equal(await p.getByText("只复习到期 · 主动表达").count(),0)
         assert.equal(remote.payload.reviews.length,before+1)
         assert.equal(remote.payload.reviews.at(-1).mode,"recall")
+        await click("重练忘记 · 主动表达 × 1")
+        await click("显示答案")
+        await click("记得")
+        await click("词库")
+        await click("复习管理")
+        assert.equal(await p.getByText(/重练忘记 · 主动表达/).count(),0)
+        assert.equal(remote.payload.reviews.length,before+2)
+        assert.equal(remote.payload.reviews.at(-1).retraining,true)
+        assert.deepEqual(remote.payload.reviews.at(-1).before,remote.payload.reviews.at(-2).after)
         }
         await click("词库");
         await click("Podcast 节目库");

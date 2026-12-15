@@ -57,6 +57,7 @@ import {
   day,
   preview,
   fresh,
+  forecast,
   rate,
   undo,
   active,
@@ -64,7 +65,7 @@ import {
   report,
   mergeReport,
 } from "./study";
-import { read, save } from "./store";
+import { read, save, saveAnswer } from "./store";
 import { LearningDatabase } from "../../platform/web/database";
 const now = new Date("2026-12-15T15:00:00Z");
 it("从 v5 增量升级保留旧待提交事件和账号分区", async () => {
@@ -125,12 +126,39 @@ function setup() {
   begin(s, "reading", s.items);
   return s;
 }
+it("重练只看本模式最后有效评分，撤销还原，提前练习不改变到期筛选", () => {
+  const s = setup(),
+    i = s.items[0]!;
+  i.also = ["共享"];
+  s.decks.push("共享");
+  rate(s, i.id, 1, "", 100, "", now);
+  expect(plan(s, "reading", "共享", now).forgotten).toEqual([i]);
+  expect(plan(s, "reading", "", now).due).toEqual([]);
+  expect(plan(s, "meaning").forgotten).toEqual([]);
+  begin(s, "reading", [i]);
+  s.session!.retraining = true;
+  const due = forecast(s, now);
+  expect(s.reviews).toHaveLength(1);
+  rate(s, i.id, 2, "", 100, "", now);
+  expect(s.reviews[1]!.after.due).toBe(due[1]!.toISOString());
+  expect(restore(JSON.parse(JSON.stringify(s))).reviews[1]!.retraining).toBe(
+    true,
+  );
+  expect(plan(s, "reading").forgotten).toEqual([]);
+  expect(plan(s, "reading").difficult).toEqual([i]);
+  undo(s);
+  expect(plan(s, "reading").forgotten).toEqual([i]);
+  i.archived = true;
+  expect(plan(s, "reading").forgotten).toEqual([]);
+});
 it("跨日、四档调度、重复事件、独立卡和撤销审计", () => {
   for (const g of [1, 2, 3, 4] as const) {
     const s = setup(),
       id = s.items[0]!.id,
       event = crypto.randomUUID();
+    const due = forecast(s, now);
     rate(s, id, g, "", 300, "", now, event);
+    expect(s.reviews[0]!.after.due).toBe(due[g - 1]!.toISOString());
     rate(s, id, g, "", 300, "", now, event);
     expect(s.reviews).toHaveLength(1);
     expect(s.reviews[0]?.response).toBeNull();
@@ -161,6 +189,30 @@ it("刷新恢复、账号隔离与并发拒绝", async () => {
       [],
     );
     await expect(save(db, scope, 0, s)).rejects.toThrow("其他窗口");
+    const session = s.session!;
+    const draft = {
+      itemId: session.queue[0]!,
+      original: "許可",
+      shown: false,
+      response: "きょ",
+      errorType: "",
+      picked: [],
+      hints: 0,
+      elapsed: 100,
+      preview: false,
+      prepared: false,
+    };
+    expect(await saveAnswer(db, scope, 1, session.id, draft)).toBe(true);
+    const row = await read(db, scope);
+    expect(row.answerDraft).toEqual(draft);
+    expect(row.payload).toEqual(s);
+    expect(
+      (await read(db, { ...scope, userId: "b" })).answerDraft,
+    ).toBeUndefined();
+    rate(s, draft.itemId, 3, "きょか", 200);
+    await save(db, scope, 1, s);
+    expect(await saveAnswer(db, scope, 1, session.id, draft)).toBe(false);
+    expect((await read(db, scope)).answerDraft).toBeUndefined();
   } finally {
     await db.delete();
   }

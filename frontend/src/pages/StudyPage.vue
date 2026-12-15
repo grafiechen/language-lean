@@ -26,6 +26,7 @@ import {
   day,
   eligible,
   fresh,
+  forecast,
   item,
   modes,
   plan,
@@ -39,7 +40,13 @@ import {
   type Item,
   type Mode,
 } from "../features/mobile/study";
-import { read, save, sync } from "../features/mobile/store";
+import {
+  read,
+  save,
+  sync,
+  saveAnswer,
+  type AnswerDraft,
+} from "../features/mobile/store";
 import { ApiError } from "../shared/api";
 import { candidates } from "../features/mobile/dictionary";
 import {
@@ -166,6 +173,28 @@ const list = computed(() =>
   ),
 );
 const clock = ref(Date.now());
+const intervals = computed(() => {
+  if (!shown.value || page.value !== 5) return [];
+  const now = clock.value;
+  return forecast(state.value, new Date(now)).map((at) => {
+    const minutes = Math.max(1, Math.round((+at - now) / 60000));
+    return minutes < 60
+      ? minutes + " 分钟"
+      : minutes < 1440
+        ? Math.round(minutes / 60) + " 小时"
+        : Math.round(minutes / 1440) + " 天";
+  });
+});
+const missedRound = computed(() => {
+  const missed = new Set(
+    round.value.filter((r) => r.rating === 1).map((r) => r.wordId),
+  );
+  return session.value
+    ? allPlans.value
+        .get(session.value.mode)!
+        .forgotten.filter((i) => missed.has(i.id))
+    : [];
+});
 /** 同一批有效历史只排序一次，撤销、重连和到期刷新后重算。 */
 function scheduleFor(book: string) {
   const now = new Date(clock.value);
@@ -241,8 +270,10 @@ let hiddenAt = 0,
   epoch = 0;
 /** 只累计题面在前台的时间，暂停和切后台期间不增加耗时。 */
 function visibility() {
-  if (document.hidden) hiddenAt = Date.now();
-  else if (hiddenAt) {
+  if (document.hidden) {
+    hiddenAt = Date.now();
+    flushAnswer();
+  } else if (hiddenAt) {
     started += Date.now() - hiddenAt;
     hiddenAt = 0;
   }
@@ -250,30 +281,33 @@ function visibility() {
 function elapsed() {
   return Math.max(0, (hiddenAt || Date.now()) - started);
 }
+function captureAnswer(i: Item): AnswerDraft {
+  return {
+    itemId: i.id,
+    original: i.word,
+    split: session.value?.mode === "puzzle" ? splitFor(i) : i.segmentation,
+    shown: shown.value,
+    response: response.value,
+    errorType: errorType.value,
+    picked: [...picked.value],
+    hints: hints.value,
+    elapsed: elapsed(),
+    preview: previewRound.value === session.value!.id,
+    prepared: prepared.value === i.id,
+  };
+}
 async function pause() {
   const i = current.value;
   if (!i) return;
   if (
     await change((s) => {
-      s.session!.paused = {
-        itemId: i.id,
-        original: i.word,
-        split: session.value?.mode === "puzzle" ? splitFor(i) : i.segmentation,
-        shown: shown.value,
-        response: response.value,
-        errorType: errorType.value,
-        picked: [...picked.value],
-        hints: hints.value,
-        elapsed: elapsed(),
-        preview: previewRound.value === s.session!.id,
-        prepared: prepared.value === i.id,
-      };
+      s.session!.paused = captureAnswer(i);
     })
   )
     go(0);
 }
 function resumeDraft() {
-  const saved = session.value?.paused,
+  const saved = localAnswer ?? session.value?.paused,
     i = current.value;
   if (
     page.value !== 5 ||
@@ -363,6 +397,8 @@ async function retry() {
       const row = await read(db, account);
       if (row.revision > revision && account.userId === owner) {
         revision = row.revision;
+        clearAnswer();
+        localAnswer = row.answerDraft;
         state.value = row.payload;
         limit.value = row.payload.limit;
         retention.value = row.payload.retention;
@@ -403,11 +439,13 @@ onIonViewWillEnter(async () => {
     const row = await read(db, scope());
     if (activeEpoch !== epoch || owner !== auth.user?.id) return;
     revision = row.revision;
+    localAnswer = row.answerDraft;
     state.value = row.payload;
     limit.value = row.payload.limit;
     retention.value = row.payload.retention;
     ready.value = true;
     window.addEventListener("online", retry);
+    window.addEventListener("pagehide", flushAnswer);
     document.addEventListener("visibilitychange", visibility);
     void retry();
     reset();
@@ -421,6 +459,9 @@ onIonViewWillEnter(async () => {
   }
 });
 onIonViewWillLeave(() => {
+  flushAnswer();
+  clearAnswer();
+  window.removeEventListener("pagehide", flushAnswer);
   epoch++;
   document.removeEventListener("visibilitychange", visibility);
   previewRound.value = prepared.value = "";
@@ -452,6 +493,7 @@ async function change(fn: (s: Study) => void) {
     await save(db, scope(), revision, next);
     if (activeEpoch !== epoch || owner !== auth.user?.id) return false;
     revision++;
+    clearAnswer();
     state.value = next;
     today.value = day();
     void retry();
@@ -465,6 +507,41 @@ async function change(fn: (s: Study) => void) {
 }
 const previewRound = ref(""),
   prepared = ref("");
+let localAnswer: AnswerDraft | undefined;
+let answerTimer: number | undefined;
+function clearAnswer() {
+  clearTimeout(answerTimer);
+  localAnswer = undefined;
+}
+/** 连续输入合并写入，切后台立即尝试落盘，不触发云端同步。 */
+function flushAnswer() {
+  clearTimeout(answerTimer);
+  if (!ready.value || owner !== auth.user?.id || !session.value || !localAnswer)
+    return;
+  const stamp = epoch;
+  void saveAnswer(db, scope(), revision, session.value.id, localAnswer).catch(
+    () => {
+      if (stamp === epoch) msg.value = "本机草稿保存失败，请暂停保存后再退出";
+    },
+  );
+}
+watch(
+  [response, shown, errorType, picked, hints, prepared, previewRound],
+  () => {
+    if (
+      page.value !== 5 ||
+      !ready.value ||
+      !current.value ||
+      busy.value ||
+      owner !== auth.user?.id
+    )
+      return;
+    localAnswer = captureAnswer(current.value);
+    clearTimeout(answerTimer);
+    answerTimer = window.setTimeout(flushAnswer, 180);
+  },
+  { deep: true, flush: "post" },
+);
 const previewing = computed(
   () =>
     session.value?.id === previewRound.value &&
@@ -490,6 +567,7 @@ const filteredLogs = computed(() => {
 async function start(
   items = [...queue.value.due, ...queue.value.newItems].slice(0, amount.value),
   previewFirst = false,
+  retraining = false,
 ) {
   if (
     !Number.isInteger(amount.value) ||
@@ -502,6 +580,7 @@ async function start(
   if (
     await change((s) => {
       begin(s, mode.value, items);
+      if (retraining) s.session!.retraining = true;
       if (mode.value === "puzzle") s.session!.difficulty = difficulty.value;
     })
   ) {
@@ -1114,6 +1193,14 @@ async function search(id?: string, target = 0, query = q.value) {
             </select></label
           >
           <template v-if="page === 13">
+            <label
+              >每轮上限<input
+                type="number"
+                v-model.number="amount"
+                min="1"
+                max="500"
+            /></label>
+            <small>重练按最近一次评分筛选，可提前练习，评分会更新 FSRS。</small>
             <small
               >东京时间 · 每种练习独立计算 FSRS
               到期时间。共享词条只计一次。</small
@@ -1124,6 +1211,26 @@ async function search(id?: string, target = 0, query = q.value) {
                 >未学 {{ g.unseen }} · 今日可新学 {{ g.newItems.length }}</small
               >
               <small v-if="g.nextDue">下次到期 {{ when(g.nextDue) }}</small>
+              <button
+                v-if="g.forgotten.length"
+                :disabled="!!current || busy"
+                @click="
+                  mode = g.m;
+                  start(g.forgotten.slice(0, amount), false, true);
+                "
+              >
+                重练忘记 · {{ modes[g.m] }} × {{ g.forgotten.length }}
+              </button>
+              <button
+                v-if="g.difficult.length"
+                :disabled="!!current || busy"
+                @click="
+                  mode = g.m;
+                  start(g.difficult.slice(0, amount), false, true);
+                "
+              >
+                重练困难 · {{ modes[g.m] }} × {{ g.difficult.length }}
+              </button>
               <button
                 v-if="g.due.length"
                 class="primary"
@@ -1364,7 +1471,8 @@ async function search(id?: string, target = 0, query = q.value) {
             >
               <small
                 >{{ day(r.reviewedAt) }} · {{ modes[r.mode] }} ·
-                {{ labels[r.rating - 1] }} {{ r.errorType }}</small
+                {{ labels[r.rating - 1] }} {{ r.errorType }}
+                {{ r.retraining ? "· 重练" : "" }}</small
               >
               {{ state.items.find((i) => i.id === r.wordId)?.word }}　{{
                 r.response || "口头自评"
@@ -1379,7 +1487,11 @@ async function search(id?: string, target = 0, query = q.value) {
                 "
                 @click="
                   mode = r.mode;
-                  start(state.items.filter((i) => i.id === r.wordId));
+                  start(
+                    state.items.filter((i) => i.id === r.wordId),
+                    false,
+                    true,
+                  );
                 "
               >
                 独立复测
@@ -1642,8 +1754,7 @@ async function search(id?: string, target = 0, query = q.value) {
                       :disabled="busy"
                       @click="next(n + 1)"
                     >
-                      <span>{{ l }}</span> ·
-                      {{ ["Again", "Hard", "Good", "Easy"][n] }}
+                      <span>{{ l }}</span> · 约 {{ intervals[n] }}后
                     </button>
                   </div>
                   <button
@@ -1901,6 +2012,16 @@ async function search(id?: string, target = 0, query = q.value) {
               "
             >
               无提示中译日 · 独立复测 {{ retest.length }} 句
+            </button>
+            <button
+              v-if="missedRound.length"
+              :disabled="busy"
+              @click="
+                mode = session.mode;
+                start(missedRound, false, true);
+              "
+            >
+              重练本轮忘记 × {{ missedRound.length }}
             </button>
             <button v-if="round.length" @click="reverse">撤销上次评分</button>
             <button @click="download(report(state, '', '9999', session.id))">

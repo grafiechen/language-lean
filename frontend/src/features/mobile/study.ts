@@ -61,6 +61,7 @@ const card = z.object({
   state: z.int().min(0).max(3),
 });
 const log = z.object({
+  retraining: z.literal(true).optional(),
   eventId: id,
   sessionId: id,
   wordId: id,
@@ -105,6 +106,7 @@ const schema = z.object({
   ]),
   session: z
     .object({
+      retraining: z.literal(true).optional(),
       id,
       mode,
       queue: z.array(id),
@@ -187,24 +189,37 @@ export function plan(
   history = active(s),
 ) {
   const last = new Map(
-    history.filter((r) => r.mode === m).map((r) => [r.wordId, r.after]),
+    history.filter((r) => r.mode === m).map((r) => [r.wordId, r]),
   );
   const items = s.items.filter(
     (i) => eligible(i, m) && (!deck || booksOf(i).includes(deck)),
   );
   const due = items
-    .filter((i) => last.has(i.id) && Date.parse(last.get(i.id)!.due) <= +now)
-    .sort((a, b) => last.get(a.id)!.due.localeCompare(last.get(b.id)!.due));
+    .filter(
+      (i) => last.has(i.id) && Date.parse(last.get(i.id)!.after.due) <= +now,
+    )
+    .sort((a, b) =>
+      last.get(a.id)!.after.due.localeCompare(last.get(b.id)!.after.due),
+    );
+  // 最近一次有效评分决定是否需要强化，按上次练习时间先后轮换。
+  const weak = (rating: number) =>
+    items
+      .filter((i) => last.get(i.id)?.rating === rating)
+      .sort((a, b) =>
+        last.get(a.id)!.reviewedAt.localeCompare(last.get(b.id)!.reviewedAt),
+      );
   const used = history.filter(
     (r) => !r.before && day(r.reviewedAt) === day(now),
   ).length;
   let nextDue: string | undefined;
   for (const i of items) {
-    const at = last.get(i.id)?.due;
+    const at = last.get(i.id)?.after.due;
     if (at && Date.parse(at) > +now && (!nextDue || at < nextDue)) nextDue = at;
   }
   return {
     due,
+    forgotten: weak(1),
+    difficult: weak(2),
     nextDue,
     unseen: items.filter((i) => !last.has(i.id)).length,
     newItems: items
@@ -221,6 +236,37 @@ export function begin(s: Study, m: Mode, items: Item[]) {
     queue: items.map((i) => i.id),
     skipped: 0,
   };
+}
+/** 预览和正式评分共用参数，预览不创建学习事件。 */
+function schedule(
+  before: Study["reviews"][number]["before"],
+  retention: number,
+  now: Date,
+) {
+  const input: Card = before
+    ? {
+        ...before,
+        due: new Date(before.due),
+        last_review: before.last_review
+          ? new Date(before.last_review)
+          : undefined,
+      }
+    : createEmptyCard(now);
+  return fsrs({ request_retention: retention, enable_fuzz: false }).repeat(
+    input,
+    now,
+  );
+}
+export function forecast(s: Study, now = new Date()) {
+  const session = s.session;
+  if (!session?.queue.length) return [];
+  const before =
+    active(s)
+      .reverse()
+      .find((r) => r.mode === session.mode && r.wordId === session.queue[0])
+      ?.after ?? null;
+  const results = schedule(before, s.retention, now);
+  return ([1, 2, 3, 4] as const).map((g) => results[g].card.due);
 }
 /** 保存前核对题目，避免双击跨题。口头自评不伪造转录。 */
 export function rate(
@@ -248,23 +294,12 @@ export function rate(
       active(s)
         .reverse()
         .find((r) => r.wordId === wordId && r.mode === m)?.after ?? null;
-  const input: Card = before
-    ? {
-        ...before,
-        due: new Date(before.due),
-        last_review: before.last_review
-          ? new Date(before.last_review)
-          : undefined,
-      }
-    : createEmptyCard(now);
-  const result = fsrs({
-    request_retention: s.retention,
-    enable_fuzz: false,
-  }).next(input, now, grade);
+  const result = schedule(before, s.retention, now)[grade];
   s.reviews.push(
     log.parse({
       eventId,
       sessionId: session.id,
+      ...(session.retraining ? { retraining: true } : {}),
       wordId,
       mode: m,
       reviewedAt: now.toISOString(),

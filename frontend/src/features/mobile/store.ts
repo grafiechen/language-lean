@@ -6,6 +6,30 @@ import {
 import type { AccountScope } from "../../core/reviews";
 import { fresh, restore, type Study } from "./study";
 import { getJson, postJson } from "../../shared/api";
+export type AnswerDraft = NonNullable<NonNullable<Study["session"]>["paused"]>;
+/** 草稿只保存在当前账号的本地行，评分写入替换整行时一并清掉。 */
+export function saveAnswer(
+  db: LearningDatabase,
+  scope: AccountScope,
+  revision: number,
+  sessionId: string,
+  answerDraft: AnswerDraft,
+) {
+  return db.transaction("rw", db.mobile, db.syncMeta, async () => {
+    await requireLiveCache(db, scope);
+    const key = accountKey(scope);
+    const row = await db.mobile.get(key);
+    if (
+      !row ||
+      row.revision !== revision ||
+      row.payload.session?.id !== sessionId ||
+      row.payload.session.queue[0] !== answerDraft.itemId
+    )
+      return false;
+    await db.mobile.put({ ...row, answerDraft });
+    return true;
+  });
+}
 /** 一个事务写入评分、队列和撤销记录；旧标签页不得覆盖最新版本。 */
 export function save(
   db: LearningDatabase,
@@ -89,6 +113,7 @@ export async function read(db: LearningDatabase, scope: AccountScope) {
   return (
     (await db.mobile.get(accountKey(scope))) ?? {
       revision: 0,
+      answerDraft: undefined,
       payload: fresh(),
     }
   );
