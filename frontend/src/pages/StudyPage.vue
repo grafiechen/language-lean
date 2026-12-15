@@ -72,7 +72,41 @@ import { availableCachedAccounts } from "../platform/web/cachedAccounts";
 const auth = useAuth(),
   router = useRouter(),
   route = useRoute();
-import { splitSentence, shuffle, compareText } from "../features/mobile/puzzle";
+import { splitSentence, shuffle } from "../features/mobile/puzzle";
+import ShadowRecognition from "../features/mobile/ShadowRecognition.vue";
+import ShadowResult from "../features/mobile/ShadowResult.vue";
+import { compareShadow } from "../features/mobile/shadow";
+import type { Assessment } from "../features/mobile/pronunciation";
+import type { ShadowAttempt } from "../features/mobile/study";
+const recognized = ref("");
+const pronunciation = shallowRef<Assessment>();
+const attempts = shallowRef<ShadowAttempt[]>([]);
+/** 每次明确重试或评级时保存识别证据，只有评级推进独立卡片。 */
+function shadowSnapshot(i: Item): ShadowAttempt {
+  const raw = recognized.value;
+  const diff = raw ? compareShadow(raw, i.word, i.reading) : null;
+  return {
+    transcript: raw,
+    corrected: response.value,
+    reading: i.reading,
+    contentScore: diff?.score ?? null,
+    difference: diff?.message ?? "",
+    speed: state.value.speed,
+    pronunciation: pronunciation.value,
+    source: raw ? "browser" : response.value ? "input" : "self",
+    at: new Date().toISOString(),
+  };
+}
+function retryShadow(i: Item) {
+  stop();
+  if (recognized.value || response.value || pronunciation.value)
+    attempts.value = [...attempts.value, shadowSnapshot(i)];
+  pronunciation.value = undefined;
+  recognized.value = response.value = "";
+  shown.value = false;
+}
+const recognizing = ref(false),
+  capturing = ref(false);
 import {
   difficulties,
   suggest,
@@ -101,7 +135,7 @@ const cues: Record<Mode, string> = {
   translate: "日语原句 → 中文",
   compose: "中文 → 日语原句",
   audio: "只听原句 → 中文",
-  shadow: "听音后复述原句",
+  shadow: "听原音跟读 · 日语语音识别",
   puzzle: "中文 → 乱序词块",
 };
 import PracticePanel from "../features/mobile/PracticePanel.vue";
@@ -377,6 +411,13 @@ function captureAnswer(i: Item): AnswerDraft {
     split: session.value?.mode === "puzzle" ? splitFor(i) : i.segmentation,
     shown: shown.value,
     response: response.value,
+    ...(session.value?.mode === "shadow"
+      ? {
+          recognized: recognized.value,
+          shadowAttempts: attempts.value,
+          pronunciation: pronunciation.value,
+        }
+      : {}),
     errorType: errorType.value,
     picked: [...picked.value],
     hints: hints.value,
@@ -417,6 +458,9 @@ function resumeDraft() {
   hints.value = saved.hints;
   shown.value = saved.shown;
   response.value = saved.response;
+  recognized.value = saved.recognized ?? "";
+  attempts.value = saved.shadowAttempts ?? [];
+  pronunciation.value = saved.pronunciation;
   errorType.value = saved.errorType;
   started -= saved.elapsed;
   previewRound.value = saved.preview ? session.value!.id : "";
@@ -444,6 +488,9 @@ const assembled = computed(() =>
   picked.value.map((i) => parts.value[i]?.value).join(""),
 );
 function reset() {
+  attempts.value = [];
+  pronunciation.value = undefined;
+  recognized.value = "";
   picked.value = [];
   hints.value = 0;
   shown.value = false;
@@ -686,7 +733,17 @@ function flushAnswer() {
   );
 }
 watch(
-  [response, shown, errorType, picked, hints, prepared, previewRound],
+  [
+    response,
+    recognized,
+    pronunciation,
+    shown,
+    errorType,
+    picked,
+    hints,
+    prepared,
+    previewRound,
+  ],
   () => {
     if (
       page.value !== 5 ||
@@ -783,6 +840,12 @@ async function next(g: number) {
           errorType.value,
         );
       delete s.session!.paused;
+      if (g && s.session!.mode === "shadow") {
+        s.reviews.at(-1)!.shadowAttempts = [
+          ...attempts.value,
+          shadowSnapshot(i),
+        ];
+      }
       if (g && session.value?.mode === "puzzle") {
         const aiSplit =
           splitKey.value === "segmentation" &&
@@ -1904,6 +1967,27 @@ async function search(id?: string, target = 0, query = q.value) {
                 r.response || "口头自评"
               }}
               → {{ r.correctAnswer }}
+              <details v-if="r.shadowAttempts?.length">
+                <summary>跟读对照 · {{ r.shadowAttempts.length }} 次</summary>
+                <div v-for="(a, n) in r.shadowAttempts" :key="n">
+                  <b>第 {{ n + 1 }} 次 · {{ a.speed }}×</b>
+                  <p v-if="a.transcript">
+                    浏览器识别 · {{ a.transcript }} · {{ a.difference }}
+                    {{ a.contentScore ?? "—" }}
+                  </p>
+                  <p v-if="a.corrected && a.corrected !== a.transcript">
+                    输入 · {{ a.corrected }}
+                  </p>
+                  <p v-if="a.pronunciation">
+                    发音 {{ a.pronunciation.score }} ·
+                    {{
+                      a.pronunciation.words
+                        .map((w) => w.word + " " + (w.score ?? "—"))
+                        .join(" · ")
+                    }}
+                  </p>
+                </div>
+              </details>
               <button
                 v-if="
                   !current &&
@@ -2106,10 +2190,13 @@ async function search(id?: string, target = 0, query = q.value) {
                 <button @click="next(0)">跳过 · 不评分</button>
               </section>
               <template v-else>
-                <section>
-                  <h2 lang="ja" class="prompt" v-if="!shown">
+                <section :class="{ shadow: session.mode === 'shadow' }">
+                  <h2 v-if="!shown && session.mode === 'shadow'">
+                    听示范，慢半拍跟读
+                  </h2>
+                  <h2 lang="ja" class="prompt" v-else-if="!shown">
                     {{
-                      ["audio", "listening", "shadow"].includes(session.mode)
+                      ["audio", "listening"].includes(session.mode)
                         ? "请听日语"
                         : ["compose", "recall", "puzzle"].includes(session.mode)
                           ? current.meaning
@@ -2123,10 +2210,14 @@ async function search(id?: string, target = 0, query = q.value) {
                     "
                   >
                     <div class="line">
-                      <button :disabled="!clipReady" @click="speak(current)">
+                      <button
+                        :disabled="!clipReady || recognizing"
+                        @click="speak(current)"
+                      >
                         朗读 / 重播</button
                       ><select
                         aria-label="语速"
+                        :disabled="recognizing"
                         :value="state.speed"
                         @change="
                           change((s) => {
@@ -2146,9 +2237,34 @@ async function search(id?: string, target = 0, query = q.value) {
                       </select>
                     </div></template
                   >
+                  <template v-if="shown && session.mode === 'shadow'">
+                    <h2 lang="ja">{{ current.word }}　{{ current.reading }}</h2>
+                    <small>{{ current.meaning }}</small>
+                    <ShadowResult
+                      v-if="recognized || response"
+                      :raw="recognized"
+                      :answer="response"
+                      :word="current.word"
+                      :reading="current.reading"
+                    />
+                  </template>
+                  <ShadowRecognition
+                    v-if="session.mode === 'shadow' && !shown"
+                    :key="'shadow-' + current.id"
+                    :ready="clipReady"
+                    :disabled="capturing || busy"
+                    @active="recognizing = $event"
+                    @quiet="stop"
+                    @play="speak(current!)"
+                    @result="recognized = response = $event"
+                  />
                   <SpeechPractice
                     v-if="session.mode === 'shadow'"
-                    :key="current.id"
+                    :recognizing="recognizing"
+                    :reference="shown ? current.word : undefined"
+                    @scored="pronunciation = $event"
+                    @capture="capturing = $event"
+                    :key="current.id + '-' + attempts.length"
                     :scope="scope()"
                     :subject="current.id"
                     @quiet="stop"
@@ -2165,13 +2281,21 @@ async function search(id?: string, target = 0, query = q.value) {
                         · 提示 {{ hints }} 次</small
                       >
                     </p>
-                    <small v-if="session.mode === 'shadow' && response"
-                      >{{ compareText(response, current.word) }} ·
-                      仅文字对照</small
-                    >
-                    <h2 lang="ja">{{ current.word }}　{{ current.reading }}</h2>
-                    {{ current.meaning }}
-                    <p>{{ current.example }}</p>
+                    <template v-if="session.mode === 'shadow'">
+                      <button
+                        :disabled="capturing || busy"
+                        @click="retryShadow(current)"
+                      >
+                        再跟读一次
+                      </button>
+                    </template>
+                    <template v-else>
+                      <h2 lang="ja">
+                        {{ current.word }}　{{ current.reading }}
+                      </h2>
+                      {{ current.meaning }}
+                    </template>
+                    <p v-if="current.example">{{ current.example }}</p>
                     <ExampleReader
                       :item="current"
                       :preferences="examplePrefs"
@@ -2179,7 +2303,9 @@ async function search(id?: string, target = 0, query = q.value) {
                       :imported="usesImport(current)"
                       @choose="chooseExample($event, current)"
                       @play="speak(current!, $event)" />
-                    <small>{{ current.notes }} {{ current.source }}</small>
+                    <small v-if="current.notes || current.source"
+                      >{{ current.notes }} {{ current.source }}</small
+                    >
                     <input
                       placeholder="错误类型（可选）"
                       maxlength="100"
@@ -2241,7 +2367,12 @@ async function search(id?: string, target = 0, query = q.value) {
                     v-else
                     v-model="response"
                     maxlength="4000"
-                    placeholder="口头回忆或输入答案"
+                    :disabled="recognizing"
+                    :placeholder="
+                      session.mode === 'shadow'
+                        ? '识别结果，可修正或用键盘听写'
+                        : '口头回忆或输入答案'
+                    "
                     @keyup.enter="shown = true"
                   />
                 </section>
@@ -2263,7 +2394,12 @@ async function search(id?: string, target = 0, query = q.value) {
                     @click="shown = true"
                   >
                     提交拼接</button
-                  ><button v-else class="primary" @click="shown = true">
+                  ><button
+                    v-else
+                    class="primary"
+                    :disabled="recognizing"
+                    @click="shown = true"
+                  >
                     显示答案
                   </button>
                   <div class="line">
@@ -2784,6 +2920,31 @@ async function search(id?: string, target = 0, query = q.value) {
     min-height: 52px;
     text-decoration: none;
     text-align: center;
+  }
+  .shadow label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--ink);
+  }
+  .shadow input[type="checkbox"] {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    margin: 0;
+    padding: 0;
+    accent-color: #345d92;
+  }
+  .shadow input::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .shadow .voice,
+  .shadow .result {
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
   }
   button[aria-pressed="true"] {
     box-shadow: inset 0 0 0 2px var(--blue);

@@ -38,6 +38,8 @@ class DictionaryIntegrationTest {
     void practiceBudget(@Autowired org.springframework.jdbc.core.JdbcTemplate db,
                         @Autowired org.springframework.transaction.support.TransactionTemplate tx) throws Exception {
         assertEquals(401,get(client(),"/api/v1/practice").statusCode());
+        assertEquals(401,get(client(),"/api/v1/pronunciation").statusCode());
+        assertEquals("{\"enabled\":false}",get(login("editor","Editor12!"),"/api/v1/pronunciation").body());
         assertEquals("{\"enabled\":false}",get(login("editor","Editor12!"),"/api/v1/practice").body());
         var user = accounts.saveAndFlush(UserAccountEntity.create("practice", "practice@example.com",
             encoder.encode("Practice12!"), Set.of(Role.USER)));

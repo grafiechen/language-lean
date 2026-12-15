@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from "vue";
+import { onBeforeUnmount, ref, watch } from "vue";
 import type { AccountScope } from "../../core/reviews";
+import PronunciationScore from "./PronunciationScore.vue";
+import type { Assessment } from "./pronunciation";
 import { learningDatabase as db } from "../../platform/web/reviewSync";
 import {
   discardRecording,
@@ -8,7 +10,19 @@ import {
   keepRecording,
   type Recording,
 } from "./recordings";
-const props = defineProps<{ scope: AccountScope; subject: string }>();
+const props = defineProps<{
+  scope: AccountScope;
+  subject: string;
+  recognizing?: boolean;
+  reference?: string;
+}>();
+const replay = ref<HTMLAudioElement>();
+watch(
+  () => props.recognizing,
+  (value) => {
+    if (value) replay.value?.pause();
+  },
+);
 const history = ref<Recording[]>([]),
   saving = ref(false),
   savable = ref(false);
@@ -56,7 +70,12 @@ async function removeClip(row: Recording) {
     message.value = "删除失败";
   }
 }
-const emit = defineEmits<{ quiet: []; recorded: [] }>();
+const emit = defineEmits<{
+  quiet: [];
+  recorded: [];
+  capture: [value: boolean];
+  scored: [value: Assessment | undefined];
+}>();
 const url = ref(""),
   message = ref(""),
   pending = ref(false),
@@ -65,6 +84,9 @@ let recorder: MediaRecorder | undefined,
   stream: MediaStream | undefined,
   version = 0,
   timer: number | undefined;
+watch([pending, recording], () =>
+  emit("capture", pending.value || recording.value),
+);
 function release() {
   window.clearTimeout(timer);
   stream?.getTracks().forEach((t) => t.stop());
@@ -76,6 +98,7 @@ function finish() {
   release();
 }
 function clear() {
+  emit("scored", undefined);
   version++;
   pending.value = false;
   finish();
@@ -139,12 +162,13 @@ function hide() {
 document.addEventListener("visibilitychange", hide);
 void refresh();
 onBeforeUnmount(() => {
+  emit("capture", false);
   clear();
   document.removeEventListener("visibilitychange", hide);
 });
 </script>
 <template>
-  <div class="voice">
+  <div class="voice" v-show="!recognizing">
     <small
       >跟读 · 最长 60
       秒。未保存的录音离开即释放，保存后仅本机当前账号可用。</small
@@ -154,7 +178,15 @@ onBeforeUnmount(() => {
       {{ pending ? "等待权限…" : url ? "重新录音" : "开始录音" }}
     </button>
     <button v-if="pending || recording || url" @click="clear">取消录音</button>
-    <audio v-if="url" :src="url" controls @play="emit('quiet')" />
+    <audio ref="replay" v-if="url" :src="url" controls @play="emit('quiet')" />
+    <PronunciationScore
+      v-if="url && local && reference && !recognizing"
+      :key="url"
+      :clip="local"
+      :user-id="scope.userId"
+      :reference="reference"
+      @scored="emit('scored', $event)"
+    />
     <button v-if="savable" :disabled="saving" @click="saveClip">
       保存到本机
     </button>

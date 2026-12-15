@@ -9,6 +9,7 @@ import {
 import { z } from "zod";
 import Papa from "papaparse";
 import { splitSentence } from "./puzzle";
+import { assessmentSchema } from "./pronunciation";
 export const modes = {
   meaning: "词义",
   reading: "读音",
@@ -17,7 +18,7 @@ export const modes = {
   translate: "日译中",
   compose: "中译日",
   audio: "听句",
-  shadow: "跟读",
+  shadow: "影子跟读",
   puzzle: "句子拼接",
 };
 export type Mode = keyof typeof modes;
@@ -94,7 +95,20 @@ const bookRef = z.object({
   key: z.string().min(1).max(4010),
   name: text.min(1),
 });
+const shadowAttempt = z.object({
+  transcript: text,
+  corrected: text,
+  reading: text,
+  contentScore: z.int().min(0).max(100).nullable(),
+  difference: text,
+  speed: z.number(),
+  pronunciation: assessmentSchema.optional(),
+  source: z.enum(["browser", "input", "self"]),
+  at: time,
+});
+export type ShadowAttempt = z.infer<typeof shadowAttempt>;
 const log = z.object({
+  shadowAttempts: z.array(shadowAttempt).optional(),
   booksAtReview: z.array(bookRef).optional(),
   progressEpoch: id.optional(),
   retraining: z.literal(true).optional(),
@@ -162,6 +176,9 @@ const schema = z.object({
           original: text,
           shown: z.boolean(),
           response: text,
+          recognized: text.optional(),
+          shadowAttempts: z.array(shadowAttempt).optional(),
+          pronunciation: assessmentSchema.optional(),
           errorType: text,
           picked: z.array(z.int().nonnegative()).max(4000),
           hints: z.int().nonnegative(),

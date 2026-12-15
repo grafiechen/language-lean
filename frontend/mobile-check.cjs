@@ -25,12 +25,14 @@ const entry = {
   currentRevision: 2,
 };
 (async () => {
+  const port = (process.env.MOBILE_WEBKIT ? 4590 : 4591) + (process.env.SHADOW_ONLY ? 2 : 0);
+  const origin = "http://127.0.0.1:" + port;
   const server = await (
     await import("vite")
   ).preview({
     root: ".",
     configFile: false,
-    preview: { host: "127.0.0.1", port: 4589, strictPort: true },
+    preview: { host: "127.0.0.1", port, strictPort: true },
   });
   const browser = await (
     process.env.MOBILE_WEBKIT ? webkit : chromium
@@ -49,10 +51,11 @@ const entry = {
       const owner = "00000000-0000-4000-8000-000000000001";
       let remote = { owner, revision: null, payload: null },
         offline = false;
+      let assessments=0
       await p.route("**/api/**", (r) => {
         const u = r.request().url();
         const headers = {
-          "Access-Control-Allow-Origin": "http://127.0.0.1:4589",
+          "Access-Control-Allow-Origin": origin,
           "Access-Control-Allow-Credentials": "true",
           "Access-Control-Allow-Headers": "content-type,x-csrf",
           "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
@@ -60,6 +63,14 @@ const entry = {
         if (r.request().method() === "OPTIONS")
           return r.fulfill({ status: 204, headers });
         if (offline) return r.abort();
+        if(u.endsWith("/pronunciation")){
+          if(r.request().method()==="GET")return r.fulfill({headers,json:{enabled:true}})
+          const body=r.request().postDataJSON()
+          assert(body.confirmed && body.userId===owner && body.reference==="もう帰ります。")
+          assert.equal(Buffer.from(body.wav,"base64").length,32044)
+          assessments++
+          return r.fulfill({headers,json:{score:68,accuracy:60,fluency:85,completeness:90,words:[{word:"帰り",score:50,error:"Mispronunciation"}]}})
+        }
         if (u.endsWith("/practice")) {
           if (r.request().method() === "GET")
             return r.fulfill({
@@ -126,7 +137,7 @@ const entry = {
         );
       };
       try {
-        await p.goto("http://127.0.0.1:4589/study");
+        await p.goto(origin+"/study");
         await p.getByText(/今日已评/).waitFor();
         await p.waitForTimeout(300);
         assert(
@@ -365,7 +376,48 @@ const entry = {
         assert.equal(remote.payload.reviews.at(-1).mode, "compose");
         await click("学习");
         await p.getByRole("button", { name: /跟读/ }).click();
+        await p.evaluate(()=>{
+          Object.defineProperty(window,"SpeechRecognition",{configurable:true,value:class {
+            start(){window.testSpeech=this;this.onstart()}
+            abort(){this.aborted=true}
+            stop(){this.onend()}
+          }})
+        })
         await click("开始学习 · 到期优先");
+        const priorRatings=remote.payload.reviews.length
+        const transcript=p.getByPlaceholder("识别结果，可修正或用键盘听写")
+        const assertVoiceTheme=async(label)=>{
+          assert(await label.evaluate(el=>getComputedStyle(el).color===getComputedStyle(el.closest("main")).color))
+        }
+        await assertVoiceTheme(p.locator(".shadow-reader label"))
+        await p.locator(".shadow").scrollIntoViewIfNeeded()
+        await p.screenshot({path:"../.cache/shadow-start"+width+".png"})
+        await click("只识别我的声音")
+        assert.equal(await p.evaluate(()=>window.testSpeech.lang),"ja-JP")
+        await p.evaluate(()=>window.testSpeech.onerror({error:"not-allowed"}))
+        await p.getByText(/语音识别权限被拒绝/).waitFor()
+        await click("只识别我的声音")
+        await click("取消识别")
+        await p.evaluate(()=>{const r=window.testSpeech;r.onresult({results:[{0:{transcript:"错误"},isFinal:true}]});r.onend()})
+        assert.equal(await transcript.inputValue(),"")
+        await p.getByLabel("同时播放示范").check()
+        await click("边听边跟读")
+        await p.evaluate(()=>window.testSpeech.onresult({results:[{0:{transcript:"もう"},isFinal:true},{0:{transcript:"帰ます。"},isFinal:true}]}))
+        await click("结束识别")
+        assert.equal(await transcript.inputValue(),"もう帰ます。")
+        await transcript.fill("もう帰ります。")
+        await click("显示答案")
+        await p.getByText(/可能漏读「り」/).waitFor()
+        await p.getByText("内容匹配 83 / 100").waitFor()
+        await p.locator(".result .missing").waitFor()
+        await p.locator(".result").screenshot({path:"../.cache/shadow"+width+".png"})
+        await p.screenshot({path:"../.cache/shadow-result"+width+".png"})
+        await click("再跟读一次")
+        await transcript.fill("もう帰ります。")
+        await click("显示答案")
+        await p.getByText("输入内容与原句一致").waitFor()
+        await click("再跟读一次")
+        assert.equal(remote.payload.reviews.length,priorRatings)
         await p.evaluate(() =>
           Object.defineProperty(navigator, "mediaDevices", {
             value: undefined,
@@ -377,6 +429,9 @@ const entry = {
         // 无真机输入时验证保存流程，不评价录音质量。
         await p.evaluate(()=>{
           Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}})
+          Object.defineProperty(window,"OfflineAudioContext",{configurable:true,value:class {
+            async decodeAudioData(){return {numberOfChannels:1,length:16000,sampleRate:16000,getChannelData:()=>new Float32Array(16000)}}
+          }})
           Object.defineProperty(window,"MediaRecorder",{configurable:true,value:class {
             start(){this.state="recording"}
             stop(){
@@ -388,8 +443,23 @@ const entry = {
         })
         await click("开始录音")
         await click("停止录音")
+        await click("显示答案")
+        await click("发音评分 · 逐词检查")
+        await assertVoiceTheme(p.locator(".voice details label"))
+        assert(await p.getByText("提交本次录音").isDisabled())
+        assert.equal(assessments,0)
+        await p.getByLabel(/同意本次将录音/).check()
+        await click("提交本次录音")
+        await p.getByText("发音 68 / 100").waitFor()
+        assert((await p.locator(".words .weak").innerText()).includes("发音需练习"))
+        assert.equal(assessments,1)
+        await p.locator(".voice details").first().screenshot({path:"../.cache/score"+width+".png"})
         await click("保存到本机")
         await p.getByText("本机录音 · 1 段").waitFor()
+        await click("再跟读一次")
+        await transcript.fill("もう帰ります。")
+        await click("显示答案")
+        await p.waitForTimeout(400)
         await p.reload()
         await click("本机录音 · 1 段")
         await p.getByRole("button",{name:/· 回放/}).click()
@@ -397,7 +467,20 @@ const entry = {
         p.once("dialog",d=>d.accept())
         await click("删除录音")
         await p.getByText("本机录音 · 1 段").waitFor({state:"detached"})
-        await click("跳过 · 不评分");
+        await click("记得");
+        await p.getByText(/已评 1 次/).waitFor()
+        await p.waitForTimeout(350)
+        const shadowLog=remote.payload.reviews.at(-1)
+        assert.equal(shadowLog.mode,"shadow")
+        assert.equal(shadowLog.shadowAttempts[0].contentScore,83)
+        assert.equal(shadowLog.shadowAttempts[0].corrected,"もう帰ります。")
+        assert.equal(shadowLog.shadowAttempts[2].pronunciation.score,68)
+        assert.equal(shadowLog.shadowAttempts.at(-1).source,"input")
+        if(process.env.SHADOW_ONLY){
+          console.log(width,"shadow passed")
+          await p.close()
+          continue
+        }
         if (process.env.MOBILE_AUDIO_SOURCE) {
           // 直接使用导出文件调用本地脚本，复用已有音频，禁止联网生成。
           const path = require("node:path");
