@@ -9,6 +9,36 @@ import type { AccountScope } from "../../core/reviews";
 
 export const voice = "ja-JP-NanamiNeural";
 export const profile = voice + "-v1";
+export type ExamplePreferences = {
+  accountKey: string;
+  source: string;
+  sentences: Record<string, string>;
+};
+/** 以日语原文匹配，编辑译文或调整例句顺序不会改变选择。 */
+export function preferredExample(i: Item, prefs?: ExamplePreferences) {
+  const rows = examples(i);
+  const saved = prefs?.sentences[i.id];
+  return saved && rows.includes(saved) ? saved : rows[0];
+}
+/** 同一设备的多个窗口只修改当前字段，注销后不得重新写入。 */
+export function setExamplePreference(
+  db: LearningDatabase,
+  scope: AccountScope,
+  value: string,
+  itemId?: string,
+) {
+  return db.transaction("rw", db.examplePreferences, db.syncMeta, async () => {
+    await requireLiveCache(db, scope);
+    const key = accountKey(scope);
+    const prefs: ExamplePreferences = (await db.examplePreferences.get(
+      key,
+    )) ?? { accountKey: key, source: "auto", sentences: {} };
+    if (itemId) prefs.sentences[itemId] = value;
+    else prefs.source = value;
+    await db.examplePreferences.put(prefs);
+    return prefs;
+  });
+}
 const hex = z.string().regex(/^[0-9a-f]{64}$/);
 const metadata = z.object({
   schema: z.literal("jp-audio-pack-1"),

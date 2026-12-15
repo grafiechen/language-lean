@@ -155,6 +155,7 @@ const entry = {
             .locator("textarea")
             .nth(3)
             .fill("駅で友達に会います。 · 在车站见朋友。");
+        else await p.locator("textarea").nth(3).fill("許可を得る。 · 获得许可\n許可を求める。 · 请求许可");
         assert(
           (await p.locator("textarea").nth(2).inputValue()).includes("批准"),
         );
@@ -168,12 +169,31 @@ const entry = {
         assert((await p.locator("main").innerText()).includes("词条已存在"));
         await click("学习");
         await click("开始学习 · 到期优先");
+        if(!process.env.MOBILE_AUDIO_SOURCE){
+          await click("显示答案")
+          await p.getByLabel("常用例句").selectOption("許可を求める。")
+          await p.getByText("朗读例句 2",{exact:true}).waitFor()
+          await click("暂停")
+          await click("设置")
+          await p.getByLabel("例句音源").selectOption("system")
+          await p.waitForTimeout(250)
+          await p.reload()
+          await p.getByLabel("例句音源").waitFor()
+          assert.equal(await p.getByLabel("例句音源").inputValue(),"system")
+          await p.getByRole("button",{name:/继续上轮/}).click()
+          await p.evaluate(()=>{
+            Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{getVoices:()=>[],speak:u=>{window.sampleText=u.text},cancel:()=>{}}})
+            Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,value:class {constructor(text){this.text=text}}})
+          })
+          await click("朗读例句 2")
+          assert.equal(await p.evaluate(()=>window.sampleText),"許可を求める。")
+        }
         if (!process.env.MOBILE_WEBKIT)
           await p.waitForFunction(() => !!navigator.serviceWorker.controller);
         offline = true;
         await p.context().setOffline(true);
         if (!process.env.MOBILE_WEBKIT) await p.reload();
-        await click("显示答案");
+        if(process.env.MOBILE_AUDIO_SOURCE) await click("显示答案");
         await click("简单");
         await click("撤销上次评分");
         await click("显示答案");

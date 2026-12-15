@@ -51,7 +51,11 @@ import {
 } from "../features/mobile/store";
 import { ApiError } from "../shared/api";
 import { candidates } from "../features/mobile/dictionary";
+import ExampleReader from "../features/mobile/ExampleReader.vue";
 import {
+  preferredExample,
+  setExamplePreference,
+  type ExamplePreferences,
   examples,
   spoken,
   planAudio,
@@ -484,7 +488,11 @@ onIonViewWillEnter(async () => {
   mistakes.value = false;
   try {
     const row = await read(db, scope());
+    const prefs = await db.examplePreferences.get(accountKey(scope()));
     if (activeEpoch !== epoch || owner !== auth.user?.id) return;
+    examplePrefs.value = prefs;
+    refreshVoices();
+    window.speechSynthesis?.addEventListener?.("voiceschanged", refreshVoices);
     revision = row.revision;
     localAnswer = row.answerDraft;
     state.value = row.payload;
@@ -506,6 +514,8 @@ onIonViewWillEnter(async () => {
   }
 });
 onIonViewWillLeave(() => {
+  window.speechSynthesis?.removeEventListener?.("voiceschanged", refreshVoices);
+  examplePrefs.value = undefined;
   flushAnswer();
   clearAnswer();
   window.removeEventListener("pagehide", flushAnswer);
@@ -832,10 +842,38 @@ function stop() {
     window.speechSynthesis?.cancel();
   }
 }
-function speak(i: Item, text = spoken(i)) {
+const examplePrefs = shallowRef<ExamplePreferences>();
+const source = computed(() => examplePrefs.value?.source ?? "auto");
+const japaneseVoices = shallowRef<SpeechSynthesisVoice[]>([]);
+function refreshVoices() {
+  japaneseVoices.value = (window.speechSynthesis?.getVoices?.() ?? []).filter(
+    (v) => /^ja(-|_|$)/i.test(v.lang),
+  );
+}
+async function chooseExample(value: string, i?: Item) {
+  if (!ready.value || owner !== auth.user?.id) return;
+  stop();
+  const stamp = epoch;
+  try {
+    const prefs = await setExamplePreference(db, scope(), value, i?.id);
+    if (stamp === epoch && owner === auth.user?.id) examplePrefs.value = prefs;
+  } catch {
+    if (stamp === epoch) msg.value = "未能保存个人朗读设置，请检查本机存储";
+  }
+}
+function usesImport(i: Item) {
+  return (
+    source.value === "auto" &&
+    clipMap.value.has(preferredExample(i, examplePrefs.value) ?? "")
+  );
+}
+function speak(i: Item, example?: string) {
+  if (!ready.value || owner !== auth.user?.id) return;
+  const text = example ?? spoken(i);
+  const preference = example ? source.value : "auto";
   stop();
   msg.value = "";
-  const clip = clipMap.value.get(text);
+  const clip = preference === "auto" ? clipMap.value.get(text) : undefined;
   if (clip) {
     const player = new Audio();
     playing = player;
@@ -862,7 +900,16 @@ function speak(i: Item, text = spoken(i)) {
       .getVoices()
       .filter((v) => /^ja(-|_|$)/i.test(v.lang))
       .sort((a, b) => Number(b.localService) - Number(a.localService));
-    const voice = voices.find((v) => navigator.onLine || v.localService);
+    const specific = preference.startsWith("voice:");
+    const voice = voices.find(
+      (v) =>
+        (navigator.onLine || v.localService) &&
+        (!specific || "voice:" + v.voiceURI === preference),
+    );
+    if (specific && !voice) {
+      msg.value = "所选日语音色当前不可用，请联网或在设置中更换例句音源";
+      return;
+    }
     if (!voice && (!navigator.onLine || synth.getVoices().length))
       throw Error("请先安装日语语音，或跳过本题");
     const u = new SpeechSynthesisUtterance(text);
@@ -1659,6 +1706,42 @@ async function search(id?: string, target = 0, query = q.value) {
               </button>
             </section>
             <section>
+              <h2>例句朗读</h2>
+              <label
+                >例句音源<select
+                  :value="source"
+                  @focus="refreshVoices"
+                  @change="
+                    chooseExample(($event.target as HTMLSelectElement).value)
+                  "
+                >
+                  <option value="auto">优先导入音频，缺少时用系统日语</option>
+                  <option value="system">始终用系统日语</option>
+                  <option
+                    v-if="
+                      source.startsWith('voice:') &&
+                      !japaneseVoices.some(
+                        (v) => 'voice:' + v.voiceURI === source,
+                      )
+                    "
+                    :value="source"
+                  >
+                    所选音色暂不可用
+                  </option>
+                  <option
+                    v-for="v in japaneseVoices"
+                    :key="v.voiceURI"
+                    :value="'voice:' + v.voiceURI"
+                  >
+                    {{ v.name }} · {{ v.localService ? "本机" : "联网" }}
+                  </option>
+                </select></label
+              >
+              <small
+                >仅对本机当前账号生效。单词发音和听力题保持原有音源。</small
+              >
+            </section>
+            <section>
               <h2>离线日语音频</h2>
               <b>{{ coverage }}</b>
               <small
@@ -1724,6 +1807,14 @@ async function search(id?: string, target = 0, query = q.value) {
                 <button :disabled="!clipReady" @click="speak(current)">
                   朗读单词
                 </button>
+                <ExampleReader
+                  :item="current"
+                  :preferences="examplePrefs"
+                  :ready="clipReady"
+                  :imported="usesImport(current)"
+                  @choose="chooseExample($event, current)"
+                  @play="speak(current!, $event)"
+                />
                 <button
                   class="primary"
                   @click="
@@ -1800,14 +1891,13 @@ async function search(id?: string, target = 0, query = q.value) {
                     <h2 lang="ja">{{ current.word }}　{{ current.reading }}</h2>
                     {{ current.meaning }}
                     <p>{{ current.example }}</p>
-                    <button
-                      v-for="(ex, n) in examples(current)"
-                      :key="n"
-                      :disabled="!clipReady"
-                      @click="speak(current, ex)"
-                    >
-                      朗读例句 {{ n + 1 }}
-                    </button>
+                    <ExampleReader
+                      :item="current"
+                      :preferences="examplePrefs"
+                      :ready="clipReady"
+                      :imported="usesImport(current)"
+                      @choose="chooseExample($event, current)"
+                      @play="speak(current!, $event)" />
                     <small>{{ current.notes }} {{ current.source }}</small>
                     <input
                       placeholder="错误类型（可选）"
@@ -2163,14 +2253,14 @@ async function search(id?: string, target = 0, query = q.value) {
               ><button :disabled="!clipReady" @click="speak(selected)">
                 朗读
               </button>
-              <button
-                v-for="(ex, n) in examples(selected)"
-                :key="n"
-                :disabled="!clipReady"
-                @click="speak(selected, ex)"
-              >
-                朗读例句 {{ n + 1 }}
-              </button>
+              <ExampleReader
+                :item="selected"
+                :preferences="examplePrefs"
+                :ready="clipReady"
+                :imported="usesImport(selected)"
+                @choose="chooseExample($event, selected)"
+                @play="speak(selected!, $event)"
+              />
             </section>
             <button
               v-for="m in choices.filter((m) => eligible(selected!, m))"

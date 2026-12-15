@@ -3,7 +3,45 @@ import { expect, it } from "vitest";
 import { ZipWriter, Uint8ArrayReader, Uint8ArrayWriter } from "@zip.js/zip.js";
 import { LearningDatabase, accountKey } from "../../platform/web/database";
 import { preview, fresh } from "./study";
-import { planAudio, importClips, profile } from "./clips";
+import {
+  planAudio,
+  importClips,
+  profile,
+  preferredExample,
+  setExamplePreference,
+} from "./clips";
+it("同机同词的例句和音色按账号隔离，改序保留，删除后回退", async () => {
+  const db = new LearningDatabase(crypto.randomUUID());
+  const a = { serverId: "site", userId: "a" },
+    b = { ...a, userId: "b" };
+  const i = {
+    ...items[0]!,
+    example: "許可を得る。 · 获得许可\n許可を求める。 · 请求许可",
+  };
+  try {
+    await setExamplePreference(db, a, "voice:sample");
+    await setExamplePreference(db, a, "許可を求める。", i.id);
+    await setExamplePreference(db, b, "system");
+    const first = await db.examplePreferences.get(accountKey(a)),
+      second = await db.examplePreferences.get(accountKey(b));
+    expect(first?.source).toBe("voice:sample");
+    expect(second?.source).toBe("system");
+    expect(preferredExample(i, first)).toBe("許可を求める。");
+    expect(preferredExample(i, second)).toBe("許可を得る。");
+    expect(
+      preferredExample(
+        { ...i, example: "許可を求める。\n許可を得る。" },
+        first,
+      ),
+    ).toBe("許可を求める。");
+    expect(preferredExample({ ...i, example: "許可を得る。" }, first)).toBe(
+      "許可を得る。",
+    );
+    expect(preferredExample({ ...i, example: "" }, first)).toBeUndefined();
+  } finally {
+    await db.delete();
+  }
+});
 const items = preview(
   JSON.stringify([
     {
