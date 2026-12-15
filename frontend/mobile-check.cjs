@@ -175,6 +175,10 @@ const entry = {
           await p.getByText("朗读例句 2",{exact:true}).waitFor()
           await click("暂停")
           await click("设置")
+          if(!process.env.MOBILE_WEBKIT){
+            await click("检查离线准备")
+            await p.getByText(/可离线学习 · 本机已保存/).waitFor()
+          }
           await p.getByLabel("例句音源").selectOption("system")
           await p.waitForTimeout(250)
           await p.reload()
@@ -198,10 +202,20 @@ const entry = {
         await click("撤销上次评分");
         await click("显示答案");
         await click("记得");
+        await p.getByText(/次本机更改待同步/).waitFor()
+        if(!process.env.MOBILE_WEBKIT){
+          await p.reload()
+          await p.getByText(/已评 1 次/).waitFor()
+          await p.getByText(/次本机更改待同步/).waitFor()
+          await click("设置")
+          await click("检查离线准备")
+          await p.getByText(/可离线学习 · 本机已保存/).waitFor()
+        }
         offline = false;
         await p.context().setOffline(false);
         await p.waitForTimeout(500);
         assert.equal(remote.payload.reviews.length, 2);
+        assert.equal(await p.getByText(/次本机更改待同步/).count(),0)
         await click("设置");
         const download = p.waitForEvent("download");
         await click("导出完整备份");

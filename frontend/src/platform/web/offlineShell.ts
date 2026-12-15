@@ -1,4 +1,23 @@
 let registration: Promise<ServiceWorkerRegistration> | undefined
+/** 询问当前活动版本，避免把已注册但缓存被清理的页面误报为可离线启动。 */
+export async function checkStudyShell(repair: boolean): Promise<boolean> {
+  if (!('serviceWorker' in navigator)) return false
+  if (!navigator.serviceWorker.controller) await requireOfflineShell()
+  const worker = navigator.serviceWorker.controller ?? (await navigator.serviceWorker.getRegistration())?.active
+  if (!worker) return false
+  const channel = new MessageChannel()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(false), repair ? 30000 : 5000)
+      channel.port1.onmessage = e => resolve(e.data === true)
+      worker.postMessage({ type: 'check-study-shell', repair }, [channel.port2])
+    })
+  } finally {
+    if (timer) clearTimeout(timer)
+    channel.port1.close()
+  }
+}
 /** 仅生产构建注册静态应用壳；不影响开发热更新。 */
 export function registerOfflineShell(): void {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return

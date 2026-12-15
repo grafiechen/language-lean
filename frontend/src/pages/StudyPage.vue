@@ -62,6 +62,8 @@ import {
   importClips,
 } from "../features/mobile/clips";
 import { accountKey } from "../platform/web/database";
+import { checkStudyShell } from "../platform/web/offlineShell";
+import { availableCachedAccounts } from "../platform/web/cachedAccounts";
 const auth = useAuth(),
   router = useRouter(),
   route = useRoute();
@@ -426,6 +428,45 @@ watch(page, () => {
 });
 const status = ref("本机保存"),
   syncing = ref(false);
+const offline = ref(!navigator.onLine),
+  pendingCount = ref(0),
+  checking = ref(false),
+  shellStatus = ref("");
+function disconnected() {
+  offline.value = true;
+  status.value = "离线 · 仅本机保存";
+}
+function reconnected() {
+  offline.value = false;
+  void retry();
+}
+/** 启动文件和账号内容分开检查，缺少音频不阻止文字练习。 */
+async function prepareOffline() {
+  if (checking.value || !ready.value || owner !== auth.user?.id) return;
+  const stamp = epoch,
+    account = scope();
+  checking.value = true;
+  shellStatus.value = "正在检查离线启动文件…";
+  try {
+    const shell = await checkStudyShell(navigator.onLine);
+    const accounts = await availableCachedAccounts(account.serverId);
+    const row = await db.mobile.get(accountKey(account));
+    if (stamp !== epoch || owner !== auth.user?.id) return;
+    const count = row?.payload.items.filter((i) => !i.archived).length ?? 0;
+    shellStatus.value = !shell
+      ? "离线启动文件未就绪，请联网后重新检查。"
+      : !count
+        ? "请先导入词书或收藏词句。"
+        : !accounts.some((a) => a.userId === account.userId)
+          ? "当前账号未缓存，请联网重新登录。"
+          : "可离线学习 · 本机已保存 " + count + " 条词句";
+  } catch {
+    if (stamp === epoch)
+      shellStatus.value = "暂时无法确认离线启动，请检查网络和浏览器存储。";
+  } finally {
+    if (stamp === epoch) checking.value = false;
+  }
+}
 let again = false;
 /** 自动重连不阻塞离线评分。不同设备有未合并记录时保留两份。 */
 async function retry() {
@@ -460,7 +501,14 @@ async function retry() {
         if ([6, 8, 10].includes(page.value)) go(2);
       }
     }
-    status.value = "已同步";
+    const local = await db.mobile.get(accountKey(account));
+    if (!ready.value || account.userId !== owner) return;
+    pendingCount.value = local?.pending?.length ?? 0;
+    status.value = offline.value
+      ? "离线 · 仅本机保存"
+      : pendingCount.value
+        ? "本机有待同步更改"
+        : "已同步";
   } catch (e) {
     status.value =
       e instanceof ApiError
@@ -482,6 +530,9 @@ onIonViewWillEnter(async () => {
   const activeEpoch = ++epoch;
   ready.value = false;
   owner = auth.user!.id;
+  offline.value = !navigator.onLine;
+  shellStatus.value = "";
+  checking.value = false;
   today.value = day();
   clock.value = Date.now();
   filterDate.value = filterMode.value = filterDeck.value = "";
@@ -494,12 +545,14 @@ onIonViewWillEnter(async () => {
     refreshVoices();
     window.speechSynthesis?.addEventListener?.("voiceschanged", refreshVoices);
     revision = row.revision;
+    pendingCount.value = "pending" in row ? (row.pending?.length ?? 0) : 0;
     localAnswer = row.answerDraft;
     state.value = row.payload;
     limit.value = row.payload.limit;
     retention.value = row.payload.retention;
     ready.value = true;
-    window.addEventListener("online", retry);
+    window.addEventListener("online", reconnected);
+    window.addEventListener("offline", disconnected);
     window.addEventListener("pagehide", flushAnswer);
     document.addEventListener("visibilitychange", visibility);
     void retry();
@@ -523,7 +576,8 @@ onIonViewWillLeave(() => {
   document.removeEventListener("visibilitychange", visibility);
   previewRound.value = prepared.value = "";
   reset();
-  window.removeEventListener("online", retry);
+  window.removeEventListener("online", reconnected);
+  window.removeEventListener("offline", disconnected);
   clearInterval(timer);
   stop();
   ready.value = false;
@@ -550,6 +604,8 @@ async function change(fn: (s: Study) => void) {
     await save(db, scope(), revision, next);
     if (activeEpoch !== epoch || owner !== auth.user?.id) return false;
     revision++;
+    pendingCount.value++;
+    shellStatus.value = "";
     clearAnswer();
     state.value = next;
     today.value = day();
@@ -1201,6 +1257,7 @@ async function search(id?: string, target = 0, query = q.value) {
         <header>
           <h1>{{ page === 5 && shown ? "答案与评级" : pages[page] }}</h1>
           <small>{{ today }}　·　{{ status }}</small>
+          <small v-if="pendingCount">{{ pendingCount }} 次本机更改待同步</small>
           <p v-if="auth.mode === 'CACHED'">
             <small>离线账号 · {{ auth.user?.username }}</small>
             <router-link v-if="page !== 5" to="/login?reauth=1"
@@ -1215,6 +1272,9 @@ async function search(id?: string, target = 0, query = q.value) {
             继续上轮 · 剩余 {{ session?.queue.length }} 项
           </button>
           <template v-if="page === 0">
+            <button v-if="offline || pendingCount" @click="go(4)">
+              离线学习与同步
+            </button>
             <section class="hero">
               <h2>今日已评 {{ todayLogs.length }} 次</h2>
               <small
@@ -1742,6 +1802,18 @@ async function search(id?: string, target = 0, query = q.value) {
               >
             </section>
             <section>
+              <h2>离线学习</h2>
+              <button :disabled="checking" @click="prepareOffline">
+                检查离线准备
+              </button>
+              <p role="status" v-if="shellStatus">{{ shellStatus }}</p>
+              <small
+                >断网可学习本机词句，联网后自动同步。未同步前请勿清除网站数据。查在线辞书需要联网。</small
+              >
+              <small
+                >离线听力请提前导入 MP3
+                或安装本机日语音色。联网音色断网时不可用。</small
+              >
               <h2>离线日语音频</h2>
               <b>{{ coverage }}</b>
               <small

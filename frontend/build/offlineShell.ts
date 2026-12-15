@@ -8,6 +8,22 @@ export function renderWorker(version: string, files: string[]): string {
   return `
 const CACHE = 'language-lean-shell-${version}';
 const FILES = ${JSON.stringify(files)};
+// 只允许检查和补齐本版本的公开资源，消息不能指定 URL。
+self.addEventListener('message', event => {
+  const port = event.ports[0];
+  if (!port || event.data?.type !== 'check-study-shell') return;
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(CACHE);
+      const present = new Set((await cache.keys()).map(r => new URL(r.url).pathname));
+      const missing = FILES.filter(path => !present.has(path));
+      if (missing.length && event.data.repair === true) {
+        await cache.addAll(missing.map(path => new Request(new URL(path, self.location.origin), { credentials: 'omit', cache: 'reload' })));
+      }
+      port.postMessage(!missing.length || event.data.repair === true);
+    } catch { port.postMessage(false); }
+  })());
+});
 // 新版本等待旧页面关闭，避免训练中途强制刷新和混用脚本。
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);
