@@ -75,6 +75,46 @@ export async function acceptPlan(
     return true;
   });
 }
+/** 东京自然周从周一开始。只分享有效自评的聚合值，不含词句和个人作答。 */
+export function periodSummary(
+  s: Study,
+  period: "week" | "month",
+  now = new Date(),
+) {
+  const to = day(now),
+    start = new Date(to);
+  if (period === "month") start.setUTCDate(1);
+  else start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+  const from = start.toISOString().slice(0, 10);
+  const rows = active(s).filter(
+    (r) => day(r.reviewedAt) >= from && Date.parse(r.reviewedAt) <= +now,
+  );
+  const byMode = choices
+    .map((mode) => {
+      const records = rows.filter((r) => r.mode === mode);
+      return {
+        mode,
+        label: modes[mode],
+        reviews: records.length,
+        forgotten: records.filter((r) => r.rating === 1).length,
+        difficult: records.filter((r) => r.rating === 2).length,
+      };
+    })
+    .filter((r) => r.reviews)
+    .sort((a, b) => b.forgotten - a.forgotten || b.difficult - a.difficult);
+  return {
+    schemaVersion: "study-period-1",
+    timezone: "Asia/Tokyo",
+    period,
+    from,
+    to,
+    days: new Set(rows.map((r) => day(r.reviewedAt))).size,
+    events: rows.length,
+    items: new Set(rows.map((r) => r.wordId)).size,
+    responseMs: rows.reduce((n, r) => n + r.durationMs, 0),
+    byMode,
+  };
+}
 /** 严格按白名单构造分享文件，不复制账户信息、词条、输入、错误备注、来源、事件 ID 或密钥。 */
 export function dailySummary(
   s: Study,

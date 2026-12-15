@@ -3,7 +3,33 @@ import Dexie from "dexie";
 import { expect, it } from "vitest";
 import { accountKey, LearningDatabase } from "../../platform/web/database";
 import { fresh, begin, preview, rate, undo, day, plan } from "./study";
-import { dailySummary, parsePlan, acceptPlan, tomorrow } from "./daily";
+import {
+  dailySummary,
+  parsePlan,
+  acceptPlan,
+  tomorrow,
+  periodSummary,
+} from "./daily";
+it("东京周一和月初分别划分报告，不泄漏作答", () => {
+  const s = fresh();
+  s.items = preview(
+    "word,reading,meaning\n許可,きょか,许可",
+    s,
+    s.decks[0]!,
+  ).accepted;
+  begin(s, "reading", s.items);
+  rate(s, s.items[0]!.id, 1, "private", 100, "", new Date("2026-12-13T14:59Z"));
+  const now = new Date("2026-12-13T15:00Z");
+  expect(periodSummary(s, "week", now)).toMatchObject({
+    from: "2026-12-14",
+    events: 0,
+  });
+  const month = periodSummary(s, "month", now);
+  expect(month).toMatchObject({ from: "2026-12-01", events: 1 });
+  expect(JSON.stringify(month)).not.toMatch(/許可|private/);
+  undo(s);
+  expect(periodSummary(s, "month", now).events).toBe(0);
+});
 const proposal = {
   schemaVersion: "daily-plan-1",
   date: day(),

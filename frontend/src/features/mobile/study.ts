@@ -27,27 +27,29 @@ const mode = z.enum(choices),
   id = z.uuid(),
   time = z.iso.datetime(),
   text = z.string().max(4000);
-export const item = z.object({
-  resetHistory: z.array(id).optional(),
-  id,
-  deck: text.min(1),
-  also: z.array(text.min(1)).optional(),
-  disabledModes: z.array(mode).optional(),
-  kind: z.enum(["word", "sentence"]),
-  word: text.trim().min(1),
-  reading: text,
-  meaning: text.trim().min(1),
-  example: text,
-  notes: text,
-  source: text,
-  sourceId: text,
-  level: text,
-  tags: text,
-  archived: z.boolean(),
-  segmentation: text.optional(),
-  basicSplit: text.optional(),
-  advancedSplit: text.optional(),
-});
+export const item = z
+  .object({
+    resetHistory: z.array(id).optional(),
+    id,
+    deck: text.min(1),
+    also: z.array(text.min(1)).optional(),
+    disabledModes: z.array(mode).optional(),
+    kind: z.enum(["word", "sentence"]),
+    word: text.trim().min(1),
+    reading: text,
+    meaning: text.trim(),
+    example: text,
+    notes: text,
+    source: text,
+    sourceId: text,
+    level: text,
+    tags: text,
+    archived: z.boolean(),
+    segmentation: text.optional(),
+    basicSplit: text.optional(),
+    advancedSplit: text.optional(),
+  })
+  .refine((i) => i.kind === "sentence" || !!i.meaning, "单词需要填写释义");
 export type Item = z.infer<typeof item>;
 const card = z.object({
   due: time,
@@ -201,6 +203,7 @@ export function remapBook(
   i.also = [...new Set(names)].filter((d) => d !== i.deck);
 }
 export const eligible = (i: Item, m: Mode) =>
+  !!i.meaning &&
   !i.archived &&
   !i.disabledModes?.includes(m) &&
   (i.kind === "word") === wordModes.includes(m) &&
@@ -448,6 +451,7 @@ export function preview(raw: string, s: Study, deck: string) {
     const r = row as Partial<Item> & { modes?: unknown };
     const result = item.safeParse({
       kind: "word",
+      meaning: "",
       deck,
       reading: "",
       example: "",
@@ -460,7 +464,7 @@ export function preview(raw: string, s: Study, deck: string) {
       id: r?.id || crypto.randomUUID(),
       archived: false,
     });
-    if (!result.success) {
+    if (!result.success || r.resetHistory !== undefined) {
       errors.push("第 " + (n + 1) + " 条无效，请检查 UUID、word 和 meaning");
       continue;
     }
@@ -469,9 +473,10 @@ export function preview(raw: string, s: Study, deck: string) {
       const requested = z.array(mode).nonempty().safeParse(r.modes);
       if (
         !requested.success ||
-        r.resetHistory !== undefined ||
         r.disabledModes !== undefined ||
-        requested.data.some((m) => !eligible(i, m))
+        requested.data.some(
+          (m) => !eligible({ ...i, meaning: i.meaning || "待补" }, m),
+        )
       ) {
         errors.push(
           "第 " + (n + 1) + " 条模式无效，请核对 kind、modes 和假名读音",
@@ -480,7 +485,7 @@ export function preview(raw: string, s: Study, deck: string) {
       }
       i.disabledModes = choices.filter((m) => !requested.data.includes(m));
     }
-    if (!choices.some((m) => eligible(i, m))) {
+    if (i.meaning && !choices.some((m) => eligible(i, m))) {
       errors.push("第 " + (n + 1) + " 条没有可用练习模式");
       continue;
     }

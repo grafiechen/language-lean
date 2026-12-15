@@ -6,6 +6,7 @@ import {
   logListening,
   podcastReport,
   listeningState,
+  listeningSummary,
   type ListeningEvent,
 } from "./podcast";
 it("首听与复听按东京日期区分，拒绝跨账号、重复首听和没有播放的作答", async () => {
@@ -50,6 +51,13 @@ it("首听与复听按东京日期区分，拒绝跨账号、重复首听和没�
       eventId: "replay",
     };
     expect(listeningState([e, replay], "2026-12-15").needsReplay).toBe(false);
+    expect(
+      listeningSummary(
+        [e, replay, { ...replay, eventId: "another" }],
+        "2026-12-15",
+        "2026-12-15",
+      ),
+    ).toEqual({ played: 1, first: 0, replay: 1, shadow: 0 });
     expect(
       JSON.stringify(podcastReport(ep, await db.listening.toArray())),
     ).not.toMatch(/accountKey|private|clip/);

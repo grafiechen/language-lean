@@ -40,6 +40,7 @@ export class LearningDatabase extends Dexie {
   mobilePlans!: Table<{accountKey:string;date:string;plan:import('../../features/mobile/daily').DailyPlan},[string,string]>
   mobileClips!: Table<{ accountKey: string; text: string; id: string; digest: string; blob: Blob }, [string, string]>
   examplePreferences!: Table<import('../../features/mobile/clips').ExamplePreferences, string>
+  recordings!: Table<import('../../features/mobile/recordings').Recording, [string,string]>
   mobile!: Table<{ accountKey: string; revision: number; payload: import('../../features/mobile/study').Study
     answerDraft?: import('../../features/mobile/store').AnswerDraft
     base?: string | null; pending?: string[] }, string>
@@ -74,6 +75,8 @@ export class LearningDatabase extends Dexie {
     this.version(9).stores({ episodes:'[accountKey+eventId], accountKey', episodeMedia:'[accountKey+eventId], accountKey', listening:'[accountKey+eventId], accountKey, [accountKey+episode]' })
     // 本机音色与常用例句按账号隔离，不写入公共词条。
     this.version(10).stores({ examplePreferences: 'accountKey' })
+    // 跟读仅由用户主动留存，按本机账号与练习内容查询。
+    this.version(11).stores({ recordings: '[accountKey+eventId], accountKey, [accountKey+subject]' })
   }
 }
 /** 未确认事件的计算结果，与服务器确认状态分表保存，不冒充正式上传。 */

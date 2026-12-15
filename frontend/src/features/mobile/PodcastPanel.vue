@@ -7,6 +7,7 @@ import {
   addEpisode,
   logListening,
   listeningState,
+  listeningSummary,
   podcastReport,
   type Episode,
   type ListeningEvent,
@@ -50,6 +51,20 @@ function state(e: Episode) {
   return listeningState(history(e), props.today);
 }
 const current = computed(() => (ep.value ? state(ep.value) : undefined));
+const period = ref(7),
+  onlyDue = ref(false);
+const totals = computed(() =>
+  listeningSummary(
+    rows.value,
+    new Date(Date.parse(props.today) - (period.value - 1) * 86400000)
+      .toISOString()
+      .slice(0, 10),
+    props.today,
+  ),
+);
+const dueEpisodes = computed(() =>
+  ordered.value.filter((e) => state(e).needsReplay),
+);
 const ordered = computed(() =>
   [...library.value].sort(
     (x, y) =>
@@ -201,7 +216,31 @@ function revealText() {
       >仅导入有权使用的音频（最多 150
       MB）。节目和记录仅保存在此设备，不随学习备份同步。</small
     >
-    <button class="row" v-for="e in ordered" :key="e.eventId" @click="open(e)">
+    <details v-if="library.length">
+      <summary>精听统计 · 待复听 {{ dueEpisodes.length }} 期</summary>
+      <label
+        >统计范围<select v-model.number="period">
+          <option :value="1">今天</option>
+          <option :value="7">近七天</option>
+          <option :value="30">近三十天</option>
+        </select></label
+      >
+      <p>
+        播放 {{ totals.played }} 期 · 首听笔记 {{ totals.first }} 期 · 复听
+        {{ totals.replay }} 期 · 跟读 {{ totals.shadow }} 次
+      </p>
+      <small>按东京日期统计，播放和复听按节目去重。</small>
+      <button :aria-pressed="onlyDue" @click="onlyDue = !onlyDue">
+        {{ onlyDue ? "查看全部节目" : "只看待复听" }}
+      </button>
+    </details>
+    <small v-if="onlyDue && !dueEpisodes.length">暂无待复听节目</small>
+    <button
+      class="row"
+      v-for="e in onlyDue ? dueEpisodes : ordered"
+      :key="e.eventId"
+      @click="open(e)"
+    >
       <b>{{ e.title }}</b><small
         >{{ e.level }} ·
         {{
@@ -308,7 +347,13 @@ function revealText() {
           >本篇未提供原文</small
         >
         <p v-if="reveal" lang="ja">{{ ep.transcript }}</p>
-        <SpeechPractice @quiet="player?.pause()" @recorded="record('shadow')" />
+        <SpeechPractice
+          :key="ep.eventId"
+          :scope="scope"
+          :subject="'podcast:' + ep.eventId"
+          @quiet="player?.pause()"
+          @recorded="record('shadow')"
+        />
         <label
           >收藏日语句子<textarea v-model="sentence" maxlength="4000" />
         </label>

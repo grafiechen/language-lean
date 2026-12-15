@@ -365,6 +365,29 @@ const entry = {
         );
         await click("开始录音");
         await p.getByText(/无法使用麦克风/).waitFor();
+        // 无真机输入时验证保存流程，不评价录音质量。
+        await p.evaluate(()=>{
+          Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}})
+          Object.defineProperty(window,"MediaRecorder",{configurable:true,value:class {
+            start(){this.state="recording"}
+            stop(){
+              this.state="inactive"
+              this.ondataavailable({data:new Blob(["clip"],{type:"audio/wav"})})
+              this.onstop()
+            }
+          }})
+        })
+        await click("开始录音")
+        await click("停止录音")
+        await click("保存到本机")
+        await p.getByText("本机录音 · 1 段").waitFor()
+        await p.reload()
+        await click("本机录音 · 1 段")
+        await p.getByRole("button",{name:/· 回放/}).click()
+        await p.getByText(/已载入录音/).waitFor()
+        p.once("dialog",d=>d.accept())
+        await click("删除录音")
+        await p.getByText("本机录音 · 1 段").waitFor({state:"detached"})
         await click("跳过 · 不评分");
         if (process.env.MOBILE_AUDIO_SOURCE) {
           // 直接使用导出文件调用本地脚本，复用已有音频，禁止联网生成。
@@ -523,15 +546,33 @@ const entry = {
         await p.getByText(/已评 0 次/).waitFor()
         await click("统计")
         await p.getByText("近七天自评与到期预测").waitFor()
+        await p.getByLabel("学习报告").selectOption("month")
+        const monthly=p.waitForEvent("download")
+        await click("导出脱敏月报")
+        const monthlyData=JSON.parse(fs.readFileSync(await (await monthly).path()))
+        assert.equal(monthlyData.period,"month")
+        assert(!JSON.stringify(monthlyData).includes("許可"))
         assert.equal(await p.locator("main tbody tr").count(),7)
         await click("首页")
         await click("我的词书")
         const customBook=p.locator("section").filter({has:p.getByRole("heading",{name:"AI 整理",exact:true})})
         p.once("dialog",d=>d.accept())
         await customBook.getByText("重置本书进度").click()
-        await customBook.getByText(/已学 0 .*未学 1/).waitFor()
+        await p.waitForTimeout(250)
         await p.reload()
         await customBook.getByText(/已学 0 .*未学 1/).waitFor()
+        await click("词库")
+        await click("新增词句")
+        await p.locator("main select").first().selectOption("sentence")
+        await p.getByLabel("日语原文",{exact:true}).fill("今日は休みです。")
+        await click("保存句子草稿")
+        await p.getByText(/草稿 · 待补译文/).first().click()
+        await p.getByText(/编辑补充译文后进入学习队列/).waitFor()
+        assert.equal(await p.getByRole("button",{name:/· 专项$/}).count(),0)
+        await click("编辑")
+        await p.getByLabel("释义或翻译").fill("今天休息。")
+        await click("保存并加入词书")
+        await p.getByText("今天休息。",{exact:true}).waitFor()
         }
         await click("词库");
         await click("Podcast 节目库");
@@ -593,6 +634,8 @@ const entry = {
         await click("查看完整原文");
         await p.getByText("雨です。", { exact: true }).waitFor();
         await p.reload();
+        await click("精听统计 · 待复听 0 期")
+        await p.getByText(/播放 1 期 · 首听笔记 1 期/).waitFor()
         await click("EP1");
         await p.getByText(/首听理解 · 听力笔记/).waitFor();
         await p.getByLabel("收藏日语句子").fill("雨です。");

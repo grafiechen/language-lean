@@ -16,6 +16,7 @@ import type {
 } from "../features/dictionary/types";
 import { learningDatabase as db } from "../platform/web/reviewSync";
 import DailyPlanPanel from "../features/mobile/DailyPlanPanel.vue";
+import { periodSummary } from "../features/mobile/daily";
 import { wordModes } from "../features/mobile/study";
 import {
   active,
@@ -186,6 +187,10 @@ const list = computed(() =>
   ),
 );
 const clock = ref(Date.now());
+const period = ref<"week" | "month">("week");
+const summary = computed(() =>
+  periodSummary(state.value, period.value, new Date(clock.value)),
+);
 const trend = computed(() => studyTrend(state.value, new Date(clock.value)));
 /** 所有模式共用重置边界，共享词条在各本中同步从零开始。 */
 async function clearProgress(name: string, items: Item[]) {
@@ -481,7 +486,9 @@ async function prepareOffline() {
     const accounts = await availableCachedAccounts(account.serverId);
     const row = await db.mobile.get(accountKey(account));
     if (stamp !== epoch || owner !== auth.user?.id) return;
-    const count = row?.payload.items.filter((i) => !i.archived).length ?? 0;
+    const count =
+      row?.payload.items.filter((i) => choices.some((m) => eligible(i, m)))
+        .length ?? 0;
     shellStatus.value = !shell
       ? "离线启动文件未就绪，请联网后重新检查。"
       : !count
@@ -1653,7 +1660,7 @@ async function search(id?: string, target = 0, query = q.value) {
                   @change="load"
               /></label>
               <small
-                >必填 word、meaning，可选
+                >必填 word，单词须填 meaning，句子缺译文时存为草稿。可选
                 reading、id、deck、tags、level、source、example。句子使用
                 kind=sentence。</small
               >
@@ -1686,7 +1693,9 @@ async function search(id?: string, target = 0, query = q.value) {
                 go(10);
               "
             >
-              <b>{{ i.word }}</b><small>{{ i.reading }}　{{ i.meaning }}</small>
+              <b>{{ i.word }}</b><small
+                >{{ i.reading }}　{{ i.meaning || "草稿 · 待补译文" }}</small
+              >
             </button>
             <button v-if="list.length > count" @click="count += 30">
               显示更多
@@ -1738,6 +1747,27 @@ async function search(id?: string, target = 0, query = q.value) {
                 }}
                 分钟</small
               >
+            </section>
+            <section>
+              <label
+                >学习报告<select v-model="period">
+                  <option value="week">本周</option>
+                  <option value="month">本月</option>
+                </select></label
+              >
+              <small>{{ summary.from }} 至 {{ summary.to }} · 东京时间</small>
+              <p>
+                学习 {{ summary.days }} 天 · {{ summary.items }} 个词句 ·
+                {{ summary.events }} 次评分 · 答题
+                {{ Math.round(summary.responseMs / 1000) }} 秒
+              </p>
+              <small v-for="row in summary.byMode" :key="row.mode"
+                >{{ row.label }} · {{ row.reviews }} 次 · 忘记
+                {{ row.forgotten }} · 困难 {{ row.difficult }}</small
+              >
+              <button @click="download(summary, 'study-' + period)">
+                导出脱敏{{ period === "week" ? "周报" : "月报" }}
+              </button>
             </section>
             <button
               class="row"
@@ -2022,6 +2052,8 @@ async function search(id?: string, target = 0, query = q.value) {
                   <SpeechPractice
                     v-if="session.mode === 'shadow'"
                     :key="current.id"
+                    :scope="scope()"
+                    :subject="current.id"
                     @quiet="stop"
                   />
                   <template v-if="shown">
@@ -2260,8 +2292,11 @@ async function search(id?: string, target = 0, query = q.value) {
               />
             </label>
             <button class="primary" :disabled="busy" @click="put">
-              保存并加入词书</button
-            ><button @click="go(2)">取消</button>
+              {{
+                draft.kind === "sentence" && !draft.meaning.trim()
+                  ? "保存句子草稿"
+                  : "保存并加入词书"
+              }}</button><button @click="go(2)">取消</button>
           </template>
           <template v-if="page === 7">
             <form class="line" @submit.prevent="search()">
@@ -2399,6 +2434,9 @@ async function search(id?: string, target = 0, query = q.value) {
           <template v-if="page === 10 && selected"
             ><section>
               <h2>{{ selected.word }}　{{ selected.reading }}</h2>
+              <small v-if="!selected.meaning"
+                >草稿 · 编辑补充译文后进入学习队列</small
+              >
               {{ selected.meaning }}
               <p>{{ selected.example }}</p>
               <small>{{ selected.notes }} {{ selected.source }}</small

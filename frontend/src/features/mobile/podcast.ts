@@ -32,6 +32,23 @@ export interface ListeningEvent {
   start: number;
   end: number;
 }
+/** 真实播放按节目去重，录音只有成功采集后才统计。 */
+export function listeningSummary(
+  events: ListeningEvent[],
+  from: string,
+  to: string,
+) {
+  const rows = events.filter((e) => day(e.at) >= from && day(e.at) <= to);
+  const unique = (...actions: ListeningAction[]) =>
+    new Set(rows.filter((e) => actions.includes(e.type)).map((e) => e.episode))
+      .size;
+  return {
+    played: unique("play", "replay"),
+    first: unique("first"),
+    replay: unique("replay"),
+    shadow: rows.filter((e) => e.type === "shadow").length,
+  };
+}
 export function listeningState(events: ListeningEvent[], today = day()) {
   const first = events.find((e) => e.type === "first");
   const replay = events.filter((e) => e.type === "replay").at(-1);
