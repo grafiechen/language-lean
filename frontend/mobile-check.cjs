@@ -76,7 +76,7 @@ const entry = {
             });
           const request = r.request().postDataJSON();
           assert(request.confirmed);
-          const content = request.answer
+          const content = request.action==="split"?{parts:["雨","です。"]}:request.action==="scene"?{lines:["雨です。","晴れです。","曇りです。"].map((word,n)=>({word,reading:["あめです。","はれです。","くもりです。"][n],meaning:["下雨。","晴天。","多云。"][n],notes:"礼貌"}))}:request.answer
             ? {
                 verdict: "正确",
                 corrected: "雨です。",
@@ -465,6 +465,29 @@ const entry = {
         await click("设置");
         await click("AI 练习与预算");
         await p.getByText("local-mock").waitFor();
+        await click("记录一次对话")
+        await p.getByLabel("场景名称").fill("工作汇报")
+        await p.getByLabel("中文提示").fill("稍后联系您")
+        await p.getByLabel("想练习的日语表达").fill("後ほどご連絡します。")
+        await click("保存个人复盘")
+        await p.getByText("已保存个人复盘").waitFor()
+        await p.reload()
+        await p.getByText(/工作汇报 ·/).click()
+        await p.getByText(/後ほどご連絡します。/).waitFor()
+        await click("场景表达、对话与句子拆分")
+        await p.getByLabel("场景、角色、目标和语体").fill("说明天气")
+        await p.getByLabel(/同意发送本轮文本/).check()
+        await click("发送本轮")
+        await p.getByText("AI 建议 3",{exact:true}).waitFor()
+        await click("保存场景到本机")
+        await p.getByText(/已保存在本机，可从复盘/).waitFor()
+        await click("预览加入私人句库")
+        await p.getByText("确认导入",{exact:true}).waitFor()
+        await click("取消")
+        await click("设置")
+        await click("AI 练习与预算")
+        await click("用最近错题填写主题")
+        assert((await p.getByLabel("练习主题").inputValue()).includes("薄弱项"))
         const submit = p.getByRole("button", { name: "生成 5 题" });
         assert(await submit.isDisabled());
         await p.getByRole("checkbox").check();
@@ -473,6 +496,8 @@ const entry = {
         await p.getByPlaceholder("独立输入日语答案").fill("雨です。");
         await p.getByRole("checkbox").check();
         await click("提交批改");
+        await click("保存本次 AI 练习到本机")
+        await p.locator("summary").filter({hasText:/薄弱项/}).waitFor()
         await click("确认加入私人词书并独立复习");
         await click("显示答案");
         await click("记得");

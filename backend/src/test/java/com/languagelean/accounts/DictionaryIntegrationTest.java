@@ -45,9 +45,15 @@ class DictionaryIntegrationTest {
         var calls=new java.util.concurrent.atomic.AtomicInteger();
         var mock=new PracticeProvider(){
             public boolean ready(){return true;}
-            public tools.jackson.databind.JsonNode call(String model,String text,boolean grade){
+            public tools.jackson.databind.JsonNode call(String model,String text,String action){
                 calls.incrementAndGet();
-                var data=Map.of("questions",List.of("甲","乙","丙","丁","戊"));
+                var line=Map.of("word","雨です。","reading","あめです。","meaning","下雨了。","notes","礼貌");
+                var data=switch(action) {
+                    case "scene" -> Map.of("lines",List.of(line,line,line));
+                    case "dialogue" -> Map.of("lines",List.of(line));
+                    case "split" -> Map.of("parts",List.of("雨","です。"));
+                    default -> Map.of("questions",List.of("甲","乙","丙","丁","戊"));
+                };
                 return json.valueToTree(Map.of("status","completed","usage",Map.of("input_tokens",80,"output_tokens",20),
                     "output", List.of(Map.of("content",List.of(Map.of("type","output_text","text",json.writeValueAsString(data)))))));
             }
@@ -65,6 +71,13 @@ class DictionaryIntegrationTest {
         var extra=new PracticeController.Task(UUID.randomUUID(),"动词","",true);
         assertEquals(429,assertThrows(ResponseStatusException.class,()->api.practice(principal,extra)).getStatusCode().value());
         assertEquals(2,calls.get());
+        api.dayCount=api.monthCount=6;
+        for (String action : List.of("scene","dialogue","split")) {
+            var custom=new PracticeController.Task(UUID.randomUUID(),"雨です。","",true,action);
+            assertTrue(api.practice(principal,custom).content().has(action.equals("split")?"parts":"lines"));
+        }
+        var invalid=new PracticeController.Task(UUID.randomUUID(),"違う。","",true,"split");
+        assertEquals(502,assertThrows(ResponseStatusException.class,()->api.practice(principal,invalid)).getStatusCode().value());
     }
 
     /** 新版迁移在旧表之上执行，验证账号隔离、幂等、断线冲突和历史保护。 */

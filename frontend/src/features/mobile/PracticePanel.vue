@@ -1,5 +1,17 @@
 <script setup lang="ts">
-import { onMounted, ref, onBeforeUnmount } from "vue";
+import { onMounted, ref, onBeforeUnmount, computed, watch } from "vue";
+import type { AccountScope } from "../../core/reviews";
+import { learningDatabase as db } from "../../platform/web/reviewSync";
+import {
+  weakTopic,
+  storePractice,
+  savedPractice,
+  removePractice,
+  type PracticeEntry,
+} from "./practiceArchive";
+import type { Study } from "./study";
+import ScenePractice from "./ScenePractice.vue";
+const props = defineProps<{ scope: AccountScope; study: Study }>();
 import { getJson, postJson, ApiError } from "../../shared/api";
 import type { Exercise } from "./courses";
 type Info = {
@@ -29,6 +41,7 @@ type Result = {
   output: number;
 };
 const emit = defineEmits<{
+  review: [rows: Record<string, string>[]];
   practice: [name: string, items: Exercise[]];
   local: [];
   download: [value: unknown, name: string];
@@ -53,6 +66,114 @@ const history = ref<
   }[]
 >([]);
 const path = "/api/v1/practice";
+const archive = ref<PracticeEntry[]>([]),
+  saving = ref(false),
+  notice = ref("");
+const scene = ref(""),
+  prompt = ref(""),
+  original = ref(""),
+  correction = ref(""),
+  reading = ref(""),
+  note = ref("");
+const weak = computed(() => weakTopic(props.study));
+watch([topic, answer], () => {
+  consent.value = false;
+});
+async function reloadArchive() {
+  try {
+    archive.value = await savedPractice(db, props.scope);
+  } catch {
+    notice.value = "无法读取本机记录";
+  }
+}
+onMounted(reloadArchive);
+/** 手工复盘和模型反馈均需主动保存，归档不改变 FSRS。 */
+async function keep(manual: boolean) {
+  if (saving.value) return;
+  saving.value = true;
+  try {
+    const title = manual ? scene.value.trim() : topic.value;
+    const content = manual
+      ? JSON.stringify({
+          prompt: prompt.value.trim(),
+          original: original.value.trim(),
+          correction: correction.value.trim(),
+          reading: reading.value.trim(),
+          note: note.value.trim(),
+        })
+      : JSON.stringify(history.value);
+    if (
+      manual &&
+      (!title || !prompt.value.trim() || !correction.value.trim())
+    ) {
+      notice.value = "请补充场景、中文提示和日语表达";
+      return;
+    }
+    if (archive.value.some((r) => r.title === title && r.content === content)) {
+      notice.value = "该记录已保存";
+      return;
+    }
+    await storePractice(db, props.scope, {
+      kind: manual ? "manual" : "ai",
+      title,
+      content,
+      eventId: crypto.randomUUID(),
+      at: new Date().toISOString(),
+    });
+    notice.value = "已保存个人复盘";
+    await reloadArchive();
+  } catch {
+    notice.value = "本机保存失败，输入已保留";
+  } finally {
+    saving.value = false;
+  }
+}
+async function discard(entry: PracticeEntry) {
+  if (!confirm("删除这份本机复盘？已加入词书的内容不受影响。")) return;
+  try {
+    await removePractice(db, props.scope, entry.eventId);
+    await reloadArchive();
+    notice.value = "已删除本机复盘";
+  } catch {
+    notice.value = "删除失败";
+  }
+}
+function practice(entry: PracticeEntry) {
+  const r = JSON.parse(entry.content);
+  emit("practice", "个人复盘", [
+    { prompt: r.prompt, answer: r.correction, reading: r.reading, example: "" },
+  ]);
+}
+function describe(entry: PracticeEntry) {
+  const r = JSON.parse(entry.content);
+  if (entry.kind === "scene")
+    return [
+      r.topic,
+      ...r.turns,
+      ...r.lines.map((line: Record<string, string>) =>
+        [line.word, line.reading, line.meaning, line.notes, line.segmentation]
+          .filter(Boolean)
+          .join(" · "),
+      ),
+    ].join("\n");
+  return entry.kind === "manual"
+    ? [r.prompt, r.original, r.correction, r.reading, r.note]
+        .filter(Boolean)
+        .join("\n")
+    : r
+        .map((e: { topic: string; answer: string; result: Result }) =>
+          [
+            e.topic,
+            e.answer,
+            e.result.content.questions?.join("\n"),
+            e.result.content.natural,
+            e.result.content.explanation,
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        )
+        .join("\n\n");
+}
 let disposed = false;
 onBeforeUnmount(() => {
   disposed = true;
@@ -125,6 +246,61 @@ async function send(grade: boolean) {
 <template>
   <div class="course">
     <section>
+      <h2>个人场景复盘</h2>
+      <small
+        >无需 AI。只保存在本机当前账号，确认加入词书后才会同步练习内容。</small
+      >
+      <details>
+        <summary>记录一次对话</summary>
+        <label>场景名称<input maxlength="100" v-model="scene" /></label>
+        <label>中文提示<textarea maxlength="1000" v-model="prompt" /></label>
+        <label
+          >当时的回答（可选）<textarea maxlength="1000" v-model="original" />
+        </label>
+        <label
+          >想练习的日语表达<textarea maxlength="1000" v-model="correction" />
+        </label>
+        <label>读音（可选）<input maxlength="1000" v-model="reading" /></label>
+        <label
+          >个人备注（可选）<textarea maxlength="1000" v-model="note" />
+        </label>
+        <button :disabled="saving" @click="keep(true)">保存个人复盘</button>
+      </details>
+      <small role="status">{{ notice }}</small>
+      <details v-for="entry in archive" :key="entry.eventId">
+        <summary>
+          {{ entry.title }} · {{ new Date(entry.at).toLocaleDateString() }}
+        </summary>
+        <p style="white-space: pre-wrap">{{ describe(entry) }}</p>
+        <button v-if="entry.kind === 'manual'" @click="practice(entry)">
+          确认加入词书并练习表达
+        </button>
+        <button
+          v-if="entry.kind === 'scene'"
+          @click="emit('review', JSON.parse(entry.content).lines)"
+        >
+          从场景预览加入句库
+        </button>
+        <button
+          @click="
+            emit(
+              'download',
+              {
+                kind: entry.kind,
+                title: entry.title,
+                at: entry.at,
+                content: JSON.parse(entry.content),
+              },
+              'practice-record',
+            )
+          "
+        >
+          导出个人复盘（含原文）
+        </button>
+        <button @click="discard(entry)">删除本机复盘</button>
+      </details>
+    </section>
+    <section>
       <h2>AI 文字练习</h2>
       <small v-if="!info?.enabled">{{
         info ? "当前未开启或未授权，普通学习可照常使用" : "检查授权中…"
@@ -142,7 +318,29 @@ async function send(grade: boolean) {
       <button :disabled="busy" @click="emit('local')">使用本地专项练习</button>
     </section>
     <template v-if="info?.enabled">
+      <ScenePractice
+        :scope="scope"
+        :reserve="info.reserve"
+        :model="info.model"
+        :disabled="busy"
+        @saved="reloadArchive"
+        @refresh="refresh"
+        @review="emit('review', $event)"
+      />
       <section v-if="!questions.length">
+        <button
+          v-if="weak"
+          :disabled="busy"
+          @click="
+            topic = weak;
+            consent = false;
+          "
+        >
+          用最近错题填写主题
+        </button>
+        <small v-if="weak"
+          >最多选取五项。请先检查主题中的词句，确认调用才会发送。</small
+        >
         <label
           >练习主题<textarea v-model="topic" :disabled="busy" maxlength="500" />
         </label>
@@ -233,7 +431,10 @@ async function send(grade: boolean) {
     </template>
     <p role="status">{{ message }}</p>
     <template v-if="history.length"
-      ><small>记录仅在此页保留，导出含原始答案和反馈。</small
+      ><button :disabled="saving || busy" @click="keep(false)">
+        保存本次 AI 练习到本机
+      </button>
+      <small>未保存的记录仅在此页保留，导出含原始答案和反馈。</small
       ><button
         @click="
           emit(

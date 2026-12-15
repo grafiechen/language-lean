@@ -151,7 +151,12 @@ export function exerciseItems(s: Study, course: string, rows: Exercise[]) {
       example: row.example ?? "",
       tags: course,
       notes: "",
-      source: course === "AI 修订" ? "AI 建议 · 用户确认" : "内置专项练习",
+      source:
+        course === "AI 修订"
+          ? "AI 建议 · 用户确认"
+          : course === "个人复盘"
+            ? "个人录入"
+            : "内置专项练习",
       sourceId: "",
       level: "",
       archived: false,

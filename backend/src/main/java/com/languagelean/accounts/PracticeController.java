@@ -39,7 +39,11 @@ class PracticeController {
         this.provider=provider; this.json=json; this.db=db; this.tx=tx; this.accounts=accounts;
     }
 
-    record Task(UUID id, String topic, String answer, boolean confirmed) {}
+    record Task(UUID id, String topic, String answer, boolean confirmed, String action) {
+        Task(UUID id, String topic, String answer, boolean confirmed) {
+            this(id, topic, answer, confirmed, null);
+        }
+    }
     record Spent(long calls, BigDecimal usd) {}
     record Result(JsonNode content, int input, int output, BigDecimal usd) {}
 
@@ -93,18 +97,21 @@ class PracticeController {
         if (!available(owner)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         if (task.id()==null || !task.confirmed() || task.topic()==null || task.topic().isBlank() || task.topic().length()>500
             || task.answer()==null || task.answer().length()>800) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        String action = task.action()==null ? (task.answer().isBlank() ? "questions" : "grade") : task.action();
+        if (!List.of("questions","grade","scene","dialogue","split").contains(action)
+                || ("grade".equals(action) != !task.answer().isBlank()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         if (!running.compareAndSet(false,true)) throw new ResponseStatusException(HttpStatus.CONFLICT);
         try {
             reserve(owner,task.id());
-            boolean grade=!task.answer().isBlank();
-            var response=provider.call(model,json.writeValueAsString(Map.of("topic",task.topic(),"answer",task.answer())),grade);
+            var response=provider.call(model,json.writeValueAsString(Map.of("topic",task.topic(),"answer",task.answer())),action);
             var usage=response.path("usage");
             int in=usage.path("input_tokens").asInt(-1),out=usage.path("output_tokens").asInt(-1);
             if (in<=0 || out<0) throw new IllegalArgumentException();
             var cost=price(in,out);
             db.update("update practice_usage set input_tokens=?,output_tokens=?,estimated_usd=? where user_id=? and request_id=?",
                 in,out,cost,owner,task.id());
-            return new Result(parse(response,grade),in,out,cost);
+            return new Result(parse(response,action,task.topic()),in,out,cost);
         } catch (ResponseStatusException ex) { throw ex; }
         catch (Exception ex) {
             if(ex instanceof InterruptedException) Thread.currentThread().interrupt();
@@ -113,17 +120,35 @@ class PracticeController {
     }
 
     /** 二次验证模型结果，不接受工具调用、截断结果及未知属性。 */
-    private JsonNode parse(JsonNode response, boolean grade) {
+    private JsonNode parse(JsonNode response, String action, String topic) {
         if ("completed".equals(response.path("status").asString("")))
             for (var msg : response.path("output")) for (var part : msg.path("content")) {
                 if (!"output_text".equals(part.path("type").asString(""))) continue;
                 var value=json.readTree(part.path("text").asString(""));
                 if (!value.isObject()) break;
-                if (grade && value.size()==9 && List.of("正确","错误","部分正确","无法判断").contains(value.path("verdict").asString("")) &&
+                if ("split".equals(action) && value.size()==1 && value.path("parts").isArray()) {
+                    StringBuilder joined = new StringBuilder();
+                    for (JsonNode piece : value.path("parts")) {
+                        if (!piece.isString() || piece.asString().isBlank() || piece.asString().contains("｜")) throw new IllegalArgumentException();
+                        joined.append(piece.asString());
+                    }
+                    if (topic.contentEquals(joined) && value.path("parts").size()>=2) return value;
+                }
+                if (("scene".equals(action)||"dialogue".equals(action)) && value.size()==1 && value.path("lines").isArray()) {
+                    var lines = value.path("lines");
+                    if (lines.size()!=("scene".equals(action)?3:1)) throw new IllegalArgumentException();
+                    for (JsonNode line : lines) {
+                        if (line.size()!=4 || !List.of("word","reading","meaning","notes").stream()
+                                .allMatch(k->line.path(k).isString() && !line.path(k).asString().isBlank() && line.path(k).asString().length()<=500))
+                            throw new IllegalArgumentException();
+                    }
+                    return value;
+                }
+                if ("grade".equals(action) && value.size()==9 && List.of("正确","错误","部分正确","无法判断").contains(value.path("verdict").asString("")) &&
                     List.of("corrected","natural","kana","translation","errorType","grammar","explanation","retest").stream()
                     .allMatch(k->value.path(k).isString() && !value.path(k).asString().isBlank() && value.path(k).asString().length()<=1000)) return value;
                 var qs=value.path("questions");
-                if (!grade && value.size()==1 && qs.isArray() && qs.size()==5) {
+                if ("questions".equals(action) && value.size()==1 && qs.isArray() && qs.size()==5) {
                     for (var q:qs) if (!q.isString() || q.asString().isBlank() || q.asString().length()>500) throw new IllegalArgumentException();
                     return value;
                 }

@@ -8,7 +8,7 @@ export async function localLearningExport(scope: AccountScope) {
   const db = learningDatabase, key = accountKey(scope)
   return db.transaction('r', db.tables, async () => {
     const rows: Record<string, unknown> = {}
-    for (const table of db.tables.filter(table => table.name !== 'accounts' && table.name !== 'audio' && table.name !== 'recordings'))
+    for (const table of db.tables.filter(table => !['accounts','audio','recordings','practiceArchive'].includes(table.name)))
       rows[table.name] = await table.where('accountKey').equals(key).toArray()
     rows.audioVersions = (await db.audio.where('accountKey').equals(key).toArray()).map(({ blob, ...metadata }) => metadata)
     const account = await db.accounts.get(key)

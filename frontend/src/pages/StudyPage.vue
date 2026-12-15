@@ -1160,6 +1160,23 @@ const incremental = ref(false);
 let importRevision = 0;
 const incoming = shallowRef<ReturnType<typeof preview>>(),
   backup = shallowRef<Study>();
+/** 复用普通导入校验和二次确认，AI 结果不能携带评分、ID 或其他学习状态。 */
+function reviewScene(rows: Record<string, string>[]) {
+  const data = rows.map(({ word, reading, meaning, notes, segmentation }) => ({
+    word,
+    reading,
+    meaning,
+    notes,
+    segmentation,
+    kind: "sentence",
+    source: "AI 建议 · 用户确认",
+  }));
+  backup.value = undefined;
+  incremental.value = false;
+  importRevision = revision;
+  incoming.value = preview(JSON.stringify(data), state.value, "AI 场景");
+  go(8);
+}
 async function load(e: Event) {
   const input = e.target as HTMLInputElement,
     file = input.files?.[0];
@@ -1542,6 +1559,10 @@ async function search(id?: string, target = 0, query = q.value) {
           </template>
           <PracticePanel
             v-if="page === 12"
+            :key="owner"
+            :scope="scope()"
+            :study="state"
+            @review="reviewScene"
             @download="download"
             @practice="train"
             @local="go(11)"
@@ -1622,7 +1643,7 @@ async function search(id?: string, target = 0, query = q.value) {
             >
               预习新词
             </button>
-            <button @click="go(12)">AI 文字练习 · 可选</button
+            <button @click="go(12)">场景复盘与 AI 文字练习</button
             ><small>普通学习不使用付费 API。</small>
           </template>
           <template v-if="page === 2">
