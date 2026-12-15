@@ -61,7 +61,13 @@ class MobileStudyController {
         if (!Objects.equals(old.revision(), change.base()) || change.revision().equals(old.revision()))
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         var seen = new HashSet<String>();
-        for (String key : new String[]{"reviews", "undos"}) {
+        for (String key : new String[]{"reviews", "undos", "materials"}) {
+            // 允许旧版快照无教材字段，但不能回传旧快照抹掉已同步的历史。
+            if ("materials".equals(key) && !data.has(key)) {
+                if (old.payload() != null && old.payload().path(key).size() > 0)
+                    throw new ResponseStatusException(HttpStatus.CONFLICT);
+                continue;
+            }
             JsonNode events = data.path(key);
             if (!events.isArray()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
             for (JsonNode event : events) {
