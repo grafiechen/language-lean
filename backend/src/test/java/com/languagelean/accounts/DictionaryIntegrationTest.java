@@ -51,7 +51,8 @@ class DictionaryIntegrationTest {
                 var data=switch(action) {
                     case "scene" -> Map.of("lines",List.of(line,line,line));
                     case "dialogue" -> Map.of("lines",List.of(line));
-                    case "split" -> Map.of("parts",List.of("雨","です。"));
+                    case "split" -> Map.of("parts",List.of(Map.of("text","雨","role","名词","difficulty","basic"),
+                        Map.of("text","です。","role","礼貌形式","difficulty","standard")));
                     default -> Map.of("questions",List.of("甲","乙","丙","丁","戊"));
                 };
                 return json.valueToTree(Map.of("status","completed","usage",Map.of("input_tokens",80,"output_tokens",20),
@@ -74,7 +75,12 @@ class DictionaryIntegrationTest {
         api.dayCount=api.monthCount=6;
         for (String action : List.of("scene","dialogue","split")) {
             var custom=new PracticeController.Task(UUID.randomUUID(),"雨です。","",true,action);
-            assertTrue(api.practice(principal,custom).content().has(action.equals("split")?"parts":"lines"));
+            var result=api.practice(principal,custom).content();
+            assertTrue(result.has(action.equals("split")?"parts":"lines"));
+            if ("split".equals(action)) {
+                assertEquals(1,result.path("parts").path(1).path("start").asInt());
+                assertEquals(4,result.path("parts").path(1).path("end").asInt());
+            }
         }
         var invalid=new PracticeController.Task(UUID.randomUUID(),"違う。","",true,"split");
         assertEquals(502,assertThrows(ResponseStatusException.class,()->api.practice(principal,invalid)).getStatusCode().value());

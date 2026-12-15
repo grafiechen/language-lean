@@ -76,7 +76,7 @@ const entry = {
             });
           const request = r.request().postDataJSON();
           assert(request.confirmed);
-          const content = request.action==="split"?{parts:["雨","です。"]}:request.action==="scene"?{lines:["雨です。","晴れです。","曇りです。"].map((word,n)=>({word,reading:["あめです。","はれです。","くもりです。"][n],meaning:["下雨。","晴天。","多云。"][n],notes:"礼貌"}))}:request.answer
+          const content = request.action==="split"?{model:"local-mock",promptVersion:"ja-split-1",parts:[{text:"雨",role:"名词",difficulty:"basic",start:0,end:1},{text:"です。",role:"礼貌",difficulty:"standard",start:1,end:4}]}:request.action==="scene"?{lines:["雨です。","晴れです。","曇りです。"].map((word,n)=>({word,reading:["あめです。","はれです。","くもりです。"][n],meaning:["下雨。","晴天。","多云。"][n],notes:"礼貌"}))}:request.answer
             ? {
                 verdict: "正确",
                 corrected: "雨です。",
@@ -478,6 +478,14 @@ const entry = {
         await p.getByText(/工作汇报 ·/).click()
         await p.getByText(/後ほどご連絡します。/).waitFor()
         await click("场景表达、对话与句子拆分")
+        await p.getByLabel("任务类型").selectOption("split")
+        await p.getByLabel("日语原句",{exact:true}).fill("雨です。")
+        await p.getByLabel(/同意发送本轮文本/).check()
+        await click("发送本轮")
+        await p.getByText(/名词 · basic/).waitFor()
+        assert.equal(await p.getByLabel("词块",{exact:true}).inputValue(),"雨｜です。")
+        await click("清空本轮建议")
+        await p.getByLabel("任务类型").selectOption("scene")
         await p.getByLabel("场景、角色、目标和语体").fill("说明天气")
         await p.getByLabel(/同意发送本轮文本/).check()
         await click("发送本轮")

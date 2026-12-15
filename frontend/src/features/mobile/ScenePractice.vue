@@ -3,8 +3,10 @@ import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { ApiError, postJson } from "../../shared/api";
 import { learningDatabase as db } from "../../platform/web/reviewSync";
 import type { AccountScope } from "../../core/reviews";
+import type { AiSplit } from "./study";
 import { storePractice } from "./practiceArchive";
-type Line = {
+export type Line = {
+  aiSplit?: AiSplit;
   word: string;
   meaning: string;
   reading: string;
@@ -66,7 +68,7 @@ async function request() {
   consent.value = false;
   try {
     const { content, usd } = await postJson<{
-      content: { lines?: Line[]; parts?: string[] };
+      content: { lines?: Line[] } & Partial<AiSplit>;
       usd: number;
     }>("/api/v1/practice", {
       id: crypto.randomUUID(),
@@ -77,14 +79,26 @@ async function request() {
     });
     if (disposed) return;
     if (action.value === "split") {
-      if (!content.parts || content.parts.join("") !== text) throw Error();
+      if (
+        !content.parts ||
+        !content.model ||
+        !content.promptVersion ||
+        content.parts.map((p) => p.text).join("") !== text ||
+        content.parts.some((p) => text.slice(p.start, p.end) !== p.text)
+      )
+        throw Error();
       lines.value = [
         {
           word: text,
           meaning: "",
           reading: "",
           notes: "AI 拆分",
-          segmentation: content.parts.join("｜"),
+          aiSplit: {
+            model: content.model,
+            promptVersion: content.promptVersion,
+            parts: content.parts,
+          },
+          segmentation: content.parts.map((p) => p.text).join("｜"),
         },
       ];
     } else {
@@ -184,6 +198,16 @@ async function save() {
     <p role="status">{{ message }}</p>
     <section v-for="(line, i) in lines" :key="i">
       <small>AI 建议 {{ i + 1 }}</small>
+      <template v-if="line.aiSplit">
+        <small
+          >{{ line.aiSplit.model }} · {{ line.aiSplit.promptVersion }}</small
+        >
+        <small v-for="part in line.aiSplit.parts" :key="part.start"
+          >{{ part.text }} · {{ part.role }} · {{ part.difficulty }} [{{
+            part.start
+          }}, {{ part.end }})</small
+        >
+      </template>
       <label
         >表达<textarea
           v-model="line.word"

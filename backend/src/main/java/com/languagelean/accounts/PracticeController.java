@@ -128,11 +128,24 @@ class PracticeController {
                 if (!value.isObject()) break;
                 if ("split".equals(action) && value.size()==1 && value.path("parts").isArray()) {
                     StringBuilder joined = new StringBuilder();
+                    // 位置由已核验的原文推导，与浏览器一样使用 UTF-16 半开区间。
+                    var segments = json.createArrayNode();
                     for (JsonNode piece : value.path("parts")) {
-                        if (!piece.isString() || piece.asString().isBlank() || piece.asString().contains("｜")) throw new IllegalArgumentException();
-                        joined.append(piece.asString());
+                        String surface = piece.path("text").asString("");
+                        String role = piece.path("role").asString("");
+                        String difficulty = piece.path("difficulty").asString("");
+                        if (piece.size()!=3 || !piece.path("text").isString() || surface.isBlank() || surface.contains("｜")
+                            || !piece.path("role").isString() || role.isBlank() || role.length()>200
+                            || !List.of("basic","standard","advanced").contains(difficulty)
+                            || Character.isLowSurrogate(surface.charAt(0)) || Character.isHighSurrogate(surface.charAt(surface.length()-1)))
+                            throw new IllegalArgumentException();
+                        int start = joined.length();
+                        joined.append(surface);
+                        segments.addObject().put("text",surface).put("role",role).put("difficulty",difficulty)
+                            .put("start",start).put("end",joined.length());
                     }
-                    if (topic.contentEquals(joined) && value.path("parts").size()>=2) return value;
+                    if (topic.contentEquals(joined) && segments.size()>=2 && segments.size()<=40)
+                        return json.valueToTree(Map.of("parts", segments, "promptVersion","ja-split-1","model",model));
                 }
                 if (("scene".equals(action)||"dialogue".equals(action)) && value.size()==1 && value.path("lines").isArray()) {
                     var lines = value.path("lines");

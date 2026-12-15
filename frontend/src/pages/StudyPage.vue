@@ -105,6 +105,7 @@ const cues: Record<Mode, string> = {
   puzzle: "中文 → 乱序词块",
 };
 import PracticePanel from "../features/mobile/PracticePanel.vue";
+import type { Line } from "../features/mobile/ScenePractice.vue";
 import importTemplate from "../features/mobile/import-template.json";
 import CoursePanel from "../features/mobile/CoursePanel.vue";
 import PodcastPanel from "../features/mobile/PodcastPanel.vue";
@@ -782,15 +783,24 @@ async function next(g: number) {
           errorType.value,
         );
       delete s.session!.paused;
-      if (g && session.value?.mode === "puzzle")
+      if (g && session.value?.mode === "puzzle") {
+        const aiSplit =
+          splitKey.value === "segmentation" &&
+          i.aiSplit?.parts.map((p) => p.text).join("｜") === i.segmentation
+            ? i.aiSplit
+            : undefined;
         s.reviews.at(-1)!.assembly = {
-          source: i[splitKey.value] ? "manual" : "intl",
+          source: aiSplit ? "ai" : i[splitKey.value] ? "manual" : "intl",
+          ...(aiSplit ? { aiSplit } : {}),
+          presented: mixed.value.map((p) => p.id),
+          exact: assembled.value === i.word,
           difficulty: s.session!.difficulty,
           version: 1,
           parts: parts.value.map((p) => p.value),
           order: [...picked.value],
           hints: hints.value,
         };
+      }
     })
   ) {
     reset();
@@ -1187,16 +1197,19 @@ let importRevision = 0;
 const incoming = shallowRef<ReturnType<typeof preview>>(),
   backup = shallowRef<Study>();
 /** 复用普通导入校验和二次确认，AI 结果不能携带评分、ID 或其他学习状态。 */
-function reviewScene(rows: Record<string, string>[]) {
-  const data = rows.map(({ word, reading, meaning, notes, segmentation }) => ({
-    word,
-    reading,
-    meaning,
-    notes,
-    segmentation,
-    kind: "sentence",
-    source: "AI 建议 · 用户确认",
-  }));
+function reviewScene(rows: Line[]) {
+  const data = rows.map(
+    ({ word, reading, meaning, notes, segmentation, aiSplit }) => ({
+      aiSplit,
+      word,
+      reading,
+      meaning,
+      notes,
+      segmentation,
+      kind: "sentence",
+      source: "AI 建议 · 用户确认",
+    }),
+  );
   backup.value = undefined;
   incremental.value = false;
   importRevision = revision;
@@ -1237,17 +1250,19 @@ async function apply() {
   }
   if (backup.value) {
     if (!incremental.value) {
+      // 统一字段顺序，避免拼接题追加的快照在恢复时被误判为不同事件。
+      const local = restore(state.value);
       if (
-        !preservesEpochs(state.value, backup.value) ||
-        state.value.materials?.some(
+        !preservesEpochs(local, backup.value) ||
+        local.materials?.some(
           (r, n) =>
             JSON.stringify(r) !== JSON.stringify(backup.value!.materials?.[n]),
         ) ||
-        state.value.reviews.some(
+        local.reviews.some(
           (r, n) =>
             JSON.stringify(r) !== JSON.stringify(backup.value!.reviews[n]),
         ) ||
-        state.value.undos.some(
+        local.undos.some(
           (u, n) =>
             JSON.stringify(u) !== JSON.stringify(backup.value!.undos[n]),
         )

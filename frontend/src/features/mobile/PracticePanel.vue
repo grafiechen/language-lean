@@ -10,7 +10,7 @@ import {
   type PracticeEntry,
 } from "./practiceArchive";
 import type { Study } from "./study";
-import ScenePractice from "./ScenePractice.vue";
+import ScenePractice, { type Line } from "./ScenePractice.vue";
 const props = defineProps<{ scope: AccountScope; study: Study }>();
 import { getJson, postJson, ApiError } from "../../shared/api";
 import type { Exercise } from "./courses";
@@ -41,7 +41,7 @@ type Result = {
   output: number;
 };
 const emit = defineEmits<{
-  review: [rows: Record<string, string>[]];
+  review: [rows: Line[]];
   practice: [name: string, items: Exercise[]];
   local: [];
   download: [value: unknown, name: string];

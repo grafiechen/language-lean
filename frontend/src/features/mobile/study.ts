@@ -27,6 +27,32 @@ const mode = z.enum(choices),
   id = z.uuid(),
   time = z.iso.datetime(),
   text = z.string().max(4000);
+const aiSplit = z
+  .object({
+    model: text.min(1),
+    promptVersion: z.literal("ja-split-1"),
+    parts: z
+      .array(
+        z.object({
+          text: text.min(1),
+          role: text.min(1),
+          difficulty,
+          start: z.int().nonnegative(),
+          end: z.int().positive(),
+        }),
+      )
+      .min(2)
+      .max(40),
+  })
+  .refine((v) =>
+    v.parts.every(
+      (p, n) =>
+        p.start === (v.parts[n - 1]?.end ?? 0) &&
+        p.end === p.start + p.text.length &&
+        !p.text.includes("｜"),
+    ),
+  );
+export type AiSplit = z.infer<typeof aiSplit>;
 export const item = z
   .object({
     resetHistory: z.array(id).optional(),
@@ -46,6 +72,7 @@ export const item = z
     tags: text,
     archived: z.boolean(),
     segmentation: text.optional(),
+    aiSplit: aiSplit.optional(),
     basicSplit: text.optional(),
     advancedSplit: text.optional(),
   })
@@ -82,7 +109,10 @@ const log = z.object({
   errorType: text,
   assembly: z
     .object({
-      source: z.enum(["manual", "intl"]),
+      source: z.enum(["manual", "intl", "ai"]),
+      aiSplit: aiSplit.optional(),
+      presented: z.array(z.int().nonnegative()).optional(),
+      exact: z.boolean().optional(),
       version: z.literal(1),
       difficulty: difficulty.optional(),
       parts: z.array(text),
@@ -637,7 +667,8 @@ export function mergeReport(current: Study, value: unknown) {
       undos: schema.shape.undos,
     })
     .parse(value);
-  const s = structuredClone(current);
+  // 合并期间新周期已就位，旧评分要等追加失效记录后再做引用校验。
+  const s = schema.parse(current);
   const existing = new Map(s.items.map((i) => [i.id, i]));
   for (const i of input.items) {
     const old = existing.get(i.id);
