@@ -4,7 +4,7 @@ import {
   type LearningDatabase,
 } from "../../platform/web/database";
 import type { AccountScope } from "../../core/reviews";
-import { fresh, restore, type Study } from "./study";
+import { fresh, restore, reconcile, type Study } from "./study";
 import { getJson, postJson } from "../../shared/api";
 export type AnswerDraft = NonNullable<NonNullable<Study["session"]>["paused"]>;
 /** 草稿只保存在当前账号的本地行，评分写入替换整行时一并清掉。 */
@@ -67,8 +67,33 @@ export async function sync(db: LearningDatabase, scope: AccountScope) {
     if (
       remote.revision !== (row.base ?? null) &&
       (!remote.revision || !pending.includes(remote.revision))
-    )
-      throw Error("多设备版本冲突，已保留本机数据，请先导出备份");
+    ) {
+      if (!remote.revision)
+        throw Error("多设备版本冲突，已保留本机数据，请先导出备份");
+      const payload = reconcile(restore(remote.payload), row.payload);
+      const revision = crypto.randomUUID();
+      const ack = await postJson<string>(path, {
+        owner: scope.userId,
+        base: remote.revision,
+        revision,
+        payload,
+      });
+      if (ack !== revision) throw Error("未确认保存，请重试");
+      return db.transaction("rw", db.mobile, db.syncMeta, async () => {
+        await requireLiveCache(db, scope);
+        const latest = await db.mobile.get(key);
+        if (!latest || latest.revision !== row.revision)
+          throw Error("合并期间本机有新操作，请重试");
+        await db.mobile.put({
+          ...latest,
+          payload,
+          revision: latest.revision + 1,
+          base: revision,
+          pending: [],
+        });
+        return true;
+      });
+    }
     if (remote.revision !== target) {
       const ack = await postJson<string>(path, {
         owner: scope.userId,

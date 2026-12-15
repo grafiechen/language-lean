@@ -19,6 +19,9 @@ import DailyPlanPanel from "../features/mobile/DailyPlanPanel.vue";
 import { wordModes } from "../features/mobile/study";
 import {
   active,
+  resetProgress,
+  preservesEpochs,
+  studyTrend,
   begin,
   beginMixed,
   advance,
@@ -183,6 +186,32 @@ const list = computed(() =>
   ),
 );
 const clock = ref(Date.now());
+const trend = computed(() => studyTrend(state.value, new Date(clock.value)));
+/** 所有模式共用重置边界，共享词条在各本中同步从零开始。 */
+async function clearProgress(name: string, items: Item[]) {
+  const ids = new Set(items.map((i) => i.id));
+  if (!ids.size) return;
+  const count = logs.value.filter((r) => ids.has(r.wordId)).length;
+  if (
+    !confirm(
+      "确认重置「" +
+        name +
+        "」的 " +
+        ids.size +
+        " 条词句、" +
+        count +
+        " 次有效评分？所有模式和其他词书引用的共享进度都会归零。保留词句和历史审计记录。",
+    )
+  )
+    return;
+  if (await change((s) => resetProgress(s, ids))) {
+    if (selected.value)
+      selected.value = state.value.items.find(
+        (i) => i.id === selected.value?.id,
+      );
+    msg.value = "已重置学习进度";
+  }
+}
 const intervals = computed(() => {
   if (!shown.value || page.value !== 5) return [];
   const now = clock.value;
@@ -1159,6 +1188,7 @@ async function apply() {
   if (backup.value) {
     if (!incremental.value) {
       if (
+        !preservesEpochs(state.value, backup.value) ||
         state.value.materials?.some(
           (r, n) =>
             JSON.stringify(r) !== JSON.stringify(backup.value!.materials?.[n]),
@@ -1403,6 +1433,17 @@ async function search(id?: string, target = 0, query = q.value) {
                   查看词条
                 </button>
               </div>
+              <button
+                :disabled="busy || !book.total"
+                @click="
+                  clearProgress(
+                    book.name,
+                    state.items.filter((i) => booksOf(i).includes(book.name)),
+                  )
+                "
+              >
+                重置本书进度
+              </button>
             </section>
             <button @click="go(2)">管理词书与导入</button>
           </template>
@@ -1654,6 +1695,39 @@ async function search(id?: string, target = 0, query = q.value) {
           </template>
           <template v-if="page === 3">
             <section>
+              <h2>近七天自评与到期预测</h2>
+              <small
+                >记得率按「记得」和「简单」占比计算。今天包含逾期，后续按当前
+                FSRS 到期日统计。</small
+              >
+              <table style="width: 100%; text-align: center; font-size: 14px">
+                <thead>
+                  <tr>
+                    <th>日期</th>
+                    <th>评分</th>
+                    <th>记得率</th>
+                    <th>日期</th>
+                    <th>到期</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in trend" :key="r.past">
+                    <td>{{ r.past.slice(5) }}</td>
+                    <td>{{ r.count }}</td>
+                    <td>
+                      {{
+                        r.count
+                          ? Math.round((100 * r.remembered) / r.count) + "%"
+                          : "—"
+                      }}
+                    </td>
+                    <td>{{ r.next.slice(5) }}</td>
+                    <td>{{ r.due }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+            <section>
               <h2>全部自评</h2>
               {{ logs.length }} 次 ·
               {{ new Set(logs.map((r) => r.wordId)).size }} 个独立词句
@@ -1844,6 +1918,12 @@ async function search(id?: string, target = 0, query = q.value) {
                 >换设备前请确认同步状态并备份。导出的文件含个人学习记录，请妥善保管。</small
               >
               <button @click="download(state, 'backup')">导出完整备份</button>
+              <button
+                :disabled="busy || !state.items.length"
+                @click="clearProgress('全部词句', state.items)"
+              >
+                重置全部学习进度
+              </button>
               <label
                 >恢复新版备份或导入增量报告<input
                   type="file"
@@ -2346,6 +2426,12 @@ async function search(id?: string, target = 0, query = q.value) {
               {{ modes[m] }} ·
               {{ dueLabel(selected, m) }}
               · 专项
+            </button>
+            <button
+              :disabled="busy"
+              @click="clearProgress(selected.word, [selected])"
+            >
+              重置此词句进度
             </button>
             <button @click="edit(selected)">编辑</button
             ><button @click="archive(selected)">移出词库</button></template

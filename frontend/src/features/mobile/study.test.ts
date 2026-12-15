@@ -54,6 +54,9 @@ import { it, expect } from "vitest";
 import {
   begin,
   beginMixed,
+  reconcile,
+  resetProgress,
+  studyTrend,
   advance,
   plan,
   day,
@@ -128,6 +131,54 @@ function setup() {
   begin(s, "reading", s.items);
   return s;
 }
+it("跨设备保留服务器前缀，旧作答后上传不覆盖新卡，重试不重复", () => {
+  const server = setup(),
+    device = structuredClone(server),
+    id = server.items[0]!.id;
+  rate(server, id, 4, "", 100, "", new Date(+now + 60000));
+  rate(device, id, 1, "", 100, "", now);
+  const merged = reconcile(server, device);
+  expect(merged.reviews[0]).toEqual(server.reviews[0]);
+  expect(merged.reviews).toHaveLength(2);
+  expect(plan(merged, "reading", "", new Date(+now + 120000)).due).toEqual([]);
+  expect(reconcile(merged, device).reviews).toEqual(merged.reviews);
+  device.items[0]!.meaning = "修改";
+  expect(() => reconcile(server, device)).toThrow("冲突");
+});
+it("共享词条重置隔离旧设备和旧报告，重学从空卡开始", () => {
+  const server = setup(),
+    i = server.items[0]!;
+  i.also = ["B"];
+  server.decks.push("B");
+  expect(() => resetProgress(server, new Set([i.id]))).toThrow("结束");
+  rate(server, i.id, 1, "", 100, "", now);
+  const stale = structuredClone(server);
+  resetProgress(server, new Set([i.id]));
+  begin(stale, "reading", stale.items);
+  rate(stale, i.id, 3, "", 100, "", new Date(+now + 300000));
+  for (const s of [
+    reconcile(server, stale),
+    reconcile(stale, server),
+    mergeReport(server, report(stale, "", "9999")),
+  ]) {
+    expect(active(s)).toEqual([]);
+    expect(s.reviews).toHaveLength(2);
+    expect(plan(s, "reading", "B", now).newItems).toHaveLength(1);
+    begin(s, "reading", s.items);
+    rate(s, i.id, 3, "", 100, "", now);
+    expect(active(s)[0]?.before).toBeNull();
+    expect(active(s)).toHaveLength(1);
+  }
+});
+it("东京午夜按实际答题日统计，撤销排除，逾期仅计一次", () => {
+  const s = setup();
+  rate(s, s.items[0]!.id, 1, "", 100, "", new Date(+now - 120000));
+  const rows = studyTrend(s, now);
+  expect(rows[0]).toMatchObject({ count: 0, due: 1 });
+  expect(rows[1]).toMatchObject({ count: 1, remembered: 0 });
+  undo(s);
+  expect(studyTrend(s, now).every((r) => !r.count && !r.due)).toBe(true);
+});
 it("同卡跨模式连续复习，刷新、撤销和跳过不串进度", () => {
   const s = setup(),
     item = s.items[0]!;

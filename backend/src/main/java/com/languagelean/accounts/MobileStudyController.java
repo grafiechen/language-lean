@@ -3,6 +3,7 @@ package com.languagelean.accounts;
 import jakarta.persistence.EntityManager;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.HashMap;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -80,11 +81,48 @@ class MobileStudyController {
                     if (!prior.equals(events.path(index++))) throw new ResponseStatusException(HttpStatus.CONFLICT);
             }
         }
+        validateEpochs(old.payload(), data);
         String statement = old.revision() == null
             ? "insert into mobile_study(user_id, revision, payload) values (:owner, :revision, :payload)"
             : "update mobile_study set revision=:revision, payload=:payload where user_id=:owner";
         db.createNativeQuery(statement).setParameter("owner", owner).setParameter("revision", change.revision())
             .setParameter("payload", payload).executeUpdate();
         return change.revision();
+    }
+
+    /** 旧客户端不能截断重置历史。跨周期补传的事件必须同时标记为失效。 */
+    private static void validateEpochs(JsonNode old, JsonNode data) {
+        var histories = new HashMap<String, JsonNode>();
+        for (JsonNode item : data.path("items")) {
+            String id = item.path("id").asString("");
+            if (item.has("resetHistory")) {
+                var history = item.path("resetHistory");
+                if (id.isBlank() || !history.isArray() || histories.put(id, history) != null)
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+                var tokens = new HashSet<String>();
+                for (JsonNode token : history) {
+                    String value = token.asString("");
+                    if (value.isBlank() || !tokens.add(value))
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+                }
+            }
+        }
+        if (old != null) for (JsonNode item : old.path("items")) {
+            if (!item.has("resetHistory")) continue;
+            var current = histories.get(item.path("id").asString(""));
+            int n = 0;
+            for (JsonNode prior : item.path("resetHistory"))
+                if (current == null || !prior.equals(current.path(n++)))
+                    throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
+        var removed = new HashSet<String>();
+        for (JsonNode undo : data.path("undos")) removed.add(undo.path("target").asString(""));
+        for (JsonNode review : data.path("reviews")) {
+            if (removed.contains(review.path("eventId").asString(""))) continue;
+            var history = histories.get(review.path("wordId").asString(""));
+            String expected = history == null || history.size() == 0 ? "" : history.path(history.size()-1).asString("");
+            if (!expected.equals(review.path("progressEpoch").asString("")))
+                throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
     }
 }

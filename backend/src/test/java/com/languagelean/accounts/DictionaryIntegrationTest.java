@@ -109,6 +109,22 @@ class DictionaryIntegrationTest {
         data.put("materials", chapter);
         assertEquals(200, post(reader, path, request).statusCode());
         request.put("base", request.put("revision", UUID.randomUUID()));
+        var word = UUID.randomUUID();
+        var epoch = UUID.randomUUID();
+        var resetItems = List.of(Map.of("id", word, "resetHistory", List.of(epoch)));
+        data.put("items", resetItems);
+        assertEquals(200, post(reader, path, request).statusCode());
+        request.put("base", request.put("revision", UUID.randomUUID()));
+        data.put("items", List.of(Map.of("id", word)));
+        assertEquals(409, post(reader, path, request).statusCode());
+        data.put("items", resetItems);
+        var before = data.get("reviews");
+        var event = UUID.randomUUID();
+        data.put("reviews", List.of(((List<?>) before).getFirst(), Map.of("eventId", event, "wordId", word)));
+        assertEquals(409, post(reader, path, request).statusCode());
+        data.put("undos", List.of(Map.of("eventId", UUID.randomUUID(), "target", event, "resetId", epoch)));
+        assertEquals(200, post(reader, path, request).statusCode());
+        request.put("base", request.put("revision", UUID.randomUUID()));
         data.put("reviews", List.of());
         assertEquals(409, post(reader, path, request).statusCode());
     }

@@ -521,6 +521,17 @@ const entry = {
         assert.equal(remote.payload.session.mode,nextMode)
         await click("结束本轮")
         await p.getByText(/已评 0 次/).waitFor()
+        await click("统计")
+        await p.getByText("近七天自评与到期预测").waitFor()
+        assert.equal(await p.locator("main tbody tr").count(),7)
+        await click("首页")
+        await click("我的词书")
+        const customBook=p.locator("section").filter({has:p.getByRole("heading",{name:"AI 整理",exact:true})})
+        p.once("dialog",d=>d.accept())
+        await customBook.getByText("重置本书进度").click()
+        await customBook.getByText(/已学 0 .*未学 1/).waitFor()
+        await p.reload()
+        await customBook.getByText(/已学 0 .*未学 1/).waitFor()
         }
         await click("词库");
         await click("Podcast 节目库");

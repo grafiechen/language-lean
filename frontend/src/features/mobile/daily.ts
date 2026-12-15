@@ -125,7 +125,7 @@ export function dailySummary(
     source: "mobile-self-review",
     events: reviews.length,
     uniqueItems: new Set(reviews.map((r) => r.wordId)).size,
-    undosToday: s.undos.filter((u) => day(u.at) === date).length,
+    undosToday: s.undos.filter((u) => !u.resetId && day(u.at) === date).length,
     recordedResponseMs: reviews.reduce((n, r) => n + r.durationMs, 0),
     dailyNewLimit: s.limit,
     byMode,

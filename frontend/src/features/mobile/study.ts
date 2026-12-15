@@ -28,6 +28,7 @@ const mode = z.enum(choices),
   time = z.iso.datetime(),
   text = z.string().max(4000);
 export const item = z.object({
+  resetHistory: z.array(id).optional(),
   id,
   deck: text.min(1),
   also: z.array(text.min(1)).optional(),
@@ -61,6 +62,7 @@ const card = z.object({
   state: z.int().min(0).max(3),
 });
 const log = z.object({
+  progressEpoch: id.optional(),
   retraining: z.literal(true).optional(),
   eventId: id,
   sessionId: id,
@@ -95,7 +97,9 @@ const schema = z.object({
   reviews: z.array(log),
   // 旧教材事件只作原样备份和同步，不再产生任务或修改 FSRS。
   materials: z.array(z.looseObject({ eventId: id })).optional(),
-  undos: z.array(z.object({ eventId: id, target: id, at: time })),
+  undos: z.array(
+    z.object({ eventId: id, target: id, at: time, resetId: id.optional() }),
+  ),
   limit: z.int().min(0).max(500),
   retention: z.number().min(0.7).max(0.97),
   speed: z.union([
@@ -155,6 +159,33 @@ export const wordModes: readonly Mode[] = [
   "listening",
   "recall",
 ];
+/** 按东京日期统计当前有效的四档自评及未来到期的模式卡，不估算未来新增评分。 */
+export function studyTrend(s: Study, now = new Date()) {
+  const logs = active(s),
+    today = day(now);
+  const latest = new Map(logs.map((r) => [r.wordId + ":" + r.mode, r]));
+  const items = new Map(s.items.map((i) => [i.id, i]));
+  const future = new Map<string, number>();
+  for (const r of latest.values()) {
+    const i = items.get(r.wordId);
+    if (!i || !eligible(i, r.mode)) continue;
+    const date = day(r.after.due);
+    const key = date < today ? today : date;
+    future.set(key, (future.get(key) ?? 0) + 1);
+  }
+  return Array.from({ length: 7 }, (_, n) => {
+    const past = day(new Date(+now - n * 86400000)),
+      next = day(new Date(+now + n * 86400000));
+    const rows = logs.filter((r) => day(r.reviewedAt) === past);
+    return {
+      past,
+      next,
+      count: rows.length,
+      remembered: rows.filter((r) => r.rating >= 3).length,
+      due: future.get(next) ?? 0,
+    };
+  });
+}
 /** 同一词条只增加词书引用，保留原 ID 和评分。 */
 export const booksOf = (i: Item) => [...new Set([i.deck, ...(i.also ?? [])])];
 export function remapBook(
@@ -174,7 +205,31 @@ export const eligible = (i: Item, m: Mode) =>
   !i.disabledModes?.includes(m) &&
   (i.kind === "word") === wordModes.includes(m) &&
   (m !== "reading" || !!i.reading.trim());
-/** 仅撤销标记影响统计，原记录始终保留。 */
+/** 每次重置划分新的学习周期。旧记录只保留在历史中，迟到的离线记录也不复活。 */
+export function resetProgress(s: Study, ids: Set<string>) {
+  if (s.session?.queue.some((k) => ids.has(k))) throw Error("请先结束相关练习");
+  const token = crypto.randomUUID();
+  for (const i of s.items)
+    if (ids.has(i.id)) (i.resetHistory ??= []).push(token);
+  if (s.session && !s.session.queue.length) s.session = null;
+  retireOldReviews(s);
+}
+function retireOldReviews(s: Study) {
+  const epochs = new Map(s.items.map((i) => [i.id, i.resetHistory?.at(-1)]));
+  const removed = new Set(s.undos.map((u) => u.target));
+  const at = new Date().toISOString();
+  for (const r of s.reviews) {
+    const resetId = epochs.get(r.wordId);
+    if (resetId && resetId !== r.progressEpoch && !removed.has(r.eventId))
+      s.undos.push({
+        eventId: crypto.randomUUID(),
+        target: r.eventId,
+        at,
+        resetId,
+      });
+  }
+}
+/** 按实际答题时间排序，保留原始事件顺序用于服务端追加校验。 */
 export function active(s: Study) {
   const removed = new Set(s.undos.map((u) => u.target));
   return s.reviews
@@ -322,6 +377,9 @@ export function rate(
     log.parse({
       eventId,
       sessionId: session.id,
+      ...(i.resetHistory?.length
+        ? { progressEpoch: i.resetHistory.at(-1) }
+        : {}),
       ...(session.retraining ? { retraining: true } : {}),
       wordId,
       mode: m,
@@ -411,6 +469,7 @@ export function preview(raw: string, s: Study, deck: string) {
       const requested = z.array(mode).nonempty().safeParse(r.modes);
       if (
         !requested.success ||
+        r.resetHistory !== undefined ||
         r.disabledModes !== undefined ||
         requested.data.some((m) => !eligible(i, m))
       ) {
@@ -453,7 +512,18 @@ export function restore(value: unknown) {
     ids = new Set(s.items.map((i) => i.id)),
     events = new Set(s.reviews.map((r) => r.eventId));
   const legacyIds = (s.materials ?? []).map((e) => e.eventId);
+  const epochs = new Map(s.items.map((i) => [i.id, i.resetHistory?.at(-1)]));
+  const invalidated = new Set(s.undos.map((u) => u.target));
   if (
+    s.items.some(
+      (i) =>
+        i.resetHistory &&
+        new Set(i.resetHistory).size !== i.resetHistory.length,
+    ) ||
+    s.reviews.some(
+      (r) =>
+        !invalidated.has(r.eventId) && epochs.get(r.wordId) !== r.progressEpoch,
+    ) ||
     new Set([...legacyIds, ...events, ...s.undos.map((u) => u.eventId)])
       .size !==
       legacyIds.length + s.reviews.length + s.undos.length ||
@@ -480,6 +550,15 @@ export function restore(value: unknown) {
   )
     throw Error("备份存在重复或缺失引用");
   return s;
+}
+/** 完整备份覆盖前保留所有已知的重置边界，包括尚未评分的新词。 */
+export function preservesEpochs(current: Study, next: Study) {
+  const histories = new Map(next.items.map((i) => [i.id, i.resetHistory]));
+  return current.items.every(
+    (i) =>
+      !i.resetHistory ||
+      i.resetHistory.every((v, n) => histories.get(i.id)?.[n] === v),
+  );
 }
 export function report(s: Study, from: string, to: string, sessionId?: string) {
   const reviews = s.reviews.filter(
@@ -530,6 +609,15 @@ export function mergeReport(current: Study, value: unknown) {
         i.meaning !== old.meaning)
     )
       throw Error("同一 UUID 对应不同词句");
+    if (old && i.resetHistory?.length) {
+      const prior = old.resetHistory ?? [];
+      if (i.resetHistory.some((v, n) => n < prior.length && prior[n] !== v))
+        throw Error("重置版本冲突");
+      if (i.resetHistory.length > prior.length) {
+        if (s.session?.queue.includes(i.id)) throw Error("请先结束关联的练习");
+        old.resetHistory = i.resetHistory;
+      }
+    }
     if (!old) {
       s.items.push(i);
       existing.set(i.id, i);
@@ -551,5 +639,34 @@ export function mergeReport(current: Study, value: unknown) {
   append(s.reviews, input.reviews);
   append(s.undos, input.undos);
   if (input.materials?.length) append((s.materials ??= []), input.materials);
+  retireOldReviews(s);
   return restore(s);
+}
+
+/** 以服务端历史为前缀，仅合并相同词库的独立作答。不同重置分支不能猜测先后。 */
+export function reconcile(remote: Study, local: Study) {
+  const server = restore(remote),
+    device = restore(local);
+  const config = (s: Study) => [
+    s.decks,
+    s.limit,
+    s.retention,
+    s.speed,
+    s.items.map(({ resetHistory, ...rest }) => rest),
+  ];
+  if (JSON.stringify(config(server)) !== JSON.stringify(config(device)))
+    throw Error("词库或设置冲突，请先导出本机备份");
+  for (const [n, i] of server.items.entries()) {
+    const a = i.resetHistory ?? [],
+      b = device.items[n]!.resetHistory ?? [];
+    if (a.some((v, k) => k < b.length && v !== b[k]))
+      throw Error("重置版本冲突，请先导出备份");
+    if (b.length > a.length) i.resetHistory = b;
+    if (a.length > b.length && device.session?.queue.includes(i.id))
+      throw Error("词条已在其他设备重置，请结束本轮后同步");
+  }
+  if (server.session?.queue.length && server.session.id !== device.session?.id)
+    throw Error("其他设备有进行中的练习，请在该设备结束后再同步");
+  server.session = device.session;
+  return mergeReport(server, { ...device, schemaVersion: "report-1" });
 }
