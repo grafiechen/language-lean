@@ -1,3 +1,33 @@
+export const difficulties = {
+  basic: "基础",
+  standard: "中级",
+  advanced: "高级",
+};
+export type Difficulty = keyof typeof difficulties;
+/** 本地分词只给建议。合并助词和常见词尾时不重写任何表层文字。 */
+export function suggest(original: string, level: Difficulty) {
+  const parts = splitSentence(original).map((x) => x.value);
+  if (level === "advanced" || parts.length < 3) return parts;
+  const merged: string[] = [];
+  for (const piece of parts) {
+    const suffix =
+      /^(?:ます|ました|です|たい|ない|た|れる|られる|て|いる|ください)[。！？、]*$/u.test(
+        piece,
+      );
+    const particle = /^(?:が|を|に|で|へ|と|も|は|の|から|まで|より)$/u.test(
+      piece,
+    );
+    if (
+      merged.length &&
+      (suffix ||
+        (particle && level === "basic") ||
+        (/^し$/u.test(piece) && /^[一-龯]+$/u.test(merged.at(-1)!)))
+    )
+      merged[merged.length - 1] += piece;
+    else merged.push(piece);
+  }
+  return merged.length > 1 ? merged : parts;
+}
 /** 区间以 JS 字符串偏移为准，保留标点、空白和重复词。 */
 export function splitSentence(original: string, manual?: string) {
   const parts: string[] = [];

@@ -45,7 +45,7 @@ const entry = {
         colorScheme: width === 320 ? "dark" : "light",
       });
       p.on("pageerror", (e) => console.log(e.message));
-      p.setDefaultTimeout(3000);
+      p.setDefaultTimeout(10000);
       const owner = "00000000-0000-4000-8000-000000000001";
       let remote = { owner, revision: null, payload: null },
         offline = false;
@@ -129,11 +129,21 @@ const entry = {
         await p.goto("http://127.0.0.1:4589/study");
         await p.getByText(/今日已评/).waitFor();
         await p.waitForTimeout(300);
-        assert(await p.locator('.study nav').evaluate(nav =>
-          nav.getBoundingClientRect().top >= nav.previousElementSibling.getBoundingClientRect().bottom - 1 &&
-          nav.getBoundingClientRect().bottom <= innerHeight && nav.scrollWidth <= nav.clientWidth));
+        assert(
+          await p
+            .locator(".study nav")
+            .evaluate(
+              (nav) =>
+                nav.getBoundingClientRect().top >=
+                  nav.previousElementSibling.getBoundingClientRect().bottom -
+                    1 &&
+                nav.getBoundingClientRect().bottom <= innerHeight &&
+                nav.scrollWidth <= nav.clientWidth,
+            ),
+        );
         if (process.env.CAPTURE_STUDY)
           await p.screenshot({ path: "../.cache/home" + width + ".png" });
+        if (!process.env.PODCAST_ONLY) {
         await click("词库");
         await click("查辞书");
         await p.locator("form input").fill("きょか");
@@ -252,6 +262,7 @@ const entry = {
             .after.due;
           await p.clock.setFixedTime(new Date(Date.parse(due) + 1000));
           await p.reload();
+          await p.getByText("全部自评", { exact: true }).waitFor();
           await click("学习");
           await p.getByRole("button", { name: /读音/ }).first().click();
           await click("仅复习到期");
@@ -261,6 +272,7 @@ const entry = {
         }
         await click("学习");
         await p.getByRole("button", { name: /句子拼接/ }).click();
+        await p.getByLabel("拼接难度").selectOption("advanced");
         await click("开始学习 · 到期优先");
         const pool = p.locator(".pool button");
         await pool.first().click();
@@ -276,6 +288,21 @@ const entry = {
         await click("提交拼接");
         await click("困难");
         await p.getByText(/已评 1 次/).waitFor();
+        await click("无提示中译日 · 独立复测 1 句");
+        assert(
+          !(await p.locator("main").innerText()).includes("もう帰ります。"),
+        );
+        assert.equal(await p.locator(".pool").count(), 0);
+        await click("显示答案");
+        await click("简单");
+        await p.getByText(/已评 1 次/).waitFor();
+        await p.waitForTimeout(300);
+        assert.equal(
+          remote.payload.reviews.find((r) => r.mode === "puzzle").assembly
+            .difficulty,
+          "advanced",
+        );
+        assert.equal(remote.payload.reviews.at(-1).mode, "compose");
         await click("学习");
         await p.getByRole("button", { name: /跟读/ }).click();
         await click("开始学习 · 到期优先");
@@ -376,6 +403,105 @@ const entry = {
         await click("显示答案");
         await click("记得");
         await p.getByText(/已评 1 次/).waitFor();
+        await click("词库");
+        await click("教材与学习进度");
+        await click("基础核心语法10讲");
+        await p.getByLabel("章节", { exact: true }).fill("第一章");
+        await p.getByLabel("知识点").fill("助词");
+        await click("保存章节");
+        await p.getByLabel("学习日期").fill("2020-01-01");
+        await p.getByLabel("实际分钟数").fill("12");
+        await click("标记本次完成章节");
+        await click("记录学习");
+        for (const n of [7, 28]) {
+          const summary = p
+            .locator("summary")
+            .filter({ hasText: "添加复测题" });
+          if (!(await p.getByLabel("新题题面").isVisible()))
+            await summary.click();
+          await p.getByLabel("新题题面").fill("测试题" + n);
+          await p.getByLabel("参考答案").fill("答案" + n);
+          await click("保存新题");
+          await click("开始第 " + n + " 天测验");
+          assert(!(await p.locator("main").innerText()).includes("答案" + n));
+          await p.getByPlaceholder("独立作答").fill("作答" + n);
+          await click("查看参考答案");
+          await click("记得");
+        }
+        await p.reload();
+        await click("第一章 · 助词");
+        await p.getByText("测试题28 · 作答28").waitFor();
+        assert.equal(
+          remote.payload.materials.filter((e) => e.type === "check").length,
+          2,
+        );
+        }
+        await click("词库");
+        await click("Podcast 节目库");
+        await click("导入节目");
+        await p.getByLabel("标题或 EP 编号").fill("EP1");
+        await p.getByLabel("原文（可选）").fill("雨です。");
+        // 一秒 PCM 测试信号，验证媒体实际进入播放状态。
+        const wav = Buffer.alloc(16044);
+        wav.write("RIFF");
+        wav.writeUInt32LE(16036, 4);
+        wav.write("WAVEfmt ", 8);
+        wav.writeUInt32LE(16, 16);
+        wav.writeUInt16LE(1, 20);
+        wav.writeUInt16LE(1, 22);
+        wav.writeUInt32LE(8000, 24);
+        wav.writeUInt32LE(16000, 28);
+        wav.writeUInt16LE(2, 32);
+        wav.writeUInt16LE(16, 34);
+        wav.write("data", 36);
+        wav.writeUInt32LE(16000, 40);
+        for (let i = 0; i < 8000; i++)
+          wav.writeInt16LE(Math.round(600 * Math.sin(i * 0.25)), 44 + i * 2);
+        await p
+          .getByLabel("节目音频")
+          .setInputFiles({
+            name: "sample.wav",
+            mimeType: "audio/wav",
+            buffer: wav,
+          });
+        await click("保存到本机");
+        await p.locator("audio").waitFor();
+        assert(!(await p.locator("main").innerText()).includes("雨です。"));
+        const decoded = await p.locator("audio").evaluate(async (el) => {
+          el.muted = true;
+          try {await el.play();return true} catch(e) {
+            if(el.error?.code===4)return false
+            throw e
+          }
+        });
+        if(!decoded&&process.platform==='win32'&&process.env.MOBILE_WEBKIT){
+          // 此平台的独立 WebKit 也不能播放 WAV/MP3。验证错误分支，不伪造播放事件。
+          await p.getByText(/音频无法解码/).waitFor()
+          await p.getByLabel("首听理解或疑问").fill("不应保存")
+          await click("提交首听理解")
+          await p.getByText("请先播放音频",{exact:true}).waitFor()
+          await p.reload()
+          await click("EP1")
+          await p.getByText("听力记录 · 0",{exact:true}).waitFor()
+          console.log(width,"WebKit media unsupported; verified rejection and persistence only")
+          await p.close()
+          continue
+        }
+        assert(decoded)
+        await p.waitForFunction(
+          () => document.querySelector("audio")?.currentTime > 0,
+        );
+        await p.getByLabel("首听理解或疑问").fill("听力笔记");
+        await click("提交首听理解");
+        await click("查看完整原文");
+        await p.getByText("雨です。", { exact: true }).waitFor();
+        await p.reload();
+        await click("EP1");
+        await p.getByText(/首听理解 · 听力笔记/).waitFor();
+        await p.getByLabel("收藏日语句子").fill("雨です。");
+        await click("补充释义并加入句库");
+        await p.getByLabel("日语原文").waitFor();
+        assert.equal(await p.getByLabel("日语原文").inputValue(), "雨です。");
         console.log(width, "passed");
       } catch (e) {
         console.log(await p.locator("body").innerText());

@@ -8,6 +8,7 @@ import {
 } from "ts-fsrs";
 import { z } from "zod";
 import Papa from "papaparse";
+import { materialEvent, validateMaterials, materialReport } from "./textbook";
 export const modes = {
   meaning: "词义",
   reading: "读音",
@@ -22,6 +23,7 @@ export const modes = {
 export type Mode = keyof typeof modes;
 export const choices = Object.keys(modes) as Mode[];
 const mode = z.enum(choices),
+  difficulty = z.enum(["basic", "standard", "advanced"]),
   id = z.uuid(),
   time = z.iso.datetime(),
   text = z.string().max(4000);
@@ -42,6 +44,8 @@ export const item = z.object({
   tags: text,
   archived: z.boolean(),
   segmentation: text.optional(),
+  basicSplit: text.optional(),
+  advancedSplit: text.optional(),
 });
 export type Item = z.infer<typeof item>;
 const card = z.object({
@@ -70,6 +74,7 @@ const log = z.object({
     .object({
       source: z.enum(["manual", "intl"]),
       version: z.literal(1),
+      difficulty: difficulty.optional(),
       parts: z.array(text),
       order: z.array(z.int()),
       hints: z.int().nonnegative(),
@@ -87,6 +92,7 @@ const schema = z.object({
   decks: z.array(text.min(1)),
   items: z.array(item),
   reviews: z.array(log),
+  materials: z.array(materialEvent).optional(),
   undos: z.array(z.object({ eventId: id, target: id, at: time })),
   limit: z.int().min(0).max(500),
   retention: z.number().min(0.7).max(0.97),
@@ -103,6 +109,7 @@ const schema = z.object({
       queue: z.array(id),
       total: z.int().nonnegative(),
       skipped: z.int().nonnegative(),
+      difficulty: difficulty.optional(),
       paused: z
         .object({
           itemId: id,
@@ -345,6 +352,7 @@ export function restore(value: unknown) {
   const s = schema.parse(value),
     ids = new Set(s.items.map((i) => i.id)),
     events = new Set(s.reviews.map((r) => r.eventId));
+  validateMaterials(s.materials ?? []);
   if (
     !s.decks.length ||
     ids.size !== s.items.length ||
@@ -371,6 +379,9 @@ export function report(s: Study, from: string, to: string, sessionId?: string) {
   const ids = new Set(reviews.map((r) => r.wordId));
   return {
     schemaVersion: "report-1",
+    materials: sessionId
+      ? undefined
+      : materialReport(s.materials ?? [], from, to),
     timezone: s.timezone,
     parameters: generatorParameters({
       request_retention: s.retention,
@@ -394,6 +405,7 @@ export function mergeReport(current: Study, value: unknown) {
       timezone: z.literal("Asia/Tokyo"),
       items: schema.shape.items,
       reviews: schema.shape.reviews,
+      materials: schema.shape.materials,
       undos: schema.shape.undos,
     })
     .parse(value);
@@ -429,5 +441,6 @@ export function mergeReport(current: Study, value: unknown) {
   }
   append(s.reviews, input.reviews);
   append(s.undos, input.undos);
+  if (input.materials?.length) append((s.materials ??= []), input.materials);
   return restore(s);
 }

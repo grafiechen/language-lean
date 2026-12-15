@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, onBeforeUnmount } from "vue";
+import { ref, computed } from "vue";
 import { grammar, verbs, numbers, type Exercise } from "./courses";
-import SpeechPractice from "./SpeechPractice.vue";
-const emit = defineEmits<{ practice: [name: string, items: Exercise[]] }>();
+const emit = defineEmits<{
+  podcast: [];
+  practice: [name: string, items: Exercise[]];
+}>();
 const topic = ref("语法"),
   number = ref(8300),
   blank = ref(true);
@@ -25,52 +27,6 @@ function random() {
   }
   emit("practice", topic.value, set.slice(0, 10));
 }
-const url = ref(""),
-  player = ref<HTMLAudioElement>(),
-  a = ref(0),
-  b = ref(0),
-  loop = ref(false),
-  error = ref(""),
-  transcript = ref("");
-function reset() {
-  player.value?.pause();
-  if (url.value) URL.revokeObjectURL(url.value);
-  url.value = "";
-  loop.value = false;
-  a.value = b.value = 0;
-  error.value = "";
-  transcript.value = "";
-}
-function open(e: Event) {
-  const file = (e.target as HTMLInputElement).files?.[0];
-  if (!file) return;
-  reset();
-  url.value = URL.createObjectURL(file);
-}
-function repeat() {
-  const p = player.value;
-  if (!p) return;
-  if (
-    !loop.value &&
-    !(a.value >= 0 && a.value < b.value && b.value <= p.duration)
-  ) {
-    error.value = "请先标记起点，再标记更晚的终点";
-    return;
-  }
-  error.value = "";
-  loop.value = !loop.value;
-  if (loop.value) {
-    p.currentTime = a.value;
-    void p.play().catch(() => {
-      error.value = "请手动播放";
-    });
-  }
-}
-function tick() {
-  if (loop.value && player.value && player.value.currentTime >= b.value)
-    player.value.currentTime = a.value;
-}
-onBeforeUnmount(reset);
 </script>
 <template>
   <div class="course">
@@ -80,56 +36,19 @@ onBeforeUnmount(reset);
         :key="t"
         :aria-pressed="topic === t"
         @click="
-          reset();
-          topic = t;
-          blank = true;
+          if (t === 'Podcast') {
+            emit('podcast');
+          } else {
+            topic = t;
+            blank = true;
+          }
         "
       >
         {{ t }}
       </button>
     </div>
-    <template v-if="topic === 'Podcast'">
-      <section>
-        <h2>本机精听</h2>
-        <small>选择有使用权的音频。仅本次播放，不上传、不计复习成绩。</small
-        ><input type="file" accept="audio/*" @change="open" />
-        <template v-if="url"
-          ><audio
-            ref="player"
-            :src="url"
-            controls
-            @timeupdate="tick"
-            @error="error = '音频无法解码，请改用其他文件'" />
-          <div class="pieces">
-            <button
-              @click="
-                loop = false;
-                a = player?.currentTime ?? 0;
-              "
-            >
-              A {{ a.toFixed(1) }}</button
-            ><button
-              @click="
-                loop = false;
-                b = player?.currentTime ?? 0;
-              "
-            >
-              B {{ b.toFixed(1) }}</button
-            ><button @click="repeat">
-              {{ loop ? "关闭循环" : "区间循环" }}
-            </button>
-          </div>
-          <details>
-            <summary>复听 · 原文</summary>
-            <textarea v-model="transcript" placeholder="粘贴原文，收起后盲听" />
-          </details>
-          <SpeechPractice @quiet="player?.pause()"
-        /></template>
-        <p role="status">{{ error }}</p>
-      </section>
-    </template>
-    <template v-else>
-      <label v-if="topic === '数字'"
+    <template v-if="topic !== 'Podcast'"
+      ><label v-if="topic === '数字'"
         >整数 0–9999<input
           type="number"
           min="0"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from "vue";
-const emit = defineEmits<{ quiet: [] }>();
+const emit = defineEmits<{ quiet: []; recorded: [] }>();
 const url = ref(""),
   message = ref(""),
   pending = ref(false),
@@ -55,11 +55,12 @@ async function record() {
     r.onstop = () => {
       if (id !== version) return;
       release();
-      if (chunks.length)
+      if (chunks.length) {
         url.value = URL.createObjectURL(
           new Blob(chunks, { type: r.mimeType || chunks[0]!.type }),
         );
-      else message.value = "未收到声音数据，请重试";
+        emit("recorded");
+      } else message.value = "未收到声音数据，请重试";
     };
     r.start();
     recording.value = true;

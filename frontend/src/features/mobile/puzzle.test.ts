@@ -1,5 +1,13 @@
 import { it, expect } from "vitest";
-import { splitSentence, shuffle, compareText } from "./puzzle";
+import { splitSentence, shuffle, compareText, suggest } from "./puzzle";
+it("三级建议保留日文原形和标点，基础不会比高级更碎", () => {
+  const text = "改修範囲を確認したいです。";
+  const levels = (["basic", "standard", "advanced"] as const).map((level) =>
+    suggest(text, level),
+  );
+  for (const pieces of levels) expect(pieces.join("")).toBe(text);
+  expect(levels[0]!.length).toBeLessThan(levels[2]!.length);
+});
 import {
   fresh,
   begin,

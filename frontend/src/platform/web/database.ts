@@ -34,6 +34,9 @@ export function confirmedAccountClosed(key: string): boolean {
 }
 /** 浏览器端学习数据库，数据表都按账号分区。 */
 export class LearningDatabase extends Dexie {
+  episodeMedia!: Table<{accountKey:string;eventId:string;bytes:ArrayBuffer;mime:string},[string,string]>
+  episodes!: Table<import('../../features/mobile/podcast').Episode & {accountKey:string},[string,string]>
+  listening!: Table<import('../../features/mobile/podcast').ListeningEvent & {accountKey:string},[string,string]>
   mobilePlans!: Table<{accountKey:string;date:string;plan:import('../../features/mobile/daily').DailyPlan},[string,string]>
   mobileClips!: Table<{ accountKey: string; text: string; id: string; digest: string; blob: Blob }, [string, string]>
   mobile!: Table<{ accountKey: string; revision: number; payload: import('../../features/mobile/study').Study
@@ -65,6 +68,8 @@ export class LearningDatabase extends Dexie {
     this.version(7).stores({ mobileClips: '[accountKey+text], accountKey' })
     // 提案仅保留用户确认的目标，不随旧快照上传或覆盖。
     this.version(8).stores({ mobilePlans: '[accountKey+date], accountKey' })
+    // 私人节目与听力记录独立存储，原音不进入云端快照。
+    this.version(9).stores({ episodes:'[accountKey+eventId], accountKey', episodeMedia:'[accountKey+eventId], accountKey', listening:'[accountKey+eventId], accountKey, [accountKey+episode]' })
   }
 }
 /** 未确认事件的计算结果，与服务器确认状态分表保存，不冒充正式上传。 */

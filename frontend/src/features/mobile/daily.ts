@@ -122,6 +122,14 @@ export function dailySummary(
     timezone: "Asia/Tokyo",
     date,
     asOf: now.toISOString(),
+    manualMinutes: (s.materials ?? []).reduce(
+      (sum, e) =>
+        sum + (e.type === "manual" && e.date === date ? e.minutes : 0),
+      0,
+    ),
+    textbookChecks: (s.materials ?? []).filter(
+      (e) => e.type === "check" && day(e.at) === date,
+    ).length,
     source: "mobile-self-review",
     events: reviews.length,
     uniqueItems: new Set(reviews.map((r) => r.wordId)).size,

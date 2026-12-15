@@ -53,6 +53,25 @@ const auth = useAuth(),
   router = useRouter(),
   route = useRoute();
 import { splitSentence, shuffle, compareText } from "../features/mobile/puzzle";
+import {
+  difficulties,
+  suggest,
+  type Difficulty,
+} from "../features/mobile/puzzle";
+const difficulty = ref<Difficulty>("standard");
+const splitFields = {
+  basic: "basicSplit",
+  standard: "segmentation",
+  advanced: "advancedSplit",
+} as const;
+const splitKey = computed(
+  () => splitFields[session.value?.difficulty ?? "standard"],
+);
+function splitFor(i: Item) {
+  const manual = i[splitKey.value];
+  if (manual || !session.value?.difficulty) return manual;
+  return suggest(i.word, session.value.difficulty).join("｜") || undefined;
+}
 import SpeechPractice from "../features/mobile/SpeechPractice.vue";
 const cues: Record<Mode, string> = {
   meaning: "日语文字 → 中文",
@@ -67,6 +86,23 @@ const cues: Record<Mode, string> = {
 };
 import PracticePanel from "../features/mobile/PracticePanel.vue";
 import CoursePanel from "../features/mobile/CoursePanel.vue";
+import PodcastPanel from "../features/mobile/PodcastPanel.vue";
+function collectSentence(text: string, source: string) {
+  edit();
+  Object.assign(draft.value!, {
+    kind: "sentence",
+    word: text,
+    source: "Podcast · " + source,
+  });
+}
+import TextbookPanel from "../features/mobile/TextbookPanel.vue";
+import {
+  recordMaterial,
+  type MaterialEvent,
+} from "../features/mobile/textbook";
+function saveMaterial(e: MaterialEvent) {
+  return change((s) => recordMaterial(s, e));
+}
 import { exerciseItems, type Exercise } from "../features/mobile/courses";
 async function train(course: string, rows: Exercise[]) {
   if (await change((s) => begin(s, "recall", exerciseItems(s, course, rows)))) {
@@ -90,6 +126,8 @@ const tabs = ["首页", "学习", "词库", "统计", "设置"],
     "词条详情",
     "专项学习",
     "可选练习",
+    "教材与学习进度",
+    "Podcast 精听",
   ];
 const page = computed(() =>
   pages[Number(route.query.view)] ? Number(route.query.view) : 0,
@@ -118,6 +156,12 @@ const session = computed(() => state.value.session),
 const current = computed(() =>
   state.value.items.find((i) => i.id === session.value?.queue[0]),
 );
+const retest = computed(() => {
+  const ids = new Set(round.value.map((r) => r.wordId));
+  return state.value.items.filter(
+    (i) => ids.has(i.id) && eligible(i, "compose"),
+  );
+});
 const list = computed(() =>
   state.value.items.filter(
     (i) =>
@@ -185,7 +229,7 @@ async function pause() {
       s.session!.paused = {
         itemId: i.id,
         original: i.word,
-        split: i.segmentation,
+        split: session.value?.mode === "puzzle" ? splitFor(i) : i.segmentation,
         shown: shown.value,
         response: response.value,
         errorType: errorType.value,
@@ -208,7 +252,8 @@ function resumeDraft() {
     !i ||
     saved.itemId !== i.id ||
     saved.original !== i.word ||
-    saved.split !== i.segmentation
+    saved.split !==
+      (session.value?.mode === "puzzle" ? splitFor(i) : i.segmentation)
   )
     return;
   if (
@@ -235,7 +280,7 @@ function go(n: number) {
 }
 const parts = computed(() =>
   current.value && session.value?.mode === "puzzle"
-    ? splitSentence(current.value.word, current.value.segmentation)
+    ? splitSentence(current.value.word, splitFor(current.value))
     : [],
 );
 const mixed = computed(() => shuffle(parts.value));
@@ -424,7 +469,12 @@ async function start(
     msg.value = "本轮数量应为 1 到 500 的整数";
     return;
   }
-  if (await change((s) => begin(s, mode.value, items))) {
+  if (
+    await change((s) => {
+      begin(s, mode.value, items);
+      if (mode.value === "puzzle") s.session!.difficulty = difficulty.value;
+    })
+  ) {
     reset();
     previewRound.value = previewFirst ? session.value!.id : "";
     prepared.value = "";
@@ -451,7 +501,8 @@ async function next(g: number) {
       delete s.session!.paused;
       if (g && s.session?.mode === "puzzle")
         s.reviews.at(-1)!.assembly = {
-          source: i.segmentation ? "manual" : "intl",
+          source: i[splitKey.value] ? "manual" : "intl",
+          difficulty: s.session.difficulty,
           version: 1,
           parts: parts.value.map((p) => p.value),
           order: [...picked.value],
@@ -698,7 +749,11 @@ async function put() {
   if (
     await change((s) => {
       const v = item.parse(draft.value);
-      if (v.segmentation && !splitSentence(v.word, v.segmentation).length)
+      if (
+        Object.values(splitFields).some(
+          (key) => v[key] && !splitSentence(v.word, v[key]).length,
+        )
+      )
         throw Error("词块须用全角｜分隔，拼回后与原句完全相同");
       v.also = booksOf(v).slice(1);
       if (booksOf(v).some((d) => !s.decks.includes(d)))
@@ -835,6 +890,10 @@ async function apply() {
   if (backup.value) {
     if (!incremental.value) {
       if (
+        state.value.materials?.some(
+          (r, n) =>
+            JSON.stringify(r) !== JSON.stringify(backup.value!.materials?.[n]),
+        ) ||
         state.value.reviews.some(
           (r, n) =>
             JSON.stringify(r) !== JSON.stringify(backup.value!.reviews[n]),
@@ -1000,13 +1059,31 @@ async function search(id?: string, target = 0, query = q.value) {
               <option v-for="d in state.decks" :key="d">{{ d }}</option>
             </select></label
           >
+          <TextbookPanel
+            v-if="page === 13"
+            :events="state.materials ?? []"
+            :busy="busy"
+            :today="today"
+            :save="saveMaterial"
+          />
           <PracticePanel
             v-if="page === 12"
             @download="download"
             @practice="train"
             @local="go(11)"
-          /><CoursePanel v-if="page === 11" @practice="train" /><template
-            v-if="page === 1"
+          /><PodcastPanel
+            v-if="page === 14"
+            :key="owner"
+            :scope="scope()"
+            :today="today"
+            @download="download"
+            @collect="collectSentence"
+          />
+          <CoursePanel
+            v-if="page === 11"
+            @practice="train"
+            @podcast="go(14)"
+          /><template v-if="page === 1"
             ><button @click="go(11)">语法 · 动词 · 数字 · Podcast</button>
             <div class="mode-list">
               <button
@@ -1018,6 +1095,17 @@ async function search(id?: string, target = 0, query = q.value) {
                 <b>{{ modes[m] }}</b><small>{{ cues[m] }}</small>
               </button>
             </div>
+            <label v-if="mode === 'puzzle'"
+              >拼接难度<select v-model="difficulty">
+                <option
+                  v-for="(title, key) in difficulties"
+                  :key="key"
+                  :value="key"
+                >
+                  {{ title }}
+                </option>
+              </select></label
+            >
             <label
               >本轮数量<input
                 type="number"
@@ -1059,6 +1147,8 @@ async function search(id?: string, target = 0, query = q.value) {
             ><small>普通学习不使用付费 API。</small>
           </template>
           <template v-if="page === 2">
+            <button @click="go(13)">教材与学习进度</button>
+            <button @click="go(14)">Podcast 节目库</button>
             <div class="grid">
               <button class="primary" @click="go(7)">查辞书</button
               ><button @click="edit()">新增词句</button>
@@ -1125,6 +1215,13 @@ async function search(id?: string, target = 0, query = q.value) {
             <p v-if="!list.length">没有匹配的词句</p>
           </template>
           <template v-if="page === 3">
+            <button @click="go(13)">
+              教材与复测 ·
+              {{
+                (state.materials ?? []).filter((e) => e.type === "check").length
+              }}
+              次测验
+            </button>
             <section>
               <h2>全部自评</h2>
               {{ logs.length }} 次 ·
@@ -1523,20 +1620,36 @@ async function search(id?: string, target = 0, query = q.value) {
                 {{ d }}
               </button>
             </section>
-            <label v-if="draft.kind === 'sentence'"
-              >手动拆分（用全角｜分隔，可留空）<textarea
-                v-model="draft.segmentation"
-                :placeholder="draft.word"
-              /><button
-                @click="
-                  draft.segmentation = splitSentence(draft.word)
-                    .map((p) => p.value)
-                    .join('｜')
-                "
+            <details v-if="draft.kind === 'sentence'">
+              <summary>词块方案 · 分级编辑</summary>
+              <small
+                >全角｜用于切分。移除分隔符可合并相邻词块，留空使用自动建议。原句修改后请重新核对。</small
               >
-                预览自动拆分
-              </button></label
-            >
+              <div v-for="(field, level) in splitFields" :key="field">
+                <label
+                  >{{ difficulties[level]
+                  }}<textarea
+                    v-model="draft[field]"
+                    maxlength="4000"
+                    :placeholder="
+                      suggest(draft.word, level).join('｜') || '请手动切分'
+                    "
+                  />
+                </label>
+                <button
+                  @click="draft[field] = suggest(draft.word, level).join('｜')"
+                >
+                  采用{{ difficulties[level] }}建议
+                </button>
+                <small
+                  v-if="
+                    draft[field] &&
+                    !splitSentence(draft.word, draft[field]).length
+                  "
+                  >此拆分已失效，请重新切分</small
+                >
+              </div>
+            </details>
             <details>
               <summary>启用的练习模式</summary>
               <button
@@ -1622,6 +1735,10 @@ async function search(id?: string, target = 0, query = q.value) {
             <button @click="edit()">手动新增</button></template
           >
           <template v-if="page === 8">
+            <small v-if="backup"
+              >恢复后教材记录
+              {{ backup.materials?.length ?? 0 }} 条（含章节与题库）</small
+            >
             <template v-if="backup"
               ><p v-if="incremental">
                 新增 {{ backup.items.length - state.items.length }} 个词句、{{
@@ -1681,6 +1798,16 @@ async function search(id?: string, target = 0, query = q.value) {
                 {{ l }}　{{ round.filter((r) => r.rating === n + 1).length }}
               </p>
             </section>
+            <button
+              v-if="session.mode === 'puzzle' && retest.length"
+              class="primary"
+              @click="
+                mode = 'compose';
+                start(retest);
+              "
+            >
+              无提示中译日 · 独立复测 {{ retest.length }} 句
+            </button>
             <button v-if="round.length" @click="reverse">撤销上次评分</button>
             <button @click="download(report(state, '', '9999', session.id))">
               导出本轮记录</button
