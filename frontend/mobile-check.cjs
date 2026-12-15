@@ -298,6 +298,9 @@ const entry = {
         await p.getByLabel("筛选模式").selectOption("reading");
         await click("仅看忘记 · 最近 50 条");
         await p.getByText(/清除筛选 · 1 条/).waitFor();
+        await p.getByLabel("评分时所属词书").selectOption({index:1})
+        await p.getByText(/评分时 ·/).first().waitFor()
+        await p.getByLabel("评分时所属词书").selectOption("")
         if (!process.env.MOBILE_AUDIO_SOURCE) {
           const due = remote.payload.reviews.find((r) => r.mode === "reading")
             .after.due;

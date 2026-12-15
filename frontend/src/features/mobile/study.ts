@@ -63,7 +63,12 @@ const card = z.object({
   learning_steps: z.int().nonnegative(),
   state: z.int().min(0).max(3),
 });
+const bookRef = z.object({
+  key: z.string().min(1).max(4010),
+  name: text.min(1),
+});
 const log = z.object({
+  booksAtReview: z.array(bookRef).optional(),
   progressEpoch: id.optional(),
   retraining: z.literal(true).optional(),
   eventId: id,
@@ -95,6 +100,7 @@ const schema = z.object({
   schemaVersion: z.literal("mobile-1"),
   timezone: z.literal("Asia/Tokyo"),
   decks: z.array(text.min(1)),
+  bookRefs: z.array(bookRef).optional(),
   items: z.array(item),
   reviews: z.array(log),
   // 旧教材事件只作原样备份和同步，不再产生任务或修改 FSRS。
@@ -190,6 +196,26 @@ export function studyTrend(s: Study, now = new Date()) {
 }
 /** 同一词条只增加词书引用，保留原 ID 和评分。 */
 export const booksOf = (i: Item) => [...new Set([i.deck, ...(i.also ?? [])])];
+/** 旧书使用可重现的键，确保两台离线设备首次升级时识别同一本书。 */
+export function bookIdentity(s: Study, name: string) {
+  return (
+    s.bookRefs?.find((b) => b.name === name) ?? { name, key: "legacy/" + name }
+  );
+}
+/** 沿用旧书身份，改名保留键；同名重新创建使用新 UUID。 */
+export function updateBookRefs(
+  s: Study,
+  previous: Study,
+  rename?: { from: string; to: string },
+) {
+  const existing = new Map(
+    previous.decks.map((d) => [d, bookIdentity(previous, d).key]),
+  );
+  s.bookRefs = s.decks.map((name) => {
+    const original = rename?.to === name ? rename.from : name;
+    return { name, key: existing.get(original) ?? crypto.randomUUID() };
+  });
+}
 export function remapBook(
   i: Item,
   from: string,
@@ -380,6 +406,7 @@ export function rate(
     log.parse({
       eventId,
       sessionId: session.id,
+      booksAtReview: booksOf(i).map((name) => bookIdentity(s, name)),
       ...(i.resetHistory?.length
         ? { progressEpoch: i.resetHistory.at(-1) }
         : {}),
@@ -517,6 +544,14 @@ export function restore(value: unknown) {
     ids = new Set(s.items.map((i) => i.id)),
     events = new Set(s.reviews.map((r) => r.eventId));
   const legacyIds = (s.materials ?? []).map((e) => e.eventId);
+  if (
+    new Set(s.decks).size !== s.decks.length ||
+    (s.bookRefs &&
+      (new Set(s.bookRefs.map((b) => b.key)).size !== s.bookRefs.length ||
+        new Set(s.bookRefs.map((b) => b.name)).size !== s.bookRefs.length ||
+        s.bookRefs.some((b) => !s.decks.includes(b.name))))
+  )
+    throw Error("词书身份重复或引用不存在");
   const epochs = new Map(s.items.map((i) => [i.id, i.resetHistory?.at(-1)]));
   const invalidated = new Set(s.undos.map((u) => u.target));
   if (
@@ -654,6 +689,7 @@ export function reconcile(remote: Study, local: Study) {
     device = restore(local);
   const config = (s: Study) => [
     s.decks,
+    s.decks.map((name) => bookIdentity(s, name).key),
     s.limit,
     s.retention,
     s.speed,

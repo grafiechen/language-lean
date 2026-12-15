@@ -55,6 +55,9 @@ import {
   begin,
   beginMixed,
   reconcile,
+  bookIdentity,
+  updateBookRefs,
+  remapBook,
   resetProgress,
   studyTrend,
   advance,
@@ -131,6 +134,28 @@ function setup() {
   begin(s, "reading", s.items);
   return s;
 }
+it("旧词书升级和改名保留归属，删除重建同名书不复用原身份", () => {
+  const s = setup(),
+    i = s.items[0]!,
+    name = i.deck;
+  rate(s, i.id, 3, "", 100, "", now);
+  const key = bookIdentity(s, name).key;
+  const previous = structuredClone(s);
+  s.decks = ["新版"];
+  remapBook(i, name, "新版", "新版");
+  updateBookRefs(s, previous, { from: name, to: "新版" });
+  expect(bookIdentity(s, "新版").key).toBe(key);
+  begin(s, "reading", [i]);
+  rate(s, i.id, 3, "", 100, "", new Date(+now + 1000));
+  const before = structuredClone(s);
+  s.decks.push(name);
+  updateBookRefs(s, before);
+  expect(bookIdentity(s, name).key).not.toBe(key);
+  expect(restore(s).reviews.map((r) => r.booksAtReview?.[0])).toEqual([
+    { name, key },
+    { name: "新版", key },
+  ]);
+});
 it("跨设备保留服务器前缀，旧作答后上传不覆盖新卡，重试不重复", () => {
   const server = setup(),
     device = structuredClone(server),

@@ -27,6 +27,7 @@ import {
   beginMixed,
   advance,
   booksOf,
+  updateBookRefs,
   remapBook,
   choices,
   day,
@@ -571,7 +572,11 @@ onIonViewWillEnter(async () => {
   checking.value = false;
   today.value = day();
   clock.value = Date.now();
-  filterDate.value = filterMode.value = filterDeck.value = "";
+  filterDate.value =
+    filterMode.value =
+    filterDeck.value =
+    historicalBook.value =
+      "";
   mistakes.value = false;
   try {
     const row = await read(db, scope());
@@ -637,6 +642,11 @@ async function change(fn: (s: Study) => void) {
   try {
     const next = structuredClone(state.value);
     fn(next);
+    if (
+      JSON.stringify(state.value.decks) !== JSON.stringify(next.decks) &&
+      JSON.stringify(state.value.bookRefs) === JSON.stringify(next.bookRefs)
+    )
+      updateBookRefs(next, state.value);
     await save(db, scope(), revision, next);
     if (activeEpoch !== epoch || owner !== auth.user?.id) return false;
     revision++;
@@ -698,7 +708,20 @@ const previewing = computed(
 );
 const filterDate = ref(""),
   filterMode = ref(""),
+  historicalBook = ref(""),
   filterDeck = ref("");
+const historicalBooks = computed(() => {
+  const names = new Map<string, Set<string>>();
+  for (const r of logs.value)
+    for (const b of r.booksAtReview ?? []) {
+      if (!names.has(b.key)) names.set(b.key, new Set());
+      names.get(b.key)!.add(b.name);
+    }
+  return [...names].map(([key, values]) => ({
+    key,
+    title: [...values].join(" → "),
+  }));
+});
 const filteredLogs = computed(() => {
   const ids = new Set(
     state.value.items
@@ -710,6 +733,8 @@ const filteredLogs = computed(() => {
       (!mistakes.value || r.rating === 1) &&
       (!filterDate.value || day(r.reviewedAt) === filterDate.value) &&
       (!filterMode.value || r.mode === filterMode.value) &&
+      (!historicalBook.value ||
+        r.booksAtReview?.some((b) => b.key === historicalBook.value)) &&
       (!filterDeck.value || ids.has(r.wordId)),
   );
 });
@@ -1113,6 +1138,7 @@ async function renameBook() {
     (await change((s) => {
       if (s.decks.includes(name)) throw Error("词书已存在");
       s.decks = s.decks.map((d) => (d === deck.value ? name : d));
+      updateBookRefs(s, state.value, { from: deck.value, to: name });
       for (const i of s.items) remapBook(i, deck.value, name, s.decks[0]!);
     }))
   ) {
@@ -1231,7 +1257,12 @@ async function apply() {
       }
       if (!confirm("用备份替换本机新版学习数据？请先导出当前备份。")) return;
     }
-    if (await change((s) => Object.assign(s, backup.value))) {
+    if (
+      await change((s) => {
+        delete s.bookRefs;
+        Object.assign(s, backup.value);
+      })
+    ) {
       deck.value = "";
       limit.value = state.value.limit;
       retention.value = state.value.retention;
@@ -1814,9 +1845,21 @@ async function search(id?: string, target = 0, query = q.value) {
               <option value="">所有词书</option>
               <option v-for="d in state.decks" :key="d">{{ d }}</option>
             </select>
+            <label
+              >评分时所属词书<select v-model="historicalBook">
+                <option value="">全部历史（含旧记录）</option>
+                <option
+                  v-for="(b, n) in historicalBooks"
+                  :key="b.key"
+                  :value="b.key"
+                >
+                  {{ n + 1 }} · {{ b.title }}
+                </option>
+              </select></label
+            >
             <button
               @click="
-                filterDate = filterMode = filterDeck = '';
+                filterDate = filterMode = filterDeck = historicalBook = '';
                 mistakes = false;
               "
             >
@@ -1833,6 +1876,13 @@ async function search(id?: string, target = 0, query = q.value) {
                 >{{ day(r.reviewedAt) }} · {{ modes[r.mode] }} ·
                 {{ labels[r.rating - 1] }} {{ r.errorType }}
                 {{ r.retraining ? "· 重练" : "" }}</small
+              >
+              <small
+                >评分时 ·
+                {{
+                  r.booksAtReview?.map((b) => b.name).join("、") ||
+                  "旧记录未保存词书归属"
+                }}</small
               >
               {{ state.items.find((i) => i.id === r.wordId)?.word }}　{{
                 r.response || "口头自评"
