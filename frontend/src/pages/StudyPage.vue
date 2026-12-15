@@ -20,6 +20,8 @@ import { wordModes } from "../features/mobile/study";
 import {
   active,
   begin,
+  beginMixed,
+  advance,
   booksOf,
   remapBook,
   choices,
@@ -128,6 +130,8 @@ const tabs = ["首页", "学习", "词库", "统计", "设置"],
     "可选练习",
     "复习管理",
     "Podcast 精听",
+    "我的词书",
+    "错题强化",
   ];
 const page = computed(() =>
   pages[Number(route.query.view)] ? Number(route.query.view) : 0,
@@ -187,13 +191,16 @@ const intervals = computed(() => {
 });
 const missedRound = computed(() => {
   const missed = new Set(
-    round.value.filter((r) => r.rating === 1).map((r) => r.wordId),
+    round.value
+      .filter((r) => r.rating === 1)
+      .map((r) => r.mode + ":" + r.wordId),
   );
-  return session.value
-    ? allPlans.value
-        .get(session.value.mode)!
-        .forgotten.filter((i) => missed.has(i.id))
-    : [];
+  return choices.flatMap((mode) =>
+    allPlans.value
+      .get(mode)!
+      .forgotten.filter((i) => missed.has(mode + ":" + i.id))
+      .map((item) => ({ item, mode })),
+  );
 });
 /** 同一批有效历史只排序一次，撤销、重连和到期刷新后重算。 */
 function scheduleFor(book: string) {
@@ -204,6 +211,46 @@ function scheduleFor(book: string) {
   );
 }
 const allPlans = computed(() => scheduleFor(""));
+const dueTasks = computed(() =>
+  choices.flatMap((mode) =>
+    allPlans.value.get(mode)!.due.map((item) => ({ item, mode })),
+  ),
+);
+/** 词条数按 ID 统计，到期任务按词条与模式统计。 */
+const books = computed(() => {
+  const learned = new Set(logs.value.map((r) => r.wordId));
+  const rows = new Map(
+    state.value.decks.map((name) => [
+      name,
+      { name, total: 0, studied: 0, due: [] as typeof dueTasks.value },
+    ]),
+  );
+  for (const i of state.value.items)
+    if (!i.archived)
+      for (const name of booksOf(i)) {
+        const row = rows.get(name);
+        if (row) {
+          row.total++;
+          if (learned.has(i.id)) row.studied++;
+        }
+      }
+  for (const task of dueTasks.value)
+    for (const name of booksOf(task.item)) rows.get(name)?.due.push(task);
+  return [...rows.values()];
+});
+async function continuous(tasks: typeof dueTasks.value, retraining = false) {
+  if (
+    await change((s) => {
+      beginMixed(s, tasks, retraining);
+      if (tasks.some((t) => t.mode === "puzzle"))
+        s.session!.difficulty = difficulty.value;
+    })
+  ) {
+    previewRound.value = prepared.value = "";
+    reset();
+    go(5);
+  }
+}
 const schedules = computed(() =>
   deck.value ? scheduleFor(deck.value) : allPlans.value,
 );
@@ -596,7 +643,7 @@ async function next(g: number) {
   if (
     await change((s) => {
       if (!g) {
-        s.session!.queue.shift();
+        advance(s.session!);
         s.session!.skipped++;
       } else
         rate(
@@ -608,10 +655,10 @@ async function next(g: number) {
           errorType.value,
         );
       delete s.session!.paused;
-      if (g && s.session?.mode === "puzzle")
+      if (g && session.value?.mode === "puzzle")
         s.reviews.at(-1)!.assembly = {
           source: i[splitKey.value] ? "manual" : "intl",
-          difficulty: s.session.difficulty,
+          difficulty: s.session!.difficulty,
           version: 1,
           parts: parts.value.map((p) => p.value),
           order: [...picked.value],
@@ -879,7 +926,13 @@ async function put() {
         )
       )
         throw Error("词条已存在");
-      if (s.session?.queue.includes(v.id) && !eligible(v, s.session.mode))
+      if (
+        s.session?.queue.some(
+          (id, n) =>
+            id === v.id &&
+            !eligible(v, s.session!.queuedModes?.[n] ?? s.session!.mode),
+        )
+      )
         throw Error("请先结束关联的学习会话");
       s.items = s.items.filter((i) => i.id !== v.id).concat(v);
     })
@@ -1129,6 +1182,24 @@ async function search(id?: string, target = 0, query = q.value) {
               >
             </section>
             <button
+              class="primary"
+              :disabled="busy || !!current || !dueTasks.length"
+              @click="continuous(dueTasks)"
+            >
+              今日复习 · {{ dueTasks.length }} 项到期
+            </button>
+            <div class="line">
+              <button @click="go(15)">我的词书</button>
+              <button
+                @click="
+                  deck = '';
+                  go(16);
+                "
+              >
+                错题强化
+              </button>
+            </div>
+            <button
               v-for="g in overview"
               :key="g.mode"
               class="row"
@@ -1186,13 +1257,55 @@ async function search(id?: string, target = 0, query = q.value) {
               "
             />
           </template>
-          <label v-if="[1, 2, 7, 13].includes(page)"
+          <template v-if="page === 15">
+            <small
+              >任一模式评过分即算已学。待复习按模式计数，跨书共享进度。</small
+            >
+            <section v-for="book in books" :key="book.name">
+              <h2>{{ book.name }}</h2>
+              <small
+                >共 {{ book.total }} 条 · 已学 {{ book.studied }} · 未学
+                {{ book.total - book.studied }} · 待复习
+                {{ book.due.length }} 项</small
+              >
+              <div class="line">
+                <button
+                  @click="
+                    deck = book.name;
+                    chooseReview();
+                  "
+                >
+                  学习
+                </button>
+                <button
+                  class="primary"
+                  :disabled="busy || !!current || !book.due.length"
+                  @click="
+                    deck = book.name;
+                    continuous(book.due);
+                  "
+                >
+                  复习到期
+                </button>
+                <button
+                  @click="
+                    deck = book.name;
+                    go(2);
+                  "
+                >
+                  查看词条
+                </button>
+              </div>
+            </section>
+            <button @click="go(2)">管理词书与导入</button>
+          </template>
+          <label v-if="[1, 2, 7, 13, 16].includes(page)"
             >词书<select v-model="deck">
               <option value="">全部词书</option>
               <option v-for="d in state.decks" :key="d">{{ d }}</option>
             </select></label
           >
-          <template v-if="page === 13">
+          <template v-if="page === 13 || page === 16">
             <label
               >每轮上限<input
                 type="number"
@@ -1205,7 +1318,22 @@ async function search(id?: string, target = 0, query = q.value) {
               >东京时间 · 每种练习独立计算 FSRS
               到期时间。共享词条只计一次。</small
             >
-            <section v-for="g in reviewGroups" :key="g.m">
+            <p
+              v-if="
+                page === 16 &&
+                !reviewGroups.some(
+                  (g) => g.forgotten.length || g.difficult.length,
+                )
+              "
+            >
+              当前范围没有需要强化的错题。
+            </p>
+            <section
+              v-for="g in reviewGroups.filter(
+                (g) => page === 13 || g.forgotten.length || g.difficult.length,
+              )"
+              :key="g.m"
+            >
               <h2>{{ modes[g.m] }} · 到期 {{ g.due.length }}</h2>
               <small
                 >未学 {{ g.unseen }} · 今日可新学 {{ g.newItems.length }}</small
@@ -1232,7 +1360,7 @@ async function search(id?: string, target = 0, query = q.value) {
                 重练困难 · {{ modes[g.m] }} × {{ g.difficult.length }}
               </button>
               <button
-                v-if="g.due.length"
+                v-if="page === 13 && g.due.length"
                 class="primary"
                 :disabled="!!current || busy"
                 @click="
@@ -1243,7 +1371,7 @@ async function search(id?: string, target = 0, query = q.value) {
                 只复习到期 · {{ modes[g.m] }}
               </button>
               <button
-                v-if="g.newItems.length || g.due.length"
+                v-if="page === 13 && (g.newItems.length || g.due.length)"
                 @click="
                   mode = g.m;
                   go(1);
@@ -1252,7 +1380,7 @@ async function search(id?: string, target = 0, query = q.value) {
                 选择学习 · {{ modes[g.m] }}
               </button>
             </section>
-            <p v-if="!reviewGroups.length">
+            <p v-if="page === 13 && !reviewGroups.length">
               暂无启用的练习，请导入内容或调整词条模式。
             </p>
             <button @click="go(2)">打开词库</button>
@@ -1777,6 +1905,7 @@ async function search(id?: string, target = 0, query = q.value) {
                     @click="
                       change((s) => {
                         s.session!.queue = [];
+                        delete s.session!.queuedModes;
                         delete s.session!.paused;
                       }).then((ok) => {
                         if (ok) go(9);
@@ -2016,10 +2145,7 @@ async function search(id?: string, target = 0, query = q.value) {
             <button
               v-if="missedRound.length"
               :disabled="busy"
-              @click="
-                mode = session.mode;
-                start(missedRound, false, true);
-              "
+              @click="continuous(missedRound, true)"
             >
               重练本轮忘记 × {{ missedRound.length }}
             </button>

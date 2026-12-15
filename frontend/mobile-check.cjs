@@ -270,9 +270,19 @@ const entry = {
           await p.clock.setFixedTime(new Date(Date.parse(due) + 1000));
           await p.reload();
           await p.getByText("全部自评", { exact: true }).waitFor();
-          await click("学习");
-          await p.getByRole("button", { name: /读音/ }).first().click();
-          await click("仅复习到期");
+          await click("首页")
+          await click("错题强化")
+          await p.getByText(/重练忘记 · 读音/).waitFor()
+          await click("首页")
+          await click("我的词书")
+          await p.getByText(/待复习 1 项/).first().waitFor()
+          if(width===320){
+            await p.locator("main button:enabled").filter({hasText:"复习到期"}).first().click()
+          }else{
+            await click("首页")
+            await click("今日复习 · 1 项到期")
+          }
+          await p.getByText(/读音 · 剩余/).waitFor()
           await click("显示答案");
           await click("记得");
           await p.getByText(/已评 1 次/).waitFor();
@@ -448,6 +458,35 @@ const entry = {
         assert.equal(remote.payload.reviews.length,before+2)
         assert.equal(remote.payload.reviews.at(-1).retraining,true)
         assert.deepEqual(remote.payload.reviews.at(-1).before,remote.payload.reviews.at(-2).after)
+        // 让所有已学模式同时到期，检查跨题型切换、恢复与撤销。
+        const latestDue = Math.max(...remote.payload.reviews.map(r=>Date.parse(r.after.due)))
+        await p.clock.setFixedTime(new Date(latestDue+60000))
+        await click("首页")
+        await p.getByRole("button",{name:/今日复习 · [1-9]/}).click()
+        await p.getByText("暂停",{exact:true}).waitFor()
+        await p.waitForTimeout(250)
+        const mixed = remote.payload.session
+        assert(new Set(mixed.queuedModes).size >= 3)
+        const firstMode = mixed.mode
+        const firstCount = mixed.queuedModes.filter(m=>m===firstMode).length
+        for(let i=1;i<firstCount;i++) await click("跳过 · 不评分")
+        await click("显示答案")
+        await click("记得")
+        const nextMode = mixed.queuedModes[firstCount]
+        assert.notEqual(firstMode,nextMode)
+        await click("暂停")
+        await p.reload()
+        await p.getByRole("button",{name:/继续上轮/}).click()
+        await p.getByText("撤销上次",{exact:true}).waitFor()
+        assert.equal(remote.payload.session.mode,nextMode)
+        await click("撤销上次")
+        await p.waitForTimeout(250)
+        assert.equal(remote.payload.session.mode,firstMode)
+        await click("跳过 · 不评分")
+        await p.waitForTimeout(250)
+        assert.equal(remote.payload.session.mode,nextMode)
+        await click("结束本轮")
+        await p.getByText(/已评 0 次/).waitFor()
         }
         await click("词库");
         await click("Podcast 节目库");

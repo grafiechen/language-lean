@@ -53,6 +53,8 @@ it("按义项保留英文回退和独立例句出处，不显示封禁词", () =
 import { it, expect } from "vitest";
 import {
   begin,
+  beginMixed,
+  advance,
   plan,
   day,
   preview,
@@ -126,6 +128,50 @@ function setup() {
   begin(s, "reading", s.items);
   return s;
 }
+it("同卡跨模式连续复习，刷新、撤销和跳过不串进度", () => {
+  const s = setup(),
+    item = s.items[0]!;
+  s.session = null;
+  beginMixed(s, [
+    { item, mode: "meaning" },
+    { item, mode: "reading" },
+  ]);
+  rate(s, item.id, 3, "", 100, "", now);
+  const restored = restore(JSON.parse(JSON.stringify(s)));
+  expect(restored.session!.mode).toBe("reading");
+  undo(restored);
+  expect(restored.session!.mode).toBe("meaning");
+  advance(restored.session!);
+  rate(restored, item.id, 2, "", 100, "", now);
+  expect(active(restored).map((r) => r.mode)).toEqual(["reading"]);
+  expect(restored.session!.queue).toEqual([]);
+  s.session!.queuedModes = [];
+  expect(() => restore(s)).toThrow();
+});
+it("按词书学习和复习，全部词书合并到期卡，共享卡只出现一次", () => {
+  const s = fresh();
+  s.decks = ["A", "B"];
+  s.items = preview(
+    "word,reading,meaning\n猫,ねこ,猫\n犬,いぬ,狗\n鳥,とり,鸟",
+    s,
+    "A",
+  ).accepted;
+  s.items[1]!.also = ["B"];
+  s.items[2]!.deck = "B";
+  const a = plan(s, "reading", "A", now).newItems;
+  expect(a.map((i) => i.word)).toEqual(["猫", "犬"]);
+  begin(s, "reading", a);
+  for (const i of a) rate(s, i.id, 3, "", 100, "", now);
+  const b = plan(s, "reading", "B", now).newItems;
+  expect(b.map((i) => i.word)).toEqual(["鳥"]);
+  begin(s, "reading", b);
+  rate(s, b[0]!.id, 3, "", 100, "", now);
+  const due = (deck: string) =>
+    plan(s, "reading", deck, new Date("2027-12-15")).due.map((i) => i.word);
+  expect(due("A")).toEqual(["猫", "犬"]);
+  expect(due("B")).toEqual(["犬", "鳥"]);
+  expect(due("")).toEqual(["猫", "犬", "鳥"]);
+});
 it("重练只看本模式最后有效评分，撤销还原，提前练习不改变到期筛选", () => {
   const s = setup(),
     i = s.items[0]!;

@@ -110,6 +110,7 @@ const schema = z.object({
       id,
       mode,
       queue: z.array(id),
+      queuedModes: z.array(mode).optional(),
       total: z.int().nonnegative(),
       skipped: z.int().nonnegative(),
       difficulty: difficulty.optional(),
@@ -237,6 +238,28 @@ export function begin(s: Study, m: Mode, items: Item[]) {
     skipped: 0,
   };
 }
+/** 固定本轮范围，同一词条在不同模式下各有独立的进度。 */
+export function beginMixed(
+  s: Study,
+  tasks: { item: Item; mode: Mode }[],
+  retraining = false,
+) {
+  if (!tasks.length) throw Error("当前没有可复习的内容");
+  begin(
+    s,
+    tasks[0]!.mode,
+    tasks.map((t) => t.item),
+  );
+  s.session!.queuedModes = tasks.map((t) => t.mode);
+  if (retraining) s.session!.retraining = true;
+}
+/** 评分和跳过共用同一队列推进逻辑。 */
+export function advance(session: NonNullable<Study["session"]>) {
+  session.queue.shift();
+  session.queuedModes?.shift();
+  session.mode = session.queuedModes?.[0] ?? session.mode;
+  delete session.paused;
+}
 /** 预览和正式评分共用参数，预览不创建学习事件。 */
 function schedule(
   before: Study["reviews"][number]["before"],
@@ -314,7 +337,7 @@ export function rate(
       retention: s.retention,
     }),
   );
-  session.queue.shift();
+  advance(session);
 }
 export function answer(i: Item, m: Mode) {
   return m === "reading"
@@ -336,6 +359,9 @@ export function undo(s: Study) {
     at: new Date().toISOString(),
   });
   s.session.queue.unshift(last.wordId);
+  s.session.queuedModes?.unshift(last.mode);
+  s.session.mode = last.mode;
+  delete s.session.paused;
 }
 /** 预览期间只创建候选项，不能改动现有 UUID、义项和历史。 */
 export function preview(raw: string, s: Study, deck: string) {
@@ -439,8 +465,17 @@ export function restore(value: unknown) {
       events.size + s.undos.length ||
     s.reviews.some((r) => !ids.has(r.wordId)) ||
     s.undos.some((u) => !events.has(u.target)) ||
+    (s.session?.queuedModes &&
+      (s.session.queuedModes.length !== s.session.queue.length ||
+        (s.session.queue.length &&
+          s.session.queuedModes[0] !== s.session.mode))) ||
     s.session?.queue.some(
-      (k) => !s.items.some((i) => i.id === k && eligible(i, s.session!.mode)),
+      (k, n) =>
+        !s.items.some(
+          (i) =>
+            i.id === k &&
+            eligible(i, s.session!.queuedModes?.[n] ?? s.session!.mode),
+        ),
     )
   )
     throw Error("备份存在重复或缺失引用");
