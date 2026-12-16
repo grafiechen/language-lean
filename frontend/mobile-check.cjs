@@ -36,7 +36,7 @@ const entry = {
   });
   const browser = await (
     process.env.MOBILE_WEBKIT ? webkit : chromium
-  ).launch();
+  ).launch(process.env.MOBILE_WEBKIT ? {} : {args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
   try {
     for (const width of [320, 390]) {
       const p = await browser.newPage({
@@ -85,7 +85,13 @@ const entry = {
           if(r.request().method()==="GET")return r.fulfill({headers,json:{enabled:true}})
           const body=r.request().postDataJSON()
           assert(body.confirmed && body.userId===owner && body.reference==="もう帰ります。")
-          assert.equal(Buffer.from(body.wav,"base64").length,32044)
+          const pcm=Buffer.from(body.wav,"base64")
+          assert.equal(pcm.toString("ascii",0,4),"RIFF")
+          assert.equal(pcm.readUInt32LE(24),16000)
+          assert.equal(pcm.readUInt16LE(22),1)
+          assert.equal(pcm.readUInt32LE(40),pcm.length-44)
+          if(process.env.MOBILE_WEBKIT) assert.equal(pcm.length,32044)
+          else assert(pcm.length>16000 && pcm.subarray(44).some(b=>b!==0))
           assessments++
           return r.fulfill({headers,json:{score:68,accuracy:60,fluency:85,completeness:90,words:[{word:"帰り",score:50,error:"Mispronunciation"}]}})
         }
@@ -452,8 +458,24 @@ const entry = {
         );
         await click("开始录音");
         await p.getByText(/无法使用麦克风/).waitFor();
-        // 无真机输入时验证保存流程，不评价录音质量。
-        await p.evaluate(()=>{
+        // Chromium 用浏览器虚拟麦克风及原生编码器；Windows WebKit 用替身验证降级。
+        if(!process.env.MOBILE_WEBKIT){
+          await p.evaluate(()=>{
+            delete navigator.mediaDevices
+            const devices=navigator.mediaDevices
+            const acquire=devices.getUserMedia.bind(devices)
+            devices.getUserMedia=async options=>{
+              const stream=await acquire(options)
+              window.testTrack=stream.getAudioTracks()[0]
+              return stream
+            }
+          })
+          await click("开始录音")
+          await p.getByText("停止录音",{exact:true}).waitFor()
+          await p.evaluate(()=>window.dispatchEvent(new Event("pagehide")))
+          await p.waitForFunction(()=>window.testTrack.readyState==="ended")
+          assert.equal(await p.locator(".voice audio").count(),0)
+        }else await p.evaluate(()=>{
           Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[{stop(){}}]})}})
           Object.defineProperty(window,"OfflineAudioContext",{configurable:true,value:class {
             async decodeAudioData(){return {numberOfChannels:1,length:16000,sampleRate:16000,getChannelData:()=>new Float32Array(16000)}}
@@ -468,7 +490,13 @@ const entry = {
           }})
         })
         await click("开始录音")
+        if(!process.env.MOBILE_WEBKIT) {
+          await p.getByText("停止录音",{exact:true}).waitFor()
+          await p.waitForTimeout(1250)
+        }
         await click("停止录音")
+        await p.locator(".voice audio").waitFor()
+        if(!process.env.MOBILE_WEBKIT) await p.waitForFunction(()=>window.testTrack.readyState==="ended")
         await click("显示答案")
         await click("发音评分 · 逐词检查")
         await assertVoiceTheme(p.locator(".voice details label"))
@@ -494,12 +522,18 @@ const entry = {
         const recordingDownload=p.waitForEvent("download")
         await click("下载这段录音")
         const savedClip=await recordingDownload
-        assert.equal(fs.readFileSync(await savedClip.path()).toString(),"clip")
+        const savedBytes=fs.readFileSync(await savedClip.path())
+        if(process.env.MOBILE_WEBKIT)assert.equal(savedBytes.toString(),"clip")
+        else {
+          assert(savedBytes.length>1000)
+          await p.locator(".voice audio").evaluate(async a=>{a.muted=true;await a.play()})
+          await p.waitForFunction(()=>document.querySelector(".voice audio").currentTime>0)
+        }
         p.once("dialog",d=>d.accept())
         await click("删除录音")
         await p.getByText("本机录音 · 1 段").waitFor({state:"detached"})
         await click("补回个人录音")
-        await p.getByLabel("选择本次跟读的音频").setInputFiles({name:savedClip.suggestedFilename(),mimeType:"audio/wav",buffer:fs.readFileSync(await savedClip.path())})
+        await p.getByLabel("选择本次跟读的音频").setInputFiles({name:savedClip.suggestedFilename(),mimeType:process.env.MOBILE_WEBKIT?"audio/wav":"audio/webm",buffer:savedBytes})
         await click("保存到本机")
         await p.getByText("本机录音 · 1 段").waitFor()
         assert.equal(assessments,1)

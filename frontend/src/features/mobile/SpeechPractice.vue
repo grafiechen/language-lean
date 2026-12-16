@@ -148,8 +148,13 @@ function release() {
   recording.value = false;
 }
 function finish() {
-  if (recorder?.state === "recording") recorder.stop();
-  release();
+  try {
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+  } catch {
+    message.value = "无法结束录音，请重试";
+  } finally {
+    release();
+  }
 }
 function clear() {
   emit("scored", undefined);
@@ -171,16 +176,29 @@ async function record() {
   try {
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
       throw Error();
+    // 先协商本机支持的格式，再申请麦克风。旧实现没有探测接口时沿用系统默认格式。
+    const mimeType =
+      typeof MediaRecorder.isTypeSupported === "function"
+        ? [
+            "audio/webm;codecs=opus",
+            "audio/mp4",
+            "audio/ogg;codecs=opus",
+            "audio/webm",
+          ].find((type) => MediaRecorder.isTypeSupported(type))
+        : undefined;
     const source = await navigator.mediaDevices.getUserMedia({ audio: true });
     if (id !== version) {
       source.getTracks().forEach((t) => t.stop());
       return;
     }
     stream = source;
-    const r = (recorder = new MediaRecorder(source)),
+    const r = (recorder = new MediaRecorder(
+        source,
+        mimeType ? { mimeType } : undefined,
+      )),
       chunks: Blob[] = [];
     r.ondataavailable = (e) => {
-      if (e.data.size) chunks.push(e.data);
+      if (id === version && e.data.size) chunks.push(e.data);
     };
     r.onerror = () => {
       if (id === version) {
@@ -191,6 +209,7 @@ async function record() {
     r.onstop = () => {
       if (id !== version) return;
       release();
+      recorder = undefined;
       if (chunks.length) {
         local = new Blob(chunks, { type: r.mimeType || chunks[0]!.type });
         url.value = URL.createObjectURL(local);
@@ -214,11 +233,13 @@ function hide() {
   if (document.hidden) clear();
 }
 document.addEventListener("visibilitychange", hide);
+window.addEventListener("pagehide", clear);
 void refresh();
 onBeforeUnmount(() => {
   emit("capture", false);
   clear();
   document.removeEventListener("visibilitychange", hide);
+  window.removeEventListener("pagehide", clear);
 });
 </script>
 <template>
