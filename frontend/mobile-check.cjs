@@ -478,8 +478,18 @@ const entry = {
         await p.getByRole("button",{name:/· 回放/}).click()
         await p.getByText(/已载入录音/).waitFor()
         p.once("dialog",d=>d.accept())
+        const recordingDownload=p.waitForEvent("download")
+        await click("下载这段录音")
+        const savedClip=await recordingDownload
+        assert.equal(fs.readFileSync(await savedClip.path()).toString(),"clip")
+        p.once("dialog",d=>d.accept())
         await click("删除录音")
         await p.getByText("本机录音 · 1 段").waitFor({state:"detached"})
+        await click("补回个人录音")
+        await p.getByLabel("选择本次跟读的音频").setInputFiles({name:savedClip.suggestedFilename(),mimeType:"audio/wav",buffer:fs.readFileSync(await savedClip.path())})
+        await click("保存到本机")
+        await p.getByText("本机录音 · 1 段").waitFor()
+        assert.equal(assessments,1)
         await click("记得");
         await p.getByText(/已评 1 次/).waitFor()
         await p.waitForTimeout(350)
@@ -814,6 +824,59 @@ const entry = {
           });
         await click("保存到本机");
         await p.locator("audio").waitFor();
+        // 通过导出和另一个独立浏览器上下文验证恢复，不复用原设备 IndexedDB。
+        async function restoreOnFreshDevice(){
+          await click("设置")
+          const downloaded=p.waitForEvent("download")
+          await click("导出完整备份")
+          const bytes=fs.readFileSync(await (await downloaded).path())
+          const bundle=JSON.parse(bytes)
+          assert.equal(bundle.bundleVersion,"local-1")
+          assert.equal(bundle.local.episodes[0].title,"EP1")
+          assert(!bytes.includes("audio/wav"))
+          if(!process.env.PODCAST_ONLY) {
+            assert(bundle.local.archive.some(e=>e.kind==="scene"))
+            assert(bundle.local.plans.length)
+          }
+          const other=await browser.newPage({viewport:{width,height:824},isMobile:true,serviceWorkers:"block"})
+          other.setDefaultTimeout(10000)
+          let restored={owner,revision:null,payload:null}
+          try{
+            await other.route("**/api/**",r=>{
+              const url=r.request().url()
+              if(url.endsWith("/mobile")&&r.request().method()==="POST"){
+                restored=r.request().postDataJSON()
+                return r.fulfill({json:restored.revision})
+              }
+              return r.fulfill({json:url.endsWith("/mobile")?restored:url.endsWith("/csrf")?{headerName:"X-CSRF",token:"test"}:url.includes("/auth/me")?{id:owner,username:"test",roles:[]}:[]})
+            })
+            await other.goto(origin+"/study")
+            const tap=t=>other.getByText(t,{exact:true}).first().click()
+            await tap("设置")
+            const upload=other.getByLabel("恢复新版备份或导入增量报告")
+            await upload.setInputFiles({name:"corrupt.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({...bundle,checksum:"broken"}))})
+            await other.getByText(/备份校验失败/).waitFor()
+            assert.equal(restored.revision,null)
+            await upload.setInputFiles({name:"study.json",mimeType:"application/json",buffer:bytes})
+            await other.getByText("已验证文件校验值及账号").waitFor()
+            other.once("dialog",d=>d.accept())
+            await tap("确认导入")
+            await other.getByText(/今日已评/).waitFor()
+            await other.getByText(/已同步/).first().waitFor()
+            assert.deepEqual(restored.payload.reviews,bundle.reviews)
+            assert(!restored.payload.local)
+            await tap("词库")
+            await tap("Podcast 节目库")
+            await tap("EP1")
+            await other.getByLabel("选择原节目音频").setInputFiles({name:"restored.wav",mimeType:"audio/wav",buffer:wav})
+            await other.locator("audio").waitFor()
+            await tap("设置")
+            const second=other.waitForEvent("download")
+            await tap("导出完整备份")
+            assert.deepEqual(JSON.parse(fs.readFileSync(await (await second).path())).local,bundle.local)
+            console.log(width,"backup restored, audio reattached")
+          }finally{await other.close()}
+        }
         assert(!(await p.locator("main").innerText()).includes("雨です。"));
         const decoded = await p.locator("audio").evaluate(async (el) => {
           el.muted = true;
@@ -831,6 +894,7 @@ const entry = {
           await p.reload()
           await click("EP1")
           await p.getByText("听力记录 · 0",{exact:true}).waitFor()
+          await restoreOnFreshDevice()
           console.log(width,"WebKit media unsupported; verified rejection and persistence only")
           await p.close()
           continue
@@ -852,6 +916,7 @@ const entry = {
         await click("补充释义并加入句库");
         await p.getByLabel("日语原文").waitFor();
         assert.equal(await p.getByLabel("日语原文").inputValue(), "雨です。");
+        await restoreOnFreshDevice()
         console.log(width, "passed");
       } catch (e) {
         console.log(await p.locator("body").innerText());

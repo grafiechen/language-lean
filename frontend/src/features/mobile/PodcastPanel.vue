@@ -2,7 +2,7 @@
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef } from "vue";
 import type { AccountScope } from "../../core/reviews";
 import { learningDatabase as db } from "../../platform/web/reviewSync";
-import { accountKey } from "../../platform/web/database";
+import { accountKey, requireLiveCache } from "../../platform/web/database";
 import {
   addEpisode,
   logListening,
@@ -27,6 +27,49 @@ const library = shallowRef<Episode[]>([]),
   rows = shallowRef<ListeningEvent[]>([]),
   ep = shallowRef<Episode>(),
   file = shallowRef<File>();
+const missing = shallowRef<Episode>();
+/** 只给恢复的节目补回本机文件，不覆盖已有音频或重建首听记录。 */
+async function attachMedia(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const audio = input.files?.[0],
+    target = missing.value;
+  input.value = "";
+  if (!audio || !target || busy.value) return;
+  if (
+    !audio.size ||
+    audio.size > 150 * 1024 * 1024 ||
+    !audio.type.startsWith("audio/")
+  ) {
+    error.value = "请选择 150 MB 以内的音频文件";
+    return;
+  }
+  busy.value = true;
+  try {
+    const bytes = await audio.arrayBuffer();
+    if (disposed) return;
+    await db.transaction(
+      "rw",
+      db.syncMeta,
+      db.episodes,
+      db.episodeMedia,
+      async () => {
+        await requireLiveCache(db, props.scope);
+        if (!(await db.episodes.get([key, target.eventId]))) throw Error();
+        await db.episodeMedia.add({
+          accountKey: key,
+          eventId: target.eventId,
+          bytes,
+          mime: audio.type,
+        });
+      },
+    );
+    if (!disposed) await open(target);
+  } catch {
+    error.value = "补回音频失败，请刷新检查节目及可用空间";
+  } finally {
+    busy.value = false;
+  }
+}
 const title = ref(""),
   source = ref(""),
   level = ref(""),
@@ -100,11 +143,15 @@ onBeforeUnmount(() => {
 });
 async function open(e: Episode) {
   close();
+  missing.value = undefined;
   error.value = "";
   try {
     const media = await db.episodeMedia.get([key, e.eventId]);
     if (disposed || ep.value) return;
-    if (!media) throw Error();
+    if (!media) {
+      missing.value = e;
+      return;
+    }
     url.value = URL.createObjectURL(
       new Blob([media.bytes], { type: media.mime }),
     );
@@ -214,8 +261,20 @@ function revealText() {
     <h2>本机精听</h2>
     <small
       >仅导入有权使用的音频（最多 150
-      MB）。节目和记录仅保存在此设备，不随学习备份同步。</small
+      MB）。节目文字与精听记录可手动备份，音频仅在本机保留。</small
     >
+    <section v-if="missing">
+      <b>{{ missing.title }} · 需补回原音频</b>
+      <p>{{ missing.transcript }}</p>
+      <small>{{ state(missing).first?.note }}</small>
+      <label
+        >选择原节目音频<input
+          type="file"
+          accept="audio/*"
+          :disabled="busy"
+          @change="attachMedia"
+      /></label>
+    </section>
     <details v-if="library.length">
       <summary>精听统计 · 待复听 {{ dueEpisodes.length }} 期</summary>
       <label

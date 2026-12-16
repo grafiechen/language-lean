@@ -54,6 +54,13 @@ import {
   saveAnswer,
   type AnswerDraft,
 } from "../features/mobile/store";
+import {
+  buildBackup,
+  unpackBackup,
+  restoreBundle,
+  inspectExtras,
+  type LocalExtras,
+} from "../features/mobile/backup";
 import { ApiError } from "../shared/api";
 import { candidates } from "../features/mobile/dictionary";
 import ExampleReader from "../features/mobile/ExampleReader.vue";
@@ -690,6 +697,7 @@ onIonViewWillLeave(() => {
   ready.value = false;
   selected.value = draft.value = undefined;
   backup.value = undefined;
+  extraPreview.value = undefined;
   clipStatus.value = "";
   response.value = "";
   state.value = fresh();
@@ -700,7 +708,7 @@ onIonViewWillLeave(() => {
   deck.value = "";
 });
 /** 写入完成才允许跳题。保存失败时保留输入和当前题。 */
-async function change(fn: (s: Study) => void) {
+async function change(fn: (s: Study) => void, extras?: BundlePreview) {
   if (busy.value || !ready.value || auth.user?.id !== owner) return false;
   busy.value = true;
   msg.value = "";
@@ -713,8 +721,22 @@ async function change(fn: (s: Study) => void) {
       JSON.stringify(state.value.bookRefs) === JSON.stringify(next.bookRefs)
     )
       updateBookRefs(next, state.value);
-    await save(db, scope(), revision, next);
+    if (extras)
+      await restoreBundle(
+        db,
+        scope(),
+        revision,
+        next,
+        extras.local,
+        extras.preview,
+      );
+    else await save(db, scope(), revision, next);
     if (activeEpoch !== epoch || owner !== auth.user?.id) return false;
+    if (extras?.preview.prefs)
+      examplePrefs.value = {
+        ...extras.preview.prefs,
+        accountKey: accountKey(scope()),
+      };
     revision++;
     pendingCount.value++;
     shellStatus.value = "";
@@ -1274,6 +1296,43 @@ function download(value: unknown, name = "study") {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 const incremental = ref(false);
+type BundlePreview = {
+  local: LocalExtras;
+  preview: Awaited<ReturnType<typeof inspectExtras>>;
+};
+const extraPreview = shallowRef<BundlePreview>();
+/** 比较稳定 ID 和内容，提醒用户确认备份可能覆盖的本机编辑。 */
+const restoreChanges = computed(() => {
+  if (!backup.value || incremental.value) return;
+  const index = new Map(
+    backup.value.items.map((i) => [i.id, JSON.stringify(i)]),
+  );
+  const items = restore(state.value).items;
+  const missing = items.filter((i) => !index.has(i.id)).length;
+  const identical = items.filter(
+    (i) => index.get(i.id) === JSON.stringify(i),
+  ).length;
+  return {
+    missing,
+    identical,
+    changed: items.length - identical - missing,
+    added: index.size - items.length + missing,
+  };
+});
+/** 在同一账号下打包文字与设置，不自动导出本机媒体。 */
+async function exportBackup() {
+  if (busy.value || owner !== auth.user?.id) return;
+  const stamp = epoch;
+  busy.value = true;
+  try {
+    const data = await buildBackup(db, scope(), state.value, revision);
+    if (stamp === epoch && owner === auth.user?.id) download(data, "backup");
+  } catch (e) {
+    if (stamp === epoch) issue(e);
+  } finally {
+    busy.value = false;
+  }
+}
 let importRevision = 0;
 const incoming = shallowRef<ReturnType<typeof preview>>(),
   backup = shallowRef<Study>();
@@ -1302,17 +1361,39 @@ async function load(e: Event) {
     file = input.files?.[0];
   input.value = "";
   if (!file) return;
+  const stamp = epoch;
+  extraPreview.value = undefined;
   incoming.value = backup.value = undefined;
   try {
-    if (file.size > 20 * 1024 * 1024) throw Error("文件超过 20 MB");
+    if (file.size > 100 * 1024 * 1024) throw Error("文件超过 100 MB");
     const raw = (await file.text()).trim();
+    if (stamp !== epoch || owner !== auth.user?.id) return;
+    if (!raw.startsWith("{") && file.size > 20 * 1024 * 1024)
+      throw Error("资料文件超过 20 MB");
     importRevision = revision;
     if (raw.startsWith("{")) {
       const value = JSON.parse(raw);
       incremental.value = value?.schemaVersion === "report-1";
-      backup.value = incremental.value
-        ? mergeReport(state.value, value)
-        : restore(value);
+      if (
+        "bundleVersion" in value ||
+        "checksum" in value ||
+        "local" in value ||
+        "ownerHash" in value
+      ) {
+        const account = scope();
+        const { study, local } = await unpackBackup(account, value);
+        const preview = await inspectExtras(db, account, local);
+        if (stamp !== epoch || owner !== auth.user?.id) return;
+        extraPreview.value = { local, preview };
+        backup.value = study;
+        incremental.value = false;
+      } else {
+        if (file.size > 20 * 1024 * 1024)
+          throw Error("旧版备份或报告超过 20 MB");
+        backup.value = incremental.value
+          ? mergeReport(state.value, value)
+          : restore(value);
+      }
     } else
       incoming.value = preview(
         raw,
@@ -1320,8 +1401,12 @@ async function load(e: Event) {
         deck.value || state.value.decks[0]!,
       );
     go(8);
-  } catch {
-    msg.value = "无法读取，请核对备份版本或 CSV / JSON 格式";
+  } catch (err) {
+    if (stamp === epoch)
+      msg.value =
+        err instanceof Error && err.name === "Error"
+          ? err.message
+          : "无法读取，请核对备份版本或 CSV / JSON 格式";
   }
 }
 async function apply() {
@@ -1333,6 +1418,15 @@ async function apply() {
     if (!incremental.value) {
       // 统一字段顺序，避免拼接题追加的快照在恢复时被误判为不同事件。
       const local = restore(state.value);
+      if (local.session?.queue.length) {
+        msg.value = "本机还有未完成的学习，请先完成或结束本轮再恢复备份。";
+        return;
+      }
+      const restoredIds = new Set(backup.value.items.map((i) => i.id));
+      if (local.items.some((i) => !restoredIds.has(i.id))) {
+        msg.value = "备份缺少本机词句，已阻止覆盖。请改用增量报告。";
+        return;
+      }
       if (
         !preservesEpochs(local, backup.value) ||
         local.materials?.some(
@@ -1354,10 +1448,13 @@ async function apply() {
       if (!confirm("用备份替换本机新版学习数据？请先导出当前备份。")) return;
     }
     if (
-      await change((s) => {
-        delete s.bookRefs;
-        Object.assign(s, backup.value);
-      })
+      await change(
+        (s) => {
+          delete s.bookRefs;
+          Object.assign(s, backup.value);
+        },
+        incremental.value ? undefined : extraPreview.value,
+      )
     ) {
       deck.value = "";
       limit.value = state.value.limit;
@@ -2137,7 +2234,12 @@ async function search(id?: string, target = 0, query = q.value) {
               <small
                 >换设备前请确认同步状态并备份。导出的文件含个人学习记录，请妥善保管。</small
               >
-              <button @click="download(state, 'backup')">导出完整备份</button>
+              <small
+                >包含账号内的词句、学习事件、设置、复盘原话、每日计划和节目文字。录音、节目音频和朗读包请单独保管。仅限原站点同一账号恢复。</small
+              >
+              <button :disabled="busy" @click="exportBackup">
+                导出完整备份
+              </button>
               <button
                 :disabled="busy || !state.items.length"
                 @click="clearProgress('全部词句', state.items)"
@@ -2610,7 +2712,40 @@ async function search(id?: string, target = 0, query = q.value) {
                 }}
                 条评分。将替换本机新版记录。
               </p>
-              <button @click="download(state, 'backup')">
+              <section v-if="restoreChanges">
+                <b>词句对比</b>
+                <small
+                  >新增 {{ restoreChanges.added }} 条 · 相同
+                  {{ restoreChanges.identical }} 条 · 内容变更
+                  {{ restoreChanges.changed }} 条</small
+                >
+                <small v-if="restoreChanges.changed"
+                  >恢复会使用文件中的词句内容，请先备份本机修改。</small
+                >
+                <small v-if="restoreChanges.missing" role="alert"
+                  >文件缺少本机
+                  {{ restoreChanges.missing }} 条词句，不能直接覆盖。</small
+                >
+              </section>
+              <section v-if="extraPreview">
+                <b>已验证文件校验值及账号</b>
+                <small
+                  >本机新增复盘
+                  {{ extraPreview.preview.archive.length }} 份、计划
+                  {{ extraPreview.preview.plans.length }} 天、节目
+                  {{ extraPreview.preview.episodes.length }} 期、精听记录
+                  {{ extraPreview.preview.listening.length }} 条。</small
+                >
+                <small
+                  >重复 {{ extraPreview.preview.duplicates }} 条，冲突
+                  {{ extraPreview.preview.conflicts }}
+                  条。冲突保留本机内容，节目音频需重新选择。</small
+                >
+              </section>
+              <small v-else-if="!incremental"
+                >旧版备份没有账号和完整性校验，仅恢复学习快照。</small
+              >
+              <button :disabled="busy" @click="exportBackup">
                 先备份当前数据
               </button></template
             >
@@ -2638,7 +2773,11 @@ async function search(id?: string, target = 0, query = q.value) {
             >
             <button
               class="primary"
-              :disabled="busy || (!backup && !incoming?.accepted.length)"
+              :disabled="
+                busy ||
+                !!restoreChanges?.missing ||
+                (!backup && !incoming?.accepted.length)
+              "
               @click="apply"
             >
               确认导入</button

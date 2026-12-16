@@ -60,6 +60,60 @@ function listen(row: Recording) {
   url.value = URL.createObjectURL(local);
   message.value = "已载入录音，请点击播放";
 }
+/** 每次只导出用户选择的一段，不携带账号、题目和评分。 */
+function downloadClip(row: Recording) {
+  if (!confirm("这段录音包含个人声音。确认下载到设备文件夹？")) return;
+  const mime = row.mime.split(";")[0]!.toLowerCase();
+  const extension: Record<string, string> = {
+    "audio/webm": "webm",
+    "audio/mp4": "m4a",
+    "audio/wav": "wav",
+    "audio/x-wav": "wav",
+    "audio/ogg": "ogg",
+    "audio/mpeg": "mp3",
+    "audio/aac": "aac",
+    "audio/x-m4a": "m4a",
+    "audio/flac": "flac",
+  };
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([row.bytes], {
+      type: extension[mime] ? mime : "application/octet-stream",
+    }),
+  );
+  link.download =
+    "voice-" + row.at.replace(/[:.]/g, "-") + "." + (extension[mime] ?? "bin");
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+/** 文件只进入临时回放区，点击保存后才归入当前题目。 */
+function importClip(event: Event) {
+  const input = event.target as HTMLInputElement,
+    file = input.files?.[0];
+  input.value = "";
+  if (
+    !file ||
+    saving.value ||
+    recording.value ||
+    pending.value ||
+    savable.value
+  )
+    return;
+  if (
+    !file.size ||
+    file.size > 16 * 1024 * 1024 ||
+    !file.type.startsWith("audio/")
+  ) {
+    message.value = "请选择不超过 16 MiB 的音频文件";
+    return;
+  }
+  clear();
+  emit("quiet");
+  local = file;
+  url.value = URL.createObjectURL(file);
+  savable.value = true;
+  message.value = "请回放核对。保存后仅关联当前练习，不计入新跟读次数。";
+}
 async function removeClip(row: Recording) {
   if (!confirm("删除这段本机录音？")) return;
   try {
@@ -199,8 +253,19 @@ onBeforeUnmount(() => {
         >
           {{ new Date(row.at).toLocaleString() }} · 回放
         </button>
+        <button @click="downloadClip(row)">下载这段录音</button>
         <button @click="removeClip(row)">删除录音</button>
       </div>
+    </details>
+    <details v-if="!pending && !recording && !savable">
+      <summary>补回个人录音</summary>
+      <label
+        >选择本次跟读的音频<input
+          type="file"
+          accept="audio/*"
+          :disabled="saving"
+          @change="importClip"
+      /></label>
     </details>
     <small role="status">{{ message }}</small>
   </div>
