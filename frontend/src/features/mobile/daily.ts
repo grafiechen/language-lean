@@ -75,6 +75,44 @@ export async function acceptPlan(
     return true;
   });
 }
+/** 对当前筛选的有效评分做白名单汇总。只分享日期和计数，不复制词书、逐词反馈和个人原话。 */
+export function filteredSummary(rows: Study["reviews"]) {
+  const dates = [...new Set(rows.map((r) => day(r.reviewedAt)))].sort();
+  return {
+    schemaVersion: "study-filtered-1",
+    timezone: "Asia/Tokyo",
+    firstReviewDay: dates[0] ?? null,
+    lastReviewDay: dates.at(-1) ?? null,
+    days: dates.length,
+    events: rows.length,
+    items: new Set(rows.map((r) => r.wordId)).size,
+    sessions: new Set(rows.map((r) => r.sessionId)).size,
+    responseMs: rows.reduce((n, r) => n + r.durationMs, 0),
+    byMode: choices.flatMap((mode) => {
+      const group = rows.filter((r) => r.mode === mode);
+      if (!group.length) return [];
+      const count = (rating: number) =>
+        group.filter((r) => r.rating === rating).length;
+      return [
+        {
+          mode,
+          label: modes[mode],
+          reviews: group.length,
+          items: new Set(group.map((r) => r.wordId)).size,
+          forgotten: count(1),
+          difficult: count(2),
+          good: count(3),
+          easy: count(4),
+          shadowAttempts: group.reduce(
+            (n, r) => n + (r.shadowAttempts?.length ?? 0),
+            0,
+          ),
+        },
+      ];
+    }),
+  };
+}
+
 /** 东京自然周从周一开始。只分享有效自评的聚合值，不含词句和个人作答。 */
 export function periodSummary(
   s: Study,

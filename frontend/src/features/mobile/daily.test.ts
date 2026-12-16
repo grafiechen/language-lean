@@ -5,11 +5,51 @@ import { accountKey, LearningDatabase } from "../../platform/web/database";
 import { fresh, begin, preview, rate, undo, day, plan } from "./study";
 import {
   dailySummary,
+  filteredSummary,
   parsePlan,
   acceptPlan,
   tomorrow,
   periodSummary,
 } from "./daily";
+it("筛选统计只含日期、时长和计数，同一词两次自评分开计数", () => {
+  const s = fresh();
+  s.items = preview(
+    "word,reading,meaning\n許可,きょか,许可",
+    s,
+    s.decks[0]!,
+  ).accepted;
+  for (const rating of [1, 3] as const) {
+    begin(s, "reading", s.items);
+    rate(
+      s,
+      s.items[0]!.id,
+      rating,
+      "private",
+      500,
+      "sensitive",
+      new Date(rating === 1 ? "2026-12-13T14:59Z" : "2026-12-13T15:00Z"),
+    );
+  }
+  const data = filteredSummary(s.reviews);
+  expect(data).toMatchObject({
+    firstReviewDay: "2026-12-13",
+    lastReviewDay: "2026-12-14",
+    days: 2,
+    events: 2,
+    items: 1,
+    sessions: 2,
+    responseMs: 1000,
+    byMode: [{ mode: "reading", forgotten: 1, good: 1 }],
+  });
+  expect(JSON.stringify(data)).not.toMatch(
+    /private|sensitive|許可|きょか|我的词书|[0-9a-f]{8}-/,
+  );
+  expect(filteredSummary([])).toMatchObject({
+    events: 0,
+    byMode: [],
+    firstReviewDay: null,
+  });
+});
 it("东京周一和月初分别划分报告，不泄漏作答", () => {
   const s = fresh();
   s.items = preview(

@@ -16,7 +16,7 @@ import type {
 } from "../features/dictionary/types";
 import { learningDatabase as db } from "../platform/web/reviewSync";
 import DailyPlanPanel from "../features/mobile/DailyPlanPanel.vue";
-import { periodSummary } from "../features/mobile/daily";
+import { filteredSummary, periodSummary } from "../features/mobile/daily";
 import { wordModes } from "../features/mobile/study";
 import {
   active,
@@ -2086,11 +2086,22 @@ async function search(id?: string, target = 0, query = q.value) {
               {{ mistakes ? "显示全部" : "仅看忘记" }}
             </button>
             <template v-if="filteredLogs.length">
+              <button
+                @click="
+                  download(filteredSummary(filteredLogs), 'study-summary')
+                "
+              >
+                导出脱敏统计
+              </button>
+              <small
+                >仅导出筛选范围内的日期、时长和计数，可用于 ChatGPT
+                复盘。无法用于恢复进度。</small
+              >
               <button @click="exportHistory">
                 导出筛选结果 · {{ filteredLogs.length }} 条
               </button>
               <small
-                >包含所有符合条件的词句与个人作答，不含录音。分享统计请用脱敏报告。</small
+                >明细含个人作答、词句和跟读文本，不含录音。请妥善保管。</small
               >
               <div class="line" v-if="historyPages > 1">
                 <button :disabled="!historyPage" @click="historyPage--">
