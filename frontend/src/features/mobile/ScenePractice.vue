@@ -28,17 +28,28 @@ const action = ref<"scene" | "dialogue" | "split">("scene"),
   message = ref(""),
   lines = ref<Line[]>([]);
 const turns = ref<string[]>([]);
+const reviewing = ref(false);
+const assessment = ref<string[]>([]);
+const conversation = computed(() => [
+  ...turns.value,
+  ...(reply.value.trim() ? ["我：" + reply.value.trim()] : []),
+]);
+const transcript = computed(() => conversation.value.join("\n"));
 const preview = computed(() =>
-  action.value === "dialogue"
-    ? [topic.value.trim(), ...turns.value.slice(-2), reply.value.trim()]
-        .filter(Boolean)
-        .join("\n")
-    : topic.value.trim(),
+  reviewing.value
+    ? topic.value.trim() + "\n" + transcript.value
+    : action.value === "dialogue"
+      ? [topic.value.trim(), ...turns.value.slice(-2), reply.value.trim()]
+          .filter(Boolean)
+          .join("\n")
+      : topic.value.trim(),
 );
-watch([preview, action], () => {
+watch([preview, action, reviewing], () => {
   consent.value = false;
 });
 function clear() {
+  reviewing.value = false;
+  assessment.value = [];
   lines.value = [];
   turns.value = [];
   reply.value = "";
@@ -57,7 +68,10 @@ async function request() {
     busy.value ||
     props.disabled ||
     !topic.value.trim() ||
-    text.length > 500
+    (reviewing.value
+      ? transcript.value.length > 1600 ||
+        !conversation.value.some((t) => t.startsWith("我："))
+      : text.length > 500)
   )
     return;
   if (!navigator.onLine) {
@@ -68,17 +82,58 @@ async function request() {
   consent.value = false;
   try {
     const { content, usd } = await postJson<{
-      content: { lines?: Line[] } & Partial<AiSplit>;
+      content: { lines?: Line[] } & Partial<AiSplit> & Record<string, unknown>;
       usd: number;
     }>("/api/v1/practice", {
       id: crypto.randomUUID(),
-      topic: text,
-      action: action.value,
-      answer: "",
+      topic: reviewing.value ? topic.value.trim() : text,
+      action: reviewing.value ? "dialogueReview" : action.value,
+      answer: reviewing.value ? transcript.value : "",
       confirmed: true,
     });
     if (disposed) return;
-    if (action.value === "split") {
+    if (reviewing.value) {
+      const keys = [
+        "verdict",
+        "explanation",
+        "errorType",
+        "grammar",
+        "corrected",
+        "natural",
+        "kana",
+        "translation",
+        "retest",
+      ];
+      if (
+        keys.some(
+          (k) => typeof content[k] !== "string" || !String(content[k]).trim(),
+        )
+      )
+        throw Error();
+      const labels = [
+        "整体评价",
+        "逐轮反馈",
+        "错误类型",
+        "语法",
+        "修正",
+        "自然表达",
+        "假名",
+        "译文",
+        "独立复测",
+      ];
+      assessment.value = keys.map((k, n) => labels[n] + " · " + content[k]);
+      turns.value = conversation.value;
+      reply.value = "";
+      reviewing.value = false;
+      lines.value.push({
+        word: String(content.natural),
+        meaning: String(content.translation),
+        reading: String(content.kana),
+        notes: String(content.explanation),
+      });
+      message.value = "本次总评估算 $" + usd + "，可编辑自然表达后预览入库。";
+      return;
+    } else if (action.value === "split") {
       if (
         !content.parts ||
         !content.model ||
@@ -134,6 +189,7 @@ async function save() {
         action: action.value,
         topic: topic.value,
         turns: turns.value,
+        assessment: assessment.value,
         lines: lines.value,
       }),
     });
@@ -152,7 +208,7 @@ async function save() {
     <label
       >任务类型<select v-model="action" :disabled="busy || !!lines.length">
         <option value="scene">场景表达 · 三句</option>
-        <option value="dialogue">对话追问 · 一轮</option>
+        <option value="dialogue">多轮对话与总评</option>
         <option value="split">原句拆分</option>
       </select></label
     >
@@ -165,15 +221,34 @@ async function save() {
       />
     </label>
     <p v-for="(t, i) in turns" :key="i">{{ t }}</p>
-    <template v-if="!lines.length || action === 'dialogue'">
+    <section v-if="assessment.length">
+      <h2>对话总评</h2>
+      <p v-for="row in assessment" :key="row">{{ row }}</p>
+    </section>
+    <template v-else-if="!lines.length || action === 'dialogue'">
       <label v-if="action === 'dialogue'"
         >我的回答<textarea v-model="reply" maxlength="300" :disabled="busy" />
       </label>
       <small
-        >发送预览 · {{ preview.length }} / 500
+        >发送预览 ·
+        {{
+          reviewing
+            ? "对话 " + transcript.length + " / 1600"
+            : preview.length + " / 500"
+        }}
         字。请删除身份、客户资料和凭据。</small
       >
       <p style="white-space: pre-wrap">{{ preview }}</p>
+      <button
+        v-if="action === 'dialogue' && turns.length"
+        :disabled="busy"
+        @click="reviewing = !reviewing"
+      >
+        {{ reviewing ? "继续对话" : "结束并预览总评" }}
+      </button>
+      <small v-if="reviewing"
+        >发送全部对话。至少需要一次自己的回答，超长时请先保存场景。总评不会改变复习进度。</small
+      >
       <label
         ><input
           type="checkbox"
@@ -187,12 +262,14 @@ async function save() {
           busy ||
           !topic.trim() ||
           !consent ||
-          preview.length > 500 ||
-          (!!lines.length && !reply.trim())
+          (reviewing
+            ? transcript.length > 1600 ||
+              !conversation.some((t) => t.startsWith('我：'))
+            : preview.length > 500 || (!!turns.length && !reply.trim()))
         "
         @click="request"
       >
-        发送本轮
+        {{ reviewing ? "提交对话总评" : "发送本轮" }}
       </button>
     </template>
     <p role="status">{{ message }}</p>

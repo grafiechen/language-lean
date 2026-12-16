@@ -26,6 +26,9 @@ class DictionaryImportController {
     /** 查看逐条校验结果和文件哈希。 */
     @GetMapping("/{id}")
     DictionaryImportService.BatchView detail(@PathVariable UUID id) { return imports.detail(id); }
+    /** 仅管理员允许下载完整校验报告，报告不含原始词典正文。 */
+    @GetMapping("/{id}/report")
+    List<DictionaryImportService.ReportRow> report(@PathVariable UUID id) { return imports.report(id); }
     /** 确认后批量发布所有 READY 项，重复项仍跳过。 */
     @PostMapping("/{id}/apply")
     DictionaryImportService.BatchView apply(@PathVariable UUID id,

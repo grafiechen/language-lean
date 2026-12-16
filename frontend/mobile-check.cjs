@@ -52,7 +52,8 @@ const entry = {
       let remote = { owner, revision: null, payload: null },
         offline = false;
       let assessments=0
-      await p.route("**/api/**", (r) => {
+      let initialDownload=true
+      await p.route("**/api/**", async (r) => {
         const u = r.request().url();
         const headers = {
           "Access-Control-Allow-Origin": origin,
@@ -63,6 +64,11 @@ const entry = {
         if (r.request().method() === "OPTIONS")
           return r.fulfill({ status: 204, headers });
         if (offline) return r.abort();
+        if(initialDownload && u.endsWith("/mobile") && r.request().method()==="GET"){
+          initialDownload=false
+          await p.getByText("正在读取云端学习记录…").waitFor()
+          assert.equal(await p.getByRole("navigation",{name:"学习导航"}).count(),0)
+        }
         if(u.endsWith("/pronunciation")){
           if(r.request().method()==="GET")return r.fulfill({headers,json:{enabled:true}})
           const body=r.request().postDataJSON()
@@ -87,6 +93,12 @@ const entry = {
             });
           const request = r.request().postDataJSON();
           assert(request.confirmed);
+          if(request.action==="dialogue"){
+            return r.fulfill({headers,json:{content:{lines:[{word:"天気はどうですか。",meaning:"天气如何？",reading:"てんきはどうですか。",notes:"礼貌"}]},usd:0.001}})
+          }
+          if(request.action==="dialogueReview"){
+            assert.equal(request.answer,"对方：天気はどうですか。\n我：雨です。\n对方：天気はどうですか。\n我：晴れです。")
+          }
           const content = request.action==="split"?{model:"local-mock",promptVersion:"ja-split-1",parts:[{text:"雨",role:"名词",difficulty:"basic",start:0,end:1},{text:"です。",role:"礼貌",difficulty:"standard",start:1,end:4}]}:request.action==="scene"?{lines:["雨です。","晴れです。","曇りです。"].map((word,n)=>({word,reading:["あめです。","はれです。","くもりです。"][n],meaning:["下雨。","晴天。","多云。"][n],notes:"礼貌"}))}:request.answer
             ? {
                 verdict: "正确",
@@ -567,6 +579,22 @@ const entry = {
         await p.getByText(/工作汇报 ·/).click()
         await p.getByText(/後ほどご連絡します。/).waitFor()
         await click("场景表达、对话与句子拆分")
+        await p.getByLabel("任务类型").selectOption("dialogue")
+        await p.getByLabel("场景、角色、目标和语体").fill("天气问答")
+        for(const reply of ["","雨です。"]){
+          await p.getByLabel("我的回答",{exact:true}).fill(reply)
+          await p.getByLabel(/同意发送本轮文本/).check()
+          await click("发送本轮")
+        }
+        await p.getByLabel("我的回答",{exact:true}).fill("晴れです。")
+        await click("结束并预览总评")
+        assert(await p.getByText("提交对话总评",{exact:true}).isDisabled())
+        await p.getByLabel(/同意发送本轮文本/).check()
+        await click("提交对话总评")
+        await p.getByText("逐轮反馈 · 礼貌表达").waitFor()
+        await click("保存场景到本机")
+        await p.locator("summary").filter({hasText:"天气问答"}).waitFor()
+        await click("清空本轮建议")
         await p.getByLabel("任务类型").selectOption("split")
         await p.getByLabel("日语原句",{exact:true}).fill("雨です。")
         await p.getByLabel(/同意发送本轮文本/).check()
@@ -582,7 +610,7 @@ const entry = {
         await click("保存场景到本机")
         await p.getByText(/已保存在本机，可从复盘/).waitFor()
         await p.locator("summary").filter({hasText:"说明天气"}).click()
-        await click("编辑为新版本")
+        await p.getByRole("button",{name:"编辑为新版本",exact:true}).click()
         await p.getByLabel("用法说明").first().fill("场景修订")
         await click("另存新版本")
         await p.getByText(/新版本已保存/).waitFor()

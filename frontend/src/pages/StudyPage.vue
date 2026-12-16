@@ -553,6 +553,8 @@ async function prepareOffline() {
   }
 }
 let again = false;
+// 新设备还没有本地快照时，避免在首次拉取完成前导出空备份或开始编辑。
+const firstDownload = ref(false);
 /** 自动重连不阻塞离线评分。不同设备有未合并记录时保留两份。 */
 async function retry() {
   if (!ready.value || owner !== auth.user?.id) return;
@@ -566,6 +568,7 @@ async function retry() {
   }
   const account = scope();
   syncing.value = true;
+  if (!revision) firstDownload.value = true;
   status.value = "同步中";
   try {
     const changed = await sync(db, account);
@@ -605,6 +608,7 @@ async function retry() {
           : "本机保存 · 同步失败";
   } finally {
     syncing.value = false;
+    firstDownload.value = false;
     if (again) {
       again = false;
       void retry();
@@ -1430,6 +1434,7 @@ async function search(id?: string, target = 0, query = q.value) {
         </header>
         <p v-if="msg" role="alert">{{ msg }}</p>
         <p v-if="!ready">{{ msg ? "请刷新后重试" : "读取学习记录…" }}</p>
+        <p v-else-if="firstDownload" role="status">正在读取云端学习记录…</p>
         <template v-else>
           <button v-if="current && page !== 5" class="primary" @click="go(5)">
             继续上轮 · 剩余 {{ session?.queue.length }} 项
@@ -2725,7 +2730,7 @@ async function search(id?: string, target = 0, query = q.value) {
         </template>
       </main>
     </ion-content>
-    <nav v-if="page !== 5" aria-label="学习导航">
+    <nav v-if="ready && !firstDownload && page !== 5" aria-label="学习导航">
       <button
         v-for="(tab, n) in tabs"
         :key="tab"

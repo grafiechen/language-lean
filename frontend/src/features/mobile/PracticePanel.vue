@@ -209,6 +209,7 @@ function describe(entry: PracticeEntry) {
     return [
       r.topic,
       ...r.turns,
+      ...(r.assessment??[]),
       ...r.lines.map((line: Record<string, string>) =>
         [line.word, line.reading, line.meaning, line.notes, line.segmentation]
           .filter(Boolean)

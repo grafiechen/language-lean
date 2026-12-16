@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { getJson, postFile, postJson } from '../../shared/api'
-import type { ImportBatch, ImportBatchSummary } from './types'
+import type { ImportBatch, ImportBatchSummary, ImportRow } from './types'
 
 const batches = ref<ImportBatchSummary[]>([])
 const selected = ref<ImportBatch | null>(null)
@@ -9,6 +9,24 @@ const file = ref<File | null>(null)
 const busy = ref(false)
 const error = ref('')
 const message = ref('')
+const upload = shallowRef<AbortController>()
+onBeforeUnmount(() => upload.value?.abort())
+
+/** 大批次单独下载全部行，列表仍只渲染前 200 行。 */
+async function downloadReport() {
+  const batch=selected.value
+  if (!batch) return
+  await run(async()=>{
+    const rows=await getJson<ImportRow[]>('/api/v1/admin/dictionary/imports/'+batch.id+'/report')
+    const url=URL.createObjectURL(new Blob([JSON.stringify({id:batch.id,sha256:batch.sha256,rows},null,2)],{type:'application/json'}))
+    const a=document.createElement('a')
+    a.href=url
+    a.download='dictionary-report-'+batch.id+'.json'
+    a.click()
+    setTimeout(()=>URL.revokeObjectURL(url),30000)
+    message.value='已生成 '+rows.length+' 行校验报告。'
+  })
+}
 
 /** 页面刷新后仍可重新打开服务端保存的最近导入预览。 */
 async function load() {
@@ -28,7 +46,16 @@ function choose(event: Event) {
 async function preview() {
   if (!file.value) { error.value = '请先选择 JSON 文件。'; return }
   await run(async () => {
-    selected.value = await postFile('/api/v1/admin/dictionary/imports/preview', 'file', file.value!)
+    const controller = new AbortController()
+    upload.value=controller
+    selected.value=null
+    try {
+      selected.value = await postFile('/api/v1/admin/dictionary/imports/preview', 'file', file.value!, {}, controller.signal)
+    } catch (cause) {
+      if (!controller.signal.aborted) throw cause
+      message.value='已停止等待。若服务器已收完文件，刷新批次可找回校验结果。未发布任何词条。'
+      return
+    } finally { upload.value=undefined }
     await load()
     message.value = '校验完成，请核对已存在和无效词条后再确认导入。'
   })
@@ -59,6 +86,11 @@ onMounted(() => run(load))
       <p><a href="/examples/dictionary-import.sample.json" download>下载测试示例 JSON</a></p>
       <label>选择 JSON 文件<input type="file" accept="application/json,.json" :disabled="busy" @change="choose"></label>
       <button :disabled="busy || !file" @click="preview">上传并校验</button>
+      <template v-if="upload">
+        <label>正在上传并校验<progress /></label>
+        <button @click="upload.abort()">取消等待</button>
+      </template>
+      <button v-if="error && file && !selected" :disabled="busy" @click="preview">重新校验</button>
       <p class="note">单个文件最多 10 MB、5000 个词条。JMdict 全量数据使用仓库内的初始化 SQL；其他原始词典需先转换为这里的规范格式。</p>
       <p v-if="error" class="error feedback" role="alert">{{ error }}</p>
       <p v-if="message" class="feedback" role="status">{{ message }}</p>
@@ -66,6 +98,7 @@ onMounted(() => run(load))
 
     <section>
       <h2>最近导入批次</h2>
+      <button :disabled="busy" @click="run(load)">刷新批次</button>
       <p v-if="!batches.length" class="note">还没有导入记录。</p>
       <div class="entry-list">
         <button v-for="batch in batches" :key="batch.id" class="entry-row"
@@ -86,6 +119,7 @@ onMounted(() => run(load))
       </div>
       <p v-if="selected.status === 'APPLIED'">实际发布 {{ selected.importedCount }} 个；确认时新发现已存在 {{ selected.applyDuplicateCount }} 个。</p>
       <button v-else :disabled="busy || !selected.readyCount" @click="apply">确认并发布可导入词条</button>
+      <button :disabled="busy" @click="downloadReport">下载完整校验报告 JSON</button>
       <div class="import-table-wrap"><table>
         <thead><tr><th>行</th><th>词条</th><th>语言</th><th>结果</th><th>说明</th></tr></thead>
         <tbody><tr v-for="row in selected.rows" :key="row.row" :class="rowClass(row.status)">

@@ -80,13 +80,13 @@ export async function putJson<T>(path: string, body: unknown): Promise<T> {
 }
 
 /** 上传文件时让浏览器生成 multipart boundary，并继续使用同一套 CSRF 会话保护。 */
-export async function postFile<T>(path: string, field: string, file: File, values: Record<string, string> = {}): Promise<T> {
+export async function postFile<T>(path: string, field: string, file: File, values: Record<string, string> = {}, signal?: AbortSignal): Promise<T> {
   const token = await csrf()
   const body = new FormData()
   body.append(field, file)
   for (const [name, value] of Object.entries(values)) body.append(name, value)
   return parse<T>(await apiFetch(path, {
-    method: 'POST',
+    method: 'POST', signal,
     headers: { [token.headerName]: token.token }, body,
   }))
 }

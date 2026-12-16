@@ -96,10 +96,10 @@ class PracticeController {
         UUID owner=user.userId();
         if (!available(owner)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         if (task.id()==null || !task.confirmed() || task.topic()==null || task.topic().isBlank() || task.topic().length()>500
-            || task.answer()==null || task.answer().length()>800) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            || task.answer()==null || task.answer().length()>("dialogueReview".equals(task.action())?1600:800)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         String action = task.action()==null ? (task.answer().isBlank() ? "questions" : "grade") : task.action();
-        if (!List.of("questions","grade","scene","dialogue","split").contains(action)
-                || ("grade".equals(action) != !task.answer().isBlank()))
+        if (!List.of("questions","grade","scene","dialogue","dialogueReview","split").contains(action)
+                || (List.of("grade","dialogueReview").contains(action) != !task.answer().isBlank()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         if (!running.compareAndSet(false,true)) throw new ResponseStatusException(HttpStatus.CONFLICT);
         try {
@@ -157,7 +157,7 @@ class PracticeController {
                     }
                     return value;
                 }
-                if ("grade".equals(action) && value.size()==9 && List.of("正确","错误","部分正确","无法判断").contains(value.path("verdict").asString("")) &&
+                if (List.of("grade","dialogueReview").contains(action) && value.size()==9 && List.of("正确","错误","部分正确","无法判断").contains(value.path("verdict").asString("")) &&
                     List.of("corrected","natural","kana","translation","errorType","grammar","explanation","retest").stream()
                     .allMatch(k->value.path(k).isString() && !value.path(k).asString().isBlank() && value.path(k).asString().length()<=1000)) return value;
                 var qs=value.path("questions");

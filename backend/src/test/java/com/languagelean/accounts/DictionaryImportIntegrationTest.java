@@ -40,6 +40,9 @@ class DictionaryImportIntegrationTest {
         var previewResponse = upload(admin, importFile());
         assertEquals(200, previewResponse.statusCode(), previewResponse.body());
         var preview = json.readTree(previewResponse.body());
+        String reportPath = "/api/v1/admin/dictionary/imports/" + preview.get("id").asText() + "/report";
+        assertEquals(403, get(reader, reportPath).statusCode());
+        assertEquals(preview.get("rows"), json.readTree(get(admin, reportPath).body()));
         assertEquals(4, preview.get("totalCount").asInt());
         assertEquals(2, preview.get("readyCount").asInt());
         assertEquals(1, preview.get("duplicateCount").asInt());

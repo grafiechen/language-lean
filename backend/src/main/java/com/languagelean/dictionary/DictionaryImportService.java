@@ -106,6 +106,13 @@ public class DictionaryImportService {
         return view(batches.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "导入批次不存在")));
     }
 
+    /** 返回上传时的逐行快照，确认发布后仍保留原始校验结论。 */
+    @Transactional(readOnly = true)
+    public List<ReportRow> report(UUID id) {
+        var batch = batches.findById(id).orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "导入批次不存在"));
+        return json.readValue(batch.validationReport, ReportPayload.class).rows();
+    }
+
     /** 外部格式不携带内部 UUID；进入规范模型时为读音、词义和例句生成稳定身份。 */
     private DictionaryService.Create toCreate(ImportEntry raw, Source source) {
         if (raw == null) throw bad("词条不能为空");
