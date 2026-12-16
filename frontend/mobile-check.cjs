@@ -27,12 +27,16 @@ const entry = {
 (async () => {
   const port = (process.env.MOBILE_WEBKIT ? 4590 : 4591) + (process.env.SHADOW_ONLY ? 2 : process.env.COURSE_ONLY ? 4 : 0);
   const origin = "http://127.0.0.1:" + port;
+  // 使用发布产物的真实权限策略，避免本地允许录音但部署后被响应头禁止。
+  const policy = fs.readFileSync("dist/_headers","utf8").match(/Permissions-Policy:\s*([^\r\n]+)/)?.[1]
+  assert.equal(policy, "camera=(), microphone=(self), geolocation=()")
+  assert(fs.readFileSync("security-headers.conf","utf8").includes('Permissions-Policy "' + policy + '" always;'))
   const server = await (
     await import("vite")
   ).preview({
     root: ".",
     configFile: false,
-    preview: { host: "127.0.0.1", port, strictPort: true },
+    preview: { host: "127.0.0.1", port, strictPort: true, headers: {"Permissions-Policy":policy} },
   });
   const browser = await (
     process.env.MOBILE_WEBKIT ? webkit : chromium
