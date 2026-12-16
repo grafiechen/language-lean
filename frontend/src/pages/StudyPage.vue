@@ -840,6 +840,24 @@ const filteredLogs = computed(() => {
       (!filterDeck.value || ids.has(r.wordId)),
   );
 });
+const historyPage = ref(0);
+const pageSize = 50;
+const historyPages = computed(() =>
+  Math.ceil(filteredLogs.value.length / pageSize),
+);
+const historyRows = computed(() => {
+  const end = filteredLogs.value.length - historyPage.value * pageSize;
+  return filteredLogs.value.slice(Math.max(0, end - pageSize), end).reverse();
+});
+watch(filteredLogs, () => {
+  historyPage.value = 0;
+});
+/** 导出所有符合筛选的有效事件，不受当前页限制。 */
+function exportHistory() {
+  const ids = new Set(filteredLogs.value.map((r) => r.eventId));
+  if (ids.size)
+    download(report(state.value, "", "9999", undefined, ids), "study-filtered");
+}
 async function start(
   items = [...queue.value.due, ...queue.value.newItems].slice(0, amount.value),
   previewFirst = false,
@@ -2065,12 +2083,32 @@ async function search(id?: string, target = 0, query = q.value) {
               清除筛选 · {{ filteredLogs.length }} 条
             </button>
             <button @click="mistakes = !mistakes">
-              {{ mistakes ? "显示全部" : "仅看忘记" }} · 最近 50 条
+              {{ mistakes ? "显示全部" : "仅看忘记" }}
             </button>
-            <section
-              v-for="r in filteredLogs.slice(-50).reverse()"
-              :key="r.eventId"
-            >
+            <template v-if="filteredLogs.length">
+              <button @click="exportHistory">
+                导出筛选结果 · {{ filteredLogs.length }} 条
+              </button>
+              <small
+                >包含所有符合条件的词句与个人作答，不含录音。分享统计请用脱敏报告。</small
+              >
+              <div class="line" v-if="historyPages > 1">
+                <button :disabled="!historyPage" @click="historyPage--">
+                  上一页
+                </button>
+                <small aria-live="polite"
+                  >{{ historyPage + 1 }} / {{ historyPages }}</small
+                >
+                <button
+                  :disabled="historyPage + 1 >= historyPages"
+                  @click="historyPage++"
+                >
+                  下一页
+                </button>
+              </div>
+            </template>
+            <small v-else>没有符合条件的评分记录。</small>
+            <section v-for="r in historyRows" :key="r.eventId">
               <small
                 >{{ day(r.reviewedAt) }} · {{ modes[r.mode] }} ·
                 {{ labels[r.rating - 1] }} {{ r.errorType }}

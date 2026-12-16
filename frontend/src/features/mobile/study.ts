@@ -654,28 +654,62 @@ export function preservesEpochs(current: Study, next: Study) {
       i.resetHistory.every((v, n) => histories.get(i.id)?.[n] === v),
   );
 }
-export function report(s: Study, from: string, to: string, sessionId?: string) {
+/** 只统计本次导出范围内的有效评分，保留撤销事件供增量恢复。 */
+function sessionStats(reviews: Study["reviews"], removed: Set<string>) {
+  const groups = new Map<string, Study["reviews"]>();
+  for (const review of reviews) {
+    if (removed.has(review.eventId)) continue;
+    const group = groups.get(review.sessionId) ?? [];
+    group.push(review);
+    groups.set(review.sessionId, group);
+  }
+  return Array.from(groups, ([sessionId, rows]) => ({
+    sessionId,
+    modes: [...new Set(rows.map((r) => r.mode))],
+    events: rows.length,
+    items: new Set(rows.map((r) => r.wordId)).size,
+    forgotten: rows.filter((r) => r.rating === 1).length,
+    difficult: rows.filter((r) => r.rating === 2).length,
+    responseMs: rows.reduce((sum, r) => sum + r.durationMs, 0),
+    shadowAttempts: rows.reduce(
+      (sum, r) => sum + (r.shadowAttempts?.length ?? 0),
+      0,
+    ),
+  }));
+}
+
+export function report(
+  s: Study,
+  from: string,
+  to: string,
+  sessionId?: string,
+  selected?: Set<string>,
+) {
   const reviews = s.reviews.filter(
     (r) =>
-      day(r.reviewedAt) >= from &&
-      day(r.reviewedAt) <= to &&
+      (!selected || selected.has(r.eventId)) &&
+      (!from || day(r.reviewedAt) >= from) &&
+      (!to || day(r.reviewedAt) <= to) &&
       (!sessionId || r.sessionId === sessionId),
   );
   const ids = new Set(reviews.map((r) => r.wordId));
+  const eventIds = new Set(reviews.map((r) => r.eventId));
+  const undos = s.undos.filter(
+    (u) =>
+      eventIds.has(u.target) ||
+      (!selected && !sessionId && day(u.at) >= from && day(u.at) <= to),
+  );
   return {
     schemaVersion: "report-1",
     timezone: s.timezone,
+    sessionStats: sessionStats(reviews, new Set(undos.map((u) => u.target))),
     parameters: generatorParameters({
       request_retention: s.retention,
       enable_fuzz: false,
     }),
     items: s.items.filter((i) => ids.has(i.id)),
     reviews,
-    undos: s.undos.filter(
-      (u) =>
-        reviews.some((r) => r.eventId === u.target) ||
-        (!sessionId && day(u.at) >= from && day(u.at) <= to),
-    ),
+    undos,
   };
 }
 

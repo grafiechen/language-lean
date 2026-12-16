@@ -134,6 +134,36 @@ function setup() {
   begin(s, "reading", s.items);
   return s;
 }
+it("报告分轮统计有效事件，筛选导出不带无关撤销，重复导入不重算", () => {
+  const s = setup(),
+    id = s.items[0]!.id;
+  rate(s, id, 2, "", 500, "", now);
+  const first = s.reviews[0]!;
+  begin(s, "reading", s.items);
+  rate(s, id, 3, "", 900, "", new Date(+now + 1000));
+  undo(s);
+  const all = report(s, "", "9999");
+  expect(all.reviews).toHaveLength(2);
+  expect(all.undos).toHaveLength(1);
+  expect(all.sessionStats).toEqual([
+    {
+      sessionId: first.sessionId,
+      modes: ["reading"],
+      events: 1,
+      items: 1,
+      forgotten: 0,
+      difficult: 1,
+      responseMs: 500,
+      shadowAttempts: 0,
+    },
+  ]);
+  const selected = report(s, "", "9999", undefined, new Set([first.eventId]));
+  expect(selected.reviews).toEqual([first]);
+  expect(selected.undos).toEqual([]);
+  expect(mergeReport(mergeReport(fresh(), selected), selected).reviews).toEqual(
+    [first],
+  );
+});
 it("旧词书升级和改名保留归属，删除重建同名书不复用原身份", () => {
   const s = setup(),
     i = s.items[0]!,

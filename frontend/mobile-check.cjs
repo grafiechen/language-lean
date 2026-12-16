@@ -333,7 +333,7 @@ const entry = {
         await p.getByText(/读音 1 \/ 1 已完成/).waitFor();
         await click("统计");
         await p.getByLabel("筛选模式").selectOption("reading");
-        await click("仅看忘记 · 最近 50 条");
+        await click("仅看忘记");
         await p.getByText(/清除筛选 · 1 条/).waitFor();
         await p.getByLabel("评分时所属词书").selectOption({index:1})
         await p.getByText(/评分时 ·/).first().waitFor()
@@ -519,6 +519,40 @@ const entry = {
         await history.getByText(/可能漏读「り」/).first().waitFor()
         await history.locator(".weak").filter({hasText:"发音需练习"}).waitFor()
         await history.getByText("发音 68 / 100").waitFor()
+        await p.getByLabel("筛选模式").selectOption("shadow")
+        const historyFile=p.waitForEvent("download")
+        await click("导出筛选结果 · 1 条")
+        const exportedHistory=JSON.parse(fs.readFileSync(await (await historyFile).path(),"utf8"))
+        assert.deepEqual(exportedHistory.reviews,[shadowLog])
+        assert.equal(exportedHistory.sessionStats[0].shadowAttempts,shadowLog.shadowAttempts.length)
+        assert.equal(exportedHistory.sessionStats[0].events,1)
+        if(width===320){
+          // 独立浏览器只使用模拟接口，验证超过一页时仍能回看和导出最早的事件。
+          const large=await browser.newPage({viewport:{width,height:824},isMobile:true,serviceWorkers:"block"})
+          large.setDefaultTimeout(10000)
+          try {
+            const reviews=Array.from({length:51},(_,n)=>({...shadowLog,eventId:require("node:crypto").randomUUID(),response:"回看样本"+(100+n),reviewedAt:new Date(Date.parse(shadowLog.reviewedAt)+n*1000).toISOString()}))
+            const fixture={...remote,payload:{...remote.payload,reviews,undos:[],session:null}}
+            await large.route("**/api/**",r=>{
+              const url=r.request().url()
+              return r.fulfill({json:url.endsWith("/mobile")?fixture:url.endsWith("/csrf")?{headerName:"X-CSRF",token:"test"}:url.includes("/auth/me")?{id:owner,username:"test",roles:[]}:[]})
+            })
+            await large.goto(origin+"/study")
+            await large.getByText(/已同步/).first().waitFor()
+            await large.getByText("统计",{exact:true}).first().click()
+            await large.getByText(/回看样本150/).waitFor()
+            await large.getByText("下一页",{exact:true}).click()
+            await large.getByText(/回看样本100/).waitFor()
+            const file=large.waitForEvent("download")
+            await large.getByText("导出筛选结果 · 51 条").click()
+            const all=JSON.parse(fs.readFileSync(await (await file).path()))
+            assert.equal(all.reviews.length,51)
+            assert.equal(all.sessionStats[0].items,1)
+            await large.getByLabel("筛选模式").selectOption("shadow")
+            await large.getByText(/回看样本150/).waitFor()
+          } catch(e){console.log((await large.locator("main").innerText()).slice(0,650));throw e} finally {await large.close()}
+        }
+        await p.getByLabel("筛选模式").selectOption("")
         assert.equal(assessments,1)
         await click("学习")
         if(process.env.SHADOW_ONLY){
