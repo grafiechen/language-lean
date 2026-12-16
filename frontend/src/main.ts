@@ -15,6 +15,20 @@ import { registerOfflineShell } from './platform/web/offlineShell'
 
 registerOfflineShell()
 
+// 首次导航失败时保留 HTML 启动画面。运行中的页面只提示，不强制刷新未完成的练习。
+window.addEventListener('vite:preloadError', () => {
+  if (!document.querySelector('#app[data-v-app]') || document.getElementById('asset-notice')) return
+  const notice = document.createElement('div')
+  notice.id = 'asset-notice'
+  notice.setAttribute('role', 'alert')
+  notice.textContent = '页面资源暂时不可用。请先保存当前进度，联网后重新加载。'
+  const close = document.createElement('button')
+  close.textContent = '知道了'
+  close.onclick = () => notice.remove()
+  notice.append(close)
+  document.body.append(notice)
+})
+
 const pinia = createPinia()
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),

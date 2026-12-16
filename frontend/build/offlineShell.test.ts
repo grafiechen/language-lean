@@ -4,8 +4,8 @@ import { renderWorker } from './offlineShell'
 
 it('离线检查能发现缺失文件，联网仅补齐清单中的公开资源', async () => {
   const { listeners, open } = worker()
-  const addAll = vi.fn()
-  open.mockResolvedValue({ keys: async () => [{url:'https://example.test/index.html'}], addAll })
+  const put = vi.fn()
+  open.mockResolvedValue({ keys: async () => [{url:'https://example.test/index.html'}], put })
   for (const repair of [false, true]) {
     const postMessage = vi.fn()
     let done: Promise<void> | undefined
@@ -14,22 +14,43 @@ it('离线检查能发现缺失文件，联网仅补齐清单中的公开资源'
     await done
     expect(postMessage).toHaveBeenCalledWith(repair)
   }
-  expect(addAll).toHaveBeenCalledTimes(1)
-  expect(addAll.mock.calls[0][0].map((r:Request)=>r.url)).toEqual(['https://example.test/assets/app.js'])
+  expect(put).toHaveBeenCalledTimes(1)
+  expect(put.mock.calls[0][0].url).toBe('https://example.test/assets/app.js')
 })
 
 /** 在隔离 Worker 环境验证请求边界，避免私有 API 混入公共缓存。 */
 function worker() {
   const listeners: Record<string, (event: unknown) => void> = {}
   const match = vi.fn().mockResolvedValue(new Response('static shell'))
-  const open = vi.fn().mockResolvedValue({ match, addAll: vi.fn() })
+  const put = vi.fn()
+  const open = vi.fn().mockResolvedValue({ match, put })
+  const fetch = vi.fn(async (request:Request) => request.url.endsWith('.js')
+    ? new Response('app',{headers:{'content-type':'text/javascript'}})
+    : new Response('<script src="/assets/app.js"></script>',{headers:{'content-type':'text/html'}}))
   runInNewContext(renderWorker('test', ['/index.html', '/assets/app.js']), {
     self: { location: { origin: 'https://example.test' }, clients: { claim: vi.fn() },
       addEventListener: (type: string, listener: (event: unknown) => void) => { listeners[type] = listener } },
-    caches: { open, keys: vi.fn().mockResolvedValue([]), delete: vi.fn() }, URL, Request, Response, fetch: vi.fn(),
+    caches: { open, keys: vi.fn().mockResolvedValue([]), delete: vi.fn() }, URL, Request, Response, fetch, setTimeout:queueMicrotask,
   })
-  return { listeners, match, open }
+  return { listeners, match, open, put, fetch }
 }
+it('入口短暂 404 只重试该文件，其他资源不重复下载', async () => {
+  const {listeners, fetch, put} = worker()
+  fetch.mockResolvedValueOnce(new Response('missing',{status:404}))
+  let done: Promise<void> | undefined
+  listeners.install({waitUntil: (p:Promise<void>) => {done=p}})
+  await done
+  expect(fetch).toHaveBeenCalledTimes(3)
+  expect(put).toHaveBeenCalledTimes(2)
+})
+it('旧入口与新清单不匹配时拒绝激活，不能把错误页作为脚本缓存', async () => {
+  const {listeners, fetch, put} = worker()
+  fetch.mockImplementation(async () => new Response('<script src="/assets/old.js"></script>',{headers:{'content-type':'text/html'}}))
+  let done: Promise<void> | undefined
+  listeners.install({waitUntil: (p:Promise<void>) => {done=p}})
+  await expect(done).rejects.toThrow()
+  expect(put).not.toHaveBeenCalled()
+})
 it('does not intercept authentication, private audio, mutations, external URLs or unknown files', () => {
   const { listeners, open } = worker()
   for (const request of [

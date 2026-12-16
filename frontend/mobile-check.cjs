@@ -171,8 +171,18 @@ const entry = {
         );
       };
       try {
-        await p.goto(origin+"/study");
+        if(width===320 && !process.env.MOBILE_WEBKIT){
+          // 首次入口不可用时仍有可操作的重试入口，不清除学习数据。
+          await p.route("**/assets/index-*.js",r=>r.fulfill({status:404,body:"missing"}),{times:1})
+          await p.goto(origin+"/study")
+          await p.getByText("重新加载",{exact:true}).click()
+        }else await p.goto(origin+"/study");
         await p.getByText(/今日已评/).waitFor();
+        if(width===320){
+          await p.evaluate(()=>window.dispatchEvent(new Event("vite:preloadError")))
+          await p.locator("#asset-notice button").click()
+          await p.getByText(/今日已评/).waitFor()
+        }
         await p.waitForTimeout(300);
         assert(
           await p

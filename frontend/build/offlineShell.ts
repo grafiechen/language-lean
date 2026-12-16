@@ -8,6 +8,32 @@ export function renderWorker(version: string, files: string[]): string {
   return `
 const CACHE = 'language-lean-shell-${version}';
 const FILES = ${JSON.stringify(files)};
+// 发布传播期间入口与分块可能来自不同版本。校验入口并只重试失败的公开文件。
+async function fill(cache, paths) {
+  await Promise.all(paths.map(async path => {
+    const request = new Request(new URL(path, self.location.origin), { credentials: 'omit', cache: 'reload' });
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await fetch(request);
+        if (!response.ok || response.status === 206) throw Error('Incomplete asset');
+        const type = response.headers.get('content-type') || '';
+        if ((path.endsWith('.js') && !type.includes('javascript')) ||
+            (path.endsWith('.css') && !type.includes('text/css'))) throw Error('Unexpected asset type');
+        if (path === '/index.html') {
+          const html = await response.clone().text();
+          const refs = [...html.matchAll(/(?:src|href)=["']([/]assets[/][^"']+)["']/g)].map(m => m[1]);
+          if (!type.includes('text/html') || !refs.some(name => name.endsWith('.js')) ||
+              refs.some(name => !FILES.includes(name))) throw Error('Entry version mismatch');
+        }
+        await cache.put(request, response);
+        return;
+      } catch (error) {
+        if (attempt >= 2 || self.navigator?.onLine === false) throw error;
+        await new Promise(resolve => setTimeout(resolve, attempt ? 2500 : 500));
+      }
+    }
+  }));
+}
 // 只允许检查和补齐本版本的公开资源，消息不能指定 URL。
 self.addEventListener('message', event => {
   const port = event.ports[0];
@@ -18,7 +44,7 @@ self.addEventListener('message', event => {
       const present = new Set((await cache.keys()).map(r => new URL(r.url).pathname));
       const missing = FILES.filter(path => !present.has(path));
       if (missing.length && event.data.repair === true) {
-        await cache.addAll(missing.map(path => new Request(new URL(path, self.location.origin), { credentials: 'omit', cache: 'reload' })));
+        await fill(cache, missing);
       }
       port.postMessage(!missing.length || event.data.repair === true);
     } catch { port.postMessage(false); }
@@ -27,7 +53,7 @@ self.addEventListener('message', event => {
 // 新版本等待旧页面关闭，避免训练中途强制刷新和混用脚本。
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);
-  await cache.addAll(FILES.map(url => new Request(url, { credentials: 'omit', cache: 'reload' })));
+  await fill(cache, FILES);
 })()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
   for (const key of await caches.keys()) if (key.startsWith('language-lean-shell-') && key !== CACHE) await caches.delete(key);
