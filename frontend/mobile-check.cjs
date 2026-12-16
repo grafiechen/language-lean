@@ -25,7 +25,7 @@ const entry = {
   currentRevision: 2,
 };
 (async () => {
-  const port = (process.env.MOBILE_WEBKIT ? 4590 : 4591) + (process.env.SHADOW_ONLY ? 2 : 0);
+  const port = (process.env.MOBILE_WEBKIT ? 4590 : 4591) + (process.env.SHADOW_ONLY ? 2 : process.env.COURSE_ONLY ? 4 : 0);
   const origin = "http://127.0.0.1:" + port;
   const server = await (
     await import("vite")
@@ -167,6 +167,7 @@ const entry = {
         if (process.env.CAPTURE_STUDY)
           await p.screenshot({ path: "../.cache/home" + width + ".png" });
         if (!process.env.PODCAST_ONLY) {
+        if(!process.env.COURSE_ONLY){
         await click("词库");
         await click("查辞书");
         await p.locator("form input").fill("きょか");
@@ -555,9 +556,45 @@ const entry = {
           console.log("offline MP3 seconds", durations);
         }
         await click("首页");
+        }
         await click("语法与动词");
+        assert.equal(await p.locator(".course .row").count(),10)
+        await p.getByRole("combobox",{name:/训练模式/}).selectOption("gap")
+        await p.locator(".course .row").first().click()
+        await p.getByText(/音楽を聞き＿＿歩きます/).waitFor()
+        await click("显示答案")
+        await click("记得")
+        await p.getByText(/已评 1 次/).waitFor()
+        await click("首页")
+        await click("语法与动词")
+        await p.getByRole("combobox",{name:/训练模式/}).selectOption("shadow")
+        await p.locator(".course .row").first().click()
+        await p.getByPlaceholder("识别结果，可修正或用键盘听写").waitFor()
+        await click("显示答案")
+        await p.getByText(/音楽を聞きながら歩きます/).first().waitFor()
+        await click("记得")
+        await p.getByText(/已评 1 次/).waitFor()
+        await click("首页")
+        await click("语法与动词")
+        await click("数字")
+        await p.locator(".course input[type=number]").first().fill("24")
+        await click("查看完整表")
+        if(process.env.COURSE_ONLY) await p.screenshot({path:"../.cache/numbers-"+width+".png"})
+        await p.getByText("にじゅうよっか",{exact:true}).waitFor()
+        await p.getByRole("combobox",{name:/训练模式/}).selectOption("listening")
+        await click("24日 的读音")
+        await p.getByText("请听日语",{exact:true}).waitFor()
+        await click("显示答案")
+        await click("记得")
+        await p.getByText(/已评 1 次/).waitFor()
+        await click("首页")
+        await click("语法与动词")
         await click("动词");
+        await p.getByLabel("动词分类").selectOption("五段特例")
+        await p.getByLabel("指定活用").selectOption("て")
+        assert.equal(await p.locator(".course .row").count(),1)
         await click("查看完整表");
+        if(process.env.COURSE_ONLY) await p.screenshot({path:"../.cache/verbs-"+width+".png"})
         await p.getByText("行く · 五段特例 → て", { exact: true }).click();
         await click("显示答案");
         await p
@@ -566,6 +603,11 @@ const entry = {
           .waitFor();
         await click("记得");
         await p.getByText(/已评 1 次/).waitFor();
+        if(process.env.COURSE_ONLY){
+          console.log(width,"courses passed")
+          await p.close()
+          continue
+        }
         await click("设置");
         await click("AI 练习与预算");
         await p.getByText("local-mock").waitFor();

@@ -152,9 +152,23 @@ function collectSentence(text: string, source: string) {
   });
 }
 import { exerciseItems, type Exercise } from "../features/mobile/courses";
-async function train(course: string, rows: Exercise[]) {
-  if (await change((s) => begin(s, "recall", exerciseItems(s, course, rows)))) {
-    mode.value = "recall";
+async function train(
+  course: string,
+  rows: Exercise[],
+  target:
+    | "recall"
+    | "meaning"
+    | "listening"
+    | "shadow"
+    | "puzzle"
+    | "compose" = "recall",
+) {
+  if (
+    await change((s) =>
+      begin(s, target, exerciseItems(s, course, rows, target)),
+    )
+  ) {
+    mode.value = target;
     reset();
     go(5);
   }

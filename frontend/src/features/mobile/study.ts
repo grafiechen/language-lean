@@ -475,6 +475,13 @@ export function rate(
   advance(session);
 }
 export function answer(i: Item, m: Mode) {
+  if (
+    m === "recall" &&
+    i.tags === "语法接续" &&
+    i.source === "内置专项练习" &&
+    i.notes
+  )
+    return i.notes.split("\n")[0]!;
   return m === "reading"
     ? i.reading
     : ["compose", "recall", "shadow", "puzzle"].includes(m)
