@@ -47,6 +47,18 @@ const entry = {
         colorScheme: width === 320 ? "dark" : "light",
       });
       p.on("pageerror", (e) => console.log(e.message));
+      if (!process.env.MOBILE_WEBKIT && width === 320) {
+        await p.addInitScript(() => {
+          if (sessionStorage.shellInterrupted) return
+          const workers = navigator.serviceWorker
+          const register = workers.register.bind(workers)
+          workers.register = (...args) => {
+            if (sessionStorage.shellInterrupted) return register(...args)
+            sessionStorage.shellInterrupted = "1"
+            return Promise.reject(new Error("首次注册时断网"))
+          }
+        })
+      }
       p.setDefaultTimeout(10000);
       const owner = "00000000-0000-4000-8000-000000000001";
       let remote = { owner, revision: null, payload: null },
@@ -202,6 +214,7 @@ const entry = {
           if(!process.env.MOBILE_WEBKIT){
             await click("检查离线准备")
             await p.getByText(/可离线学习 · 本机已保存/).waitFor()
+            if(width===320) assert.equal(await p.evaluate(()=>sessionStorage.shellInterrupted),"1")
           }
           await p.getByLabel("例句音源").selectOption("system")
           await p.waitForTimeout(250)

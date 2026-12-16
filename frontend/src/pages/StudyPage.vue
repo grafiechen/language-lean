@@ -550,7 +550,9 @@ async function prepareOffline() {
   const stamp = epoch,
     account = scope();
   checking.value = true;
-  shellStatus.value = "正在检查离线启动文件…";
+  shellStatus.value = navigator.serviceWorker && !navigator.serviceWorker.controller
+    ? "正在准备首次离线启动，请保持联网并停留在此页…"
+    : "正在检查离线启动文件…";
   try {
     const shell = await checkStudyShell(navigator.onLine);
     const accounts = await availableCachedAccounts(account.serverId);
