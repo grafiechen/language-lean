@@ -82,6 +82,7 @@ const auth = useAuth(),
 import { splitSentence, shuffle } from "../features/mobile/puzzle";
 import ShadowRecognition from "../features/mobile/ShadowRecognition.vue";
 import ShadowResult from "../features/mobile/ShadowResult.vue";
+import ShadowHistory from "../features/mobile/ShadowHistory.vue";
 import { compareShadow } from "../features/mobile/shadow";
 import type { Assessment } from "../features/mobile/pronunciation";
 import type { ShadowAttempt } from "../features/mobile/study";
@@ -550,9 +551,10 @@ async function prepareOffline() {
   const stamp = epoch,
     account = scope();
   checking.value = true;
-  shellStatus.value = navigator.serviceWorker && !navigator.serviceWorker.controller
-    ? "正在准备首次离线启动，请保持联网并停留在此页…"
-    : "正在检查离线启动文件…";
+  shellStatus.value =
+    navigator.serviceWorker && !navigator.serviceWorker.controller
+      ? "正在准备首次离线启动，请保持联网并停留在此页…"
+      : "正在检查离线启动文件…";
   try {
     const shell = await checkStudyShell(navigator.onLine);
     const accounts = await availableCachedAccounts(account.serverId);
@@ -2085,27 +2087,11 @@ async function search(id?: string, target = 0, query = q.value) {
                 r.response || "口头自评"
               }}
               → {{ r.correctAnswer }}
-              <details v-if="r.shadowAttempts?.length">
-                <summary>跟读对照 · {{ r.shadowAttempts.length }} 次</summary>
-                <div v-for="(a, n) in r.shadowAttempts" :key="n">
-                  <b>第 {{ n + 1 }} 次 · {{ a.speed }}×</b>
-                  <p v-if="a.transcript">
-                    浏览器识别 · {{ a.transcript }} · {{ a.difference }}
-                    {{ a.contentScore ?? "—" }}
-                  </p>
-                  <p v-if="a.corrected && a.corrected !== a.transcript">
-                    输入 · {{ a.corrected }}
-                  </p>
-                  <p v-if="a.pronunciation">
-                    发音 {{ a.pronunciation.score }} ·
-                    {{
-                      a.pronunciation.words
-                        .map((w) => w.word + " " + (w.score ?? "—"))
-                        .join(" · ")
-                    }}
-                  </p>
-                </div>
-              </details>
+              <ShadowHistory
+                v-if="r.shadowAttempts?.length"
+                :attempts="r.shadowAttempts"
+                :word="r.correctAnswer"
+              />
               <button
                 v-if="
                   !current &&

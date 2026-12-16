@@ -6,6 +6,7 @@ const props = defineProps<{
   word: string;
   reading: string;
   answer: string;
+  saved?: { contentScore: number | null; difference: string };
 }>();
 const result = computed(() =>
   compareShadow(props.raw || props.answer, props.word, props.reading),
@@ -13,8 +14,8 @@ const result = computed(() =>
 </script>
 <template>
   <div class="result">
-    <strong v-if="raw && result.score !== null"
-      >内容匹配 {{ result.score }} / 100</strong
+    <strong v-if="raw && (saved ? saved.contentScore : result.score) !== null"
+      >内容匹配 {{ saved ? saved.contentScore : result.score }} / 100</strong
     >
     <small v-if="raw">语音识别原文 · {{ raw }}</small>
     <small v-if="answer !== raw">手动输入 · {{ answer }}</small>
@@ -25,7 +26,9 @@ const result = computed(() =>
       >
     </p>
     <b>{{
-      raw ? result.message : result.message.replace("识别内容", "输入内容")
+      raw
+        ? saved?.difference || result.message
+        : result.message.replace("识别内容", "输入内容")
     }}</b>
     <small
       >按文字差异计算，忽略标点及假名书写差异。识别也可能出错，不代表音高或重音水平。</small
