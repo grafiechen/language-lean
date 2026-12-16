@@ -1,13 +1,13 @@
 import { expect, it } from "vitest";
 import {
-  addFoundation,
-  inBookOrder,
+  foundationItems,
+  keepRound,
   selection,
   names,
   sizes,
   route,
 } from "./foundation";
-import { begin, booksOf, fresh, plan, rate, restore } from "./study";
+import { begin, fresh, plan, rate, restore } from "./study";
 
 it("七份词单都来自稳定辞典义项，纯假名没有汉字，同音词分开", () => {
   const s = fresh();
@@ -43,42 +43,47 @@ it("七份词单都来自稳定辞典义项，纯假名没有汉字，同音词�
       .map((r) => r.reading)
       .sort(),
   ).toEqual(["いちにち", "ついたち"]);
-  addFoundation(s, all);
-  expect(restore(s).items).toHaveLength(rows.length);
   expect(
-    names.map(
-      (name) => s.items.filter((r) => booksOf(r).includes(name)).length,
-    ),
+    names.map((_, n) => foundationItems(s, selection([n]).seeds).length),
   ).toEqual(sizes);
+  expect(s).toEqual(fresh());
 });
-it("重复加入不修改个人数据，复用原评分，生活、假名和混合词单共享同一张卡", () => {
+it("共用范围复用旧卡和个人修改，账号之间隔离", () => {
   const s = fresh();
-  addFoundation(s, [0]);
-  const item = s.items.find((r) => r.word === "パン")!;
-  item.meaning = "个人释义";
-  item.example = "朝はパンを食べます。";
+  const item = foundationItems(s, selection([0]).seeds).find(
+    (i) => i.word === "パン",
+  )!;
+  item.deck = names[0]!;
+  keepRound(s, [item]);
+  const card = s.items[0]!;
+  card.meaning = "个人释义";
+  card.example = "朝はパンを食べます。";
   begin(s, "listening", [item]);
   const now = new Date();
   rate(s, item.id, 3, "", 500, "", now);
   const before = structuredClone(s.reviews);
-  const mixed = addFoundation(s, [0, 3, 4]);
-  expect(s.items.filter((i) => i.sourceId === item.sourceId)).toHaveLength(1);
-  const previous = structuredClone(s);
-  expect(addFoundation(s, [0, 3, 4])).toMatchObject({ added: 0, linked: 0 });
-  expect(s).toEqual(previous);
-  expect(s.reviews).toEqual(before);
-  expect(item.meaning).toBe("个人释义");
-  for (const book of [names[0]!, names[3]!, names[4]!, mixed.label]) {
-    expect(booksOf(item)).toContain(book);
+  for (const group of [[0], [3], [4], [0, 3, 4]]) {
+    const items = foundationItems(s, selection(group).seeds);
+    const same = items.find((i) => i.id === item.id)!;
+    expect(same.meaning).toBe("个人释义");
+    keepRound(s, [same]);
     expect(
-      plan(s, "listening", book, new Date("2099-01-01")).due.map((i) => i.id),
+      plan({ ...s, items }, "listening", "", new Date("2099-01-01")).due.map(
+        (i) => i.id,
+      ),
     ).toEqual([item.id]);
   }
+  expect(restore(s).items).toHaveLength(1);
+  expect(s.reviews).toEqual(before);
+  expect(
+    foundationItems(fresh(), selection([0]).seeds).find((i) => i.id === item.id)
+      ?.meaning,
+  ).toBe(item.meaning);
 });
 it("提前选专项不打乱主线新词，按顺序穿插生活词", () => {
   const s = fresh();
-  addFoundation(s, [6]);
-  const { label } = addFoundation(s, route);
+  keepRound(s, foundationItems(s, selection([6]).seeds).slice(0, 2));
+
   const rows = selection(route).seeds;
   expect(rows[3]!.groups).toContain(3);
   expect(rows[3]!.level).toBe("");
@@ -86,8 +91,10 @@ it("提前选专项不打乱主线新词，按顺序穿插生活词", () => {
   expect([...new Set(grades)]).toEqual(["N5", "N4", "N3"]);
   expect(grades).toEqual([...grades].sort().reverse());
   expect(
-    plan(inBookOrder(s, label), "listening", label).newItems.map(
-      (i) => i.sourceId,
-    ),
+    plan(
+      { ...s, items: foundationItems(s, rows) },
+      "listening",
+      "",
+    ).newItems.map((i) => i.sourceId),
   ).toEqual(rows.slice(0, 20).map((r) => r.sourceId));
 });

@@ -25,7 +25,7 @@ const entry = {
   currentRevision: 2,
 };
 (async () => {
-  const port = (process.env.MOBILE_WEBKIT ? 4590 : 4591) + (process.env.SHADOW_ONLY ? 2 : process.env.COURSE_ONLY ? 4 : 0);
+  const port = (process.env.MOBILE_WEBKIT ? 4590 : 4591) + (process.env.FOUNDATION_ONLY ? 6 : process.env.SHADOW_ONLY ? 2 : process.env.COURSE_ONLY ? 4 : 0);
   const origin = "http://127.0.0.1:" + port;
   // 使用发布产物的真实权限策略，避免本地允许录音但部署后被响应头禁止。
   const policy = fs.readFileSync("dist/_headers","utf8").match(/Permissions-Policy:\s*([^\r\n]+)/)?.[1]
@@ -203,9 +203,10 @@ const entry = {
           const n5=pack.filter(v=>v.groups.includes(0))
           await click("日语基础词单")
           await p.getByText("去重后 "+n5.length+" 词").waitFor()
-          await click("加入并选择学习模式")
+          await click("使用共用词单")
           await p.getByText("开始学习 · 到期优先").waitFor()
-          assert.equal(await p.locator("select").first().inputValue(),"N5 常用词")
+          assert.equal(await p.locator("select").first().inputValue(),"shared:0")
+          assert.equal(remote?.payload?.items?.length??0,0)
           await p.getByLabel("本轮数量").fill("1")
           await click("开始学习 · 到期优先")
           await p.getByText("请听日语",{exact:true}).waitFor()
@@ -214,19 +215,26 @@ const entry = {
           await p.getByText(/已评 1 次/).waitFor()
           await p.waitForTimeout(500)
           const old=remote.payload
-          assert.equal(old.items.length,n5.length)
+          assert.equal(old.items.length,1)
           assert.equal(old.reviews.length,1)
           await click("词库")
           await click("日语基础词单")
           await click("选择主线")
           for(const label of ["高频纯假名","副词与拟声拟态","日本 IT 工作"])await click(label)
           await p.getByText("去重后 "+pack.length+" 词").waitFor()
-          await click("加入并选择学习模式")
+          await click("使用共用词单")
           await p.waitForTimeout(800)
-          assert.equal(remote.payload.items.length,pack.length)
+          assert.equal(remote.payload.items.length,1)
           assert.deepEqual(remote.payload.reviews,old.reviews)
           await p.reload()
           await p.getByText("开始学习 · 到期优先").waitFor()
+          assert.equal(await p.locator("select").first().inputValue(),"shared:0,1,2,3,4,5,6")
+          const bookSelect=p.locator("select").first()
+          await bookSelect.selectOption("shared:1")
+          await p.waitForURL(/foundation=1(?:&|$)/)
+          await bookSelect.selectOption("")
+          await p.waitForURL(url=>!url.searchParams.has("foundation"))
+          assert.deepEqual(remote.payload,old)
           console.log(width,"foundation passed",pack.length)
           await p.close()
           continue

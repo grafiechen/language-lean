@@ -1,5 +1,5 @@
 import raw from "./foundation.json?raw";
-import { booksOf, type Study, type Item } from "./study";
+import { type Study, type Item } from "./study";
 
 /** 来源为当前仓库辞典快照。sourceId 与手动收藏使用的「词条 UUID/义项 UUID」一致。 */
 type Seed = Pick<
@@ -67,9 +67,8 @@ export function selection(input: number[]) {
   return { groups, label, seeds: [...picked.values()] };
 }
 
-/** 仅追加词书关联。保留用户 UUID、例句、个人译文、归档标记及全部复习历史。 */
-export function addFoundation(s: Study, input: number[]) {
-  const { groups, label, seeds } = selection(input);
+/** 按共用词单顺序投影本账号卡片，浏览和切换词单不写入个人数据。 */
+export function foundationItems(s: Study, seeds: Seed[]): Item[] {
   const ids = new Set(s.items.map((i) => i.id));
   const refs = new Map(
     s.items
@@ -83,32 +82,17 @@ export function addFoundation(s: Study, input: number[]) {
       .filter((i) => i.kind === "word" && !i.sourceId)
       .map((i) => [signature(i), i]),
   );
-  let added = 0,
-    reused = 0,
-    linked = 0,
-    archived = 0;
-  for (const name of new Set([...groups.map((n) => names[n]!), label]))
-    if (!s.decks.includes(name)) s.decks.push(name);
-  for (const seed of seeds) {
+  let deck = "基础词单练习记录";
+  while (
+    s.decks.includes(deck) &&
+    s.items.some((i) => i.deck === deck && !i.tags.startsWith("日语基础"))
+  )
+    deck += "·";
+  return seeds.map((seed): Item => {
     const { sourceId, word, reading, meaning, level } = seed;
-    const decks = [
-      ...new Set([
-        ...groups.filter((n) => seed.groups.includes(n)).map((n) => names[n]!),
-        label,
-      ]),
-    ];
     const existing = refs.get(sourceId) ?? personal.get(signature(seed));
-    if (existing) {
-      reused++;
-      if (existing.archived) archived++;
-      const extra = decks.filter((name) => !booksOf(existing).includes(name));
-      if (extra.length) {
-        existing.also = [...(existing.also ?? []), ...extra];
-        linked++;
-      }
-      continue;
-    }
-    s.items.push({
+    if (existing) return existing;
+    return {
       id: ids.has(seed.id) ? crypto.randomUUID() : seed.id,
       sourceId,
       word,
@@ -116,8 +100,8 @@ export function addFoundation(s: Study, input: number[]) {
       meaning,
       level,
       kind: "word",
-      deck: decks[0]!,
-      also: decks.slice(1),
+      deck,
+      also: [],
       tags: ["日语基础", ...seed.topics].join(" "),
       example: "",
       archived: false,
@@ -127,10 +111,19 @@ export function addFoundation(s: Study, input: number[]) {
         (seed.edited ? " · 学习用编校" : "") +
         (level ? " · 参考分级 Waller / stephenmk" : "") +
         " · CC BY-SA 4.0",
-    });
-    added++;
+    };
+  });
+}
+
+/** 只为本轮新增卡片保留快照，供离线恢复、复习历史和统一复习使用。 */
+export function keepRound(s: Study, items: Item[]) {
+  const ids = new Set(s.items.map((i) => i.id));
+  for (const item of items) {
+    if (ids.has(item.id)) continue;
+    if (!s.decks.includes(item.deck)) s.decks.push(item.deck);
+    s.items.push(structuredClone(item));
+    ids.add(item.id);
   }
-  return { added, reused, archived, linked, label };
 }
 
 /** 先收藏的词仍按本词单优先级进入新学队列。只排序副本，复习到期时间由原调度器决定。 */

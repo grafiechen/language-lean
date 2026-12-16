@@ -64,7 +64,8 @@ import {
 import { ApiError } from "../shared/api";
 import { candidates } from "../features/mobile/dictionary";
 import {
-  addFoundation,
+  foundationItems,
+  keepRound,
   inBookOrder,
   names as foundationNames,
   route as foundationRoute,
@@ -310,10 +311,41 @@ const missedRound = computed(() => {
   );
 });
 /** 同一批有效历史只排序一次，撤销、重连和到期刷新后重算。 */
-function scheduleFor(book: string) {
+
+const shared = computed(() => {
+  const key = route.query.foundation;
+  return [1, 5, 9, 13, 16].includes(page.value) &&
+    typeof key === "string" &&
+    /^[0-6](,[0-6]){0,6}$/.test(key)
+    ? selection(key.split(",").map(Number))
+    : null;
+});
+const sharedPrefix = computed(() => {
+  let prefix = "shared:";
+  while (state.value.decks.some((d) => d.startsWith(prefix))) prefix += ":";
+  return prefix;
+});
+const chosenBook = computed({
+  get: () =>
+    shared.value
+      ? sharedPrefix.value + shared.value.groups.join(",")
+      : deck.value,
+  set: (value: string) => {
+    if (value.startsWith(sharedPrefix.value)) {
+      deck.value = "";
+      go(page.value, value.slice(sharedPrefix.value.length));
+    } else {
+      deck.value = value;
+      if (shared.value) go(page.value, "");
+    }
+  },
+});
+function scheduleFor(book: string, common?: ReturnType<typeof selection>) {
   const now = new Date(clock.value);
   const history = logs.value;
-  const ordered = inBookOrder(state.value, book);
+  const ordered = common
+    ? { ...state.value, items: foundationItems(state.value, common.seeds) }
+    : inBookOrder(state.value, book);
   return new Map(choices.map((m) => [m, plan(ordered, m, book, now, history)]));
 }
 const allPlans = computed(() => scheduleFor(""));
@@ -358,7 +390,11 @@ async function continuous(tasks: typeof dueTasks.value, retraining = false) {
   }
 }
 const schedules = computed(() =>
-  deck.value ? scheduleFor(deck.value) : allPlans.value,
+  shared.value
+    ? scheduleFor("", shared.value)
+    : deck.value
+      ? scheduleFor(deck.value)
+      : allPlans.value,
 );
 const overview = computed(() =>
   [true, false].map((word) => {
@@ -499,11 +535,19 @@ function resumeDraft() {
 const issue = (e: unknown) => {
   msg.value = e instanceof Error ? e.message.slice(0, 180) : "操作失败，请重试";
 };
-function go(n: number) {
+function go(
+  n: number,
+  foundation = [1, 5, 9, 13, 16].includes(n)
+    ? (shared.value?.groups.join(",") ?? "")
+    : "",
+) {
   clock.value = Date.now();
   msg.value = "";
   stop();
-  void router.replace({ path: "/study", query: { view: n } });
+  void router.replace({
+    path: "/study",
+    query: { view: n, ...(foundation ? { foundation } : {}) },
+  });
 }
 const parts = computed(() =>
   current.value && session.value?.mode === "puzzle"
@@ -881,6 +925,7 @@ async function start(
   }
   if (
     await change((s) => {
+      if (shared.value) keepRound(s, items);
       begin(s, mode.value, items);
       if (retraining) s.session!.retraining = true;
       if (mode.value === "puzzle") s.session!.difficulty = difficulty.value;
@@ -1263,30 +1308,13 @@ const foundationChoice = ref<number[]>([0]);
 const foundationPreview = computed(() =>
   foundationChoice.value.length ? selection(foundationChoice.value) : null,
 );
-/** 只在用户点选后走原有账号存储与同步流程。 */
-async function useFoundation() {
-  const chosen = [...foundationChoice.value];
+function useFoundation() {
   const preview = foundationPreview.value;
   if (!preview || current.value || busy.value) return;
-  let summary = "";
-  if (
-    await change((s) => {
-      const result = addFoundation(s, chosen);
-      summary =
-        "新增 " +
-        result.added +
-        " 条 · 复用 " +
-        result.reused +
-        " 条" +
-        (result.archived ? " · 其中已归档 " + result.archived + " 条" : "");
-    })
-  ) {
-    deck.value = preview.label;
-    mode.value = "listening";
-    q.value = "";
-    go(1);
-    msg.value = summary;
-  }
+  deck.value = "";
+  mode.value = "listening";
+  q.value = "";
+  go(1, preview.groups.join(","));
 }
 async function addBook() {
   const name = book.value.trim();
@@ -1759,9 +1787,24 @@ async function search(id?: string, target = 0, query = q.value) {
             <button @click="go(2)">管理词书与导入</button>
           </template>
           <label v-if="[1, 2, 7, 13, 16].includes(page)"
-            >词书<select v-model="deck">
+            >词书<select v-model="chosenBook">
               <option value="">全部词书</option>
               <option v-for="d in state.decks" :key="d">{{ d }}</option>
+              <optgroup v-if="[1, 13, 16].includes(page)" label="共用词单">
+                <option
+                  v-for="(name, n) in foundationNames"
+                  :key="n"
+                  :value="sharedPrefix + n"
+                >
+                  共用 · {{ name }}
+                </option>
+                <option
+                  v-if="shared && shared.groups.length > 1"
+                  :value="sharedPrefix + shared.groups.join(',')"
+                >
+                  {{ shared.label }}
+                </option>
+              </optgroup>
             </select></label
           >
           <template v-if="page === 13 || page === 16">
@@ -1972,16 +2015,14 @@ async function search(id?: string, target = 0, query = q.value) {
                   .join(" · ")
               }}</small>
               <p>
-                加入所选词书{{
-                  foundationChoice.length > 1 ? "及一本混合词书" : ""
-                }}。已收藏的相同义项沿用原进度，不覆盖个人修改。
+                所有账号共用词单。只保存本轮练习卡片，已有进度和个人修改会保留。
               </p>
               <button
                 class="primary"
                 :disabled="busy || !!current"
                 @click="useFoundation"
               >
-                加入并选择学习模式
+                使用共用词单
               </button>
               <small v-if="current">请先完成或结束当前练习。</small>
             </section>
