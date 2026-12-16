@@ -198,6 +198,39 @@ const entry = {
         );
         if (process.env.CAPTURE_STUDY)
           await p.screenshot({ path: "../.cache/home" + width + ".png" });
+        if(process.env.FOUNDATION_ONLY){
+          const pack=JSON.parse(fs.readFileSync("src/features/mobile/foundation.json","utf8"))
+          const n5=pack.filter(v=>v.groups.includes(0))
+          await click("日语基础词单")
+          await p.getByText("去重后 "+n5.length+" 词").waitFor()
+          await click("加入并选择学习模式")
+          await p.getByText("开始学习 · 到期优先").waitFor()
+          assert.equal(await p.locator("select").first().inputValue(),"N5 常用词")
+          await p.getByLabel("本轮数量").fill("1")
+          await click("开始学习 · 到期优先")
+          await p.getByText("请听日语",{exact:true}).waitFor()
+          await click("显示答案")
+          await click("记得")
+          await p.getByText(/已评 1 次/).waitFor()
+          await p.waitForTimeout(500)
+          const old=remote.payload
+          assert.equal(old.items.length,n5.length)
+          assert.equal(old.reviews.length,1)
+          await click("词库")
+          await click("日语基础词单")
+          await click("选择主线")
+          for(const label of ["高频纯假名","副词与拟声拟态","日本 IT 工作"])await click(label)
+          await p.getByText("去重后 "+pack.length+" 词").waitFor()
+          await click("加入并选择学习模式")
+          await p.waitForTimeout(800)
+          assert.equal(remote.payload.items.length,pack.length)
+          assert.deepEqual(remote.payload.reviews,old.reviews)
+          await p.reload()
+          await p.getByText("开始学习 · 到期优先").waitFor()
+          console.log(width,"foundation passed",pack.length)
+          await p.close()
+          continue
+        }
         if (!process.env.PODCAST_ONLY) {
         if(!process.env.COURSE_ONLY){
         await click("词库");

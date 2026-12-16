@@ -63,6 +63,14 @@ import {
 } from "../features/mobile/backup";
 import { ApiError } from "../shared/api";
 import { candidates } from "../features/mobile/dictionary";
+import {
+  addFoundation,
+  inBookOrder,
+  names as foundationNames,
+  route as foundationRoute,
+  selection,
+  sizes as foundationSizes,
+} from "../features/mobile/foundation";
 import ExampleReader from "../features/mobile/ExampleReader.vue";
 import {
   preferredExample,
@@ -200,6 +208,7 @@ const tabs = ["首页", "学习", "词库", "统计", "设置"],
     "Podcast 精听",
     "我的词书",
     "错题强化",
+    "日语基础词单",
   ];
 const page = computed(() =>
   pages[Number(route.query.view)] ? Number(route.query.view) : 0,
@@ -304,9 +313,8 @@ const missedRound = computed(() => {
 function scheduleFor(book: string) {
   const now = new Date(clock.value);
   const history = logs.value;
-  return new Map(
-    choices.map((m) => [m, plan(state.value, m, book, now, history)]),
-  );
+  const ordered = inBookOrder(state.value, book);
+  return new Map(choices.map((m) => [m, plan(ordered, m, book, now, history)]));
 }
 const allPlans = computed(() => scheduleFor(""));
 const dueTasks = computed(() =>
@@ -1251,6 +1259,35 @@ async function archive(i: Item) {
   )
     go(2);
 }
+const foundationChoice = ref<number[]>([0]);
+const foundationPreview = computed(() =>
+  foundationChoice.value.length ? selection(foundationChoice.value) : null,
+);
+/** 只在用户点选后走原有账号存储与同步流程。 */
+async function useFoundation() {
+  const chosen = [...foundationChoice.value];
+  const preview = foundationPreview.value;
+  if (!preview || current.value || busy.value) return;
+  let summary = "";
+  if (
+    await change((s) => {
+      const result = addFoundation(s, chosen);
+      summary =
+        "新增 " +
+        result.added +
+        " 条 · 复用 " +
+        result.reused +
+        " 条" +
+        (result.archived ? " · 其中已归档 " + result.archived + " 条" : "");
+    })
+  ) {
+    deck.value = preview.label;
+    mode.value = "listening";
+    q.value = "";
+    go(1);
+    msg.value = summary;
+  }
+}
 async function addBook() {
   const name = book.value.trim();
   if (
@@ -1624,6 +1661,9 @@ async function search(id?: string, target = 0, query = q.value) {
                   : "中译日 · 日译中 · 听句 · 跟读 · 拼接"
               }}</small>
             </button>
+            <button class="row" @click="go(17)">
+              <b>日语基础词单</b><small>N5 → N4 → N3 · 日常生活与专项</small>
+            </button>
             <button class="row" @click="go(11)">
               <b>语法与动词</b
               ><small>语法 · 动词活用 · 数字 · Podcast</small></button
@@ -1894,7 +1934,84 @@ async function search(id?: string, target = 0, query = q.value) {
             <button @click="go(12)">场景复盘与 AI 文字练习</button
             ><small>普通学习不使用付费 API。</small>
           </template>
+          <template v-if="page === 17">
+            <button @click="go(2)">返回词库</button>
+            <section>
+              <h2>先听，再回忆</h2>
+              <small
+                >默认从 N5 开始。选主线会按 N5、N4、N3
+                的顺序学习，穿插生活补充词。专项可单选或与主线混学。</small
+              >
+              <div class="grid">
+                <button @click="foundationChoice = [0]">只选 N5</button>
+                <button @click="foundationChoice = [...foundationRoute]">
+                  选择主线
+                </button>
+              </div>
+              <button
+                v-for="(name, n) in foundationNames"
+                :key="name"
+                class="row"
+                :aria-pressed="foundationChoice.includes(n)"
+                @click="
+                  foundationChoice = foundationChoice.includes(n)
+                    ? foundationChoice.filter((v) => v !== n)
+                    : [...foundationChoice, n]
+                "
+              >
+                <b>{{ foundationChoice.includes(n) ? "✓ " : "" }}{{ name }}</b>
+                <small>{{ foundationSizes[n] }} 词</small>
+              </button>
+            </section>
+            <section v-if="foundationPreview">
+              <h2>去重后 {{ foundationPreview.seeds.length }} 词</h2>
+              <small>{{
+                foundationPreview.seeds
+                  .slice(0, 6)
+                  .map((v) => v.word)
+                  .join(" · ")
+              }}</small>
+              <p>
+                加入所选词书{{
+                  foundationChoice.length > 1 ? "及一本混合词书" : ""
+                }}。已收藏的相同义项沿用原进度，不覆盖个人修改。
+              </p>
+              <button
+                class="primary"
+                :disabled="busy || !!current"
+                @click="useFoundation"
+              >
+                加入并选择学习模式
+              </button>
+              <small v-if="current">请先完成或结束当前练习。</small>
+            </section>
+            <small v-else>请至少选择一个词单。</small>
+            <small
+              >参考分级来自 Jonathan Waller / stephenmk，非 JLPT
+              官方词表。JMdict（EDRDG）及
+              Tomoshi（Y1Z）中文机器译文，部分经编校。生活优先级为人工选择。</small
+            >
+            <small
+              ><a
+                href="https://www.edrdg.org/wiki/JMdict-EDICT_Dictionary_Project.html"
+                >JMdict</a
+              >
+              ·
+              <a href="https://github.com/tomoshi-app/tomoshi-dict-data"
+                >Tomoshi</a
+              >
+              ·
+              <a href="https://github.com/stephenmk/yomitan-jlpt-vocab"
+                >参考分级</a
+              >
+              ·
+              <a href="https://creativecommons.org/licenses/by-sa/4.0/"
+                >CC BY-SA 4.0</a
+              ></small
+            >
+          </template>
           <template v-if="page === 2">
+            <button class="primary" @click="go(17)">日语基础词单</button>
             <button @click="go(13)">复习管理</button>
             <button @click="go(14)">Podcast 节目库</button>
             <div class="grid">
