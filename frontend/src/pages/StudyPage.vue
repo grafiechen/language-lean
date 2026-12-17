@@ -23,6 +23,9 @@ import DailyPlanPanel from "../features/mobile/DailyPlanPanel.vue";
 import { filteredSummary, periodSummary } from "../features/mobile/daily";
 import {
   dailyUsage,
+  zones,
+  overdue,
+  newObservation,
   defaultQuotas,
   recommendedWords,
   wordModes,
@@ -236,10 +239,25 @@ const state = shallowRef(fresh()),
 let owner = "",
   revision = 0;
 const scope = () => ({ serverId: location.origin, userId: owner });
+const zone = ref<Study["timezone"]>("Asia/Tokyo"),
+  backlog = ref<NonNullable<Study["backlog"]>>("normal");
+watch(
+  () => state.value.timezone,
+  (v) => {
+    zone.value = v;
+    today.value = day(new Date(), v);
+  },
+);
+watch(
+  () => state.value.backlog,
+  (v) => (backlog.value = v ?? "normal"),
+);
 const logs = computed(() => active(state.value)),
   today = ref(day()),
   todayLogs = computed(() =>
-    logs.value.filter((r) => day(r.reviewedAt) === today.value),
+    logs.value.filter(
+      (r) => day(r.reviewedAt, state.value.timezone) === today.value,
+    ),
   );
 const session = computed(() => state.value.session),
   round = computed(() =>
@@ -375,7 +393,10 @@ function scheduleFor(book: string, common?: ReturnType<typeof selection>) {
     ? { ...state.value, items: foundationItems(state.value, common.seeds) }
     : inBookOrder(state.value, book);
   return new Map(
-    choices.map((m) => [m, plan(ordered, m, book, now, history, usage.value)]),
+    choices.map((m) => [
+      m,
+      plan(ordered, m, book, now, history, usage.value, state.value),
+    ]),
   );
 }
 const quotaLabels = {
@@ -384,7 +405,9 @@ const quotaLabels = {
   sentences: "每日新句子",
   sentenceCards: "每日新句子卡",
 };
-const usage = computed(() => dailyUsage(logs.value, new Date(clock.value)));
+const usage = computed(() =>
+  dailyUsage(logs.value, new Date(clock.value), state.value.timezone),
+);
 const studiedCards = computed(
   () => new Set(todayLogs.value.map((r) => r.wordId + ":" + r.mode)).size,
 );
@@ -465,16 +488,19 @@ const reviewGroups = computed(() =>
       );
     }),
 );
-const tokyoTime = new Intl.DateTimeFormat("zh-CN", {
-  timeZone: "Asia/Tokyo",
-  month: "numeric",
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
-});
+const displayTime = computed(
+  () =>
+    new Intl.DateTimeFormat("zh-CN", {
+      timeZone: state.value.timezone,
+      month: "numeric",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }),
+);
 function when(at: string) {
-  return tokyoTime.format(new Date(at));
+  return displayTime.value.format(new Date(at));
 }
 function chooseReview() {
   const first = reviewGroups.value[0];
@@ -498,9 +524,21 @@ let started = 0,
 let hiddenAt = 0,
   epoch = 0;
 /** 只累计题面在前台的时间，暂停和切后台期间不增加耗时。 */
+let trace = newObservation();
+function captureTrace() {
+  return {
+    ...trace,
+    hintCount: hints.value,
+    previewed: previewRound.value === session.value?.id,
+  };
+}
 function visibility() {
   if (document.hidden) {
-    hiddenAt = Date.now();
+    if (!hiddenAt) hiddenAt = Date.now();
+    if (page.value === 5 && current.value && !busy.value) {
+      trace.interrupted = true;
+      localAnswer = captureAnswer(current.value);
+    }
     flushAnswer();
   } else if (hiddenAt) {
     started += Date.now() - hiddenAt;
@@ -514,6 +552,7 @@ function captureAnswer(i: Item): AnswerDraft {
   return {
     itemId: i.id,
     original: i.word,
+    observation: captureTrace(),
     split: session.value?.mode === "puzzle" ? splitFor(i) : i.segmentation,
     shown: shown.value,
     response: response.value,
@@ -537,6 +576,7 @@ async function pause() {
   if (!i) return;
   if (
     await change((s) => {
+      trace.paused = true;
       s.session!.paused = captureAnswer(i);
     })
   )
@@ -569,6 +609,7 @@ function resumeDraft() {
   pronunciation.value = saved.pronunciation;
   errorType.value = saved.errorType;
   started -= saved.elapsed;
+  if (saved.observation) trace = { ...saved.observation, interrupted: true };
   previewRound.value = saved.preview ? session.value!.id : "";
   prepared.value = saved.prepared ? i.id : "";
 }
@@ -601,7 +642,34 @@ const picked = ref<number[]>([]),
 const assembled = computed(() =>
   picked.value.map((i) => parts.value[i]?.value).join(""),
 );
+watch(
+  [response, picked],
+  () => {
+    if (
+      !busy.value &&
+      page.value === 5 &&
+      !shown.value &&
+      !trace.firstInputAt &&
+      (response.value.trim() || picked.value.length)
+    ) {
+      trace.firstInputAt = new Date().toISOString();
+      trace.firstInputMs = elapsed();
+    }
+  },
+  { deep: true, flush: "sync" },
+);
+watch(
+  shown,
+  (v) => {
+    if (v && !trace.revealedAt) {
+      trace.revealedAt = new Date().toISOString();
+      trace.revealMs = elapsed();
+    }
+  },
+  { flush: "sync" },
+);
 function reset() {
+  trace = newObservation();
   attempts.value = [];
   pronunciation.value = undefined;
   recognized.value = "";
@@ -739,7 +807,7 @@ onIonViewWillEnter(async () => {
   offline.value = !navigator.onLine;
   shellStatus.value = "";
   checking.value = false;
-  today.value = day();
+  today.value = day(new Date(), state.value.timezone);
   clock.value = Date.now();
   filterDate.value =
     filterMode.value =
@@ -769,7 +837,7 @@ onIonViewWillEnter(async () => {
     reset();
     resumeDraft();
     timer = window.setInterval(() => {
-      today.value = day();
+      today.value = day(new Date(), state.value.timezone);
       clock.value = Date.now();
     }, 30000);
   } catch (e) {
@@ -840,7 +908,7 @@ async function change(fn: (s: Study) => void, extras?: BundlePreview) {
     clearAnswer();
     state.value = next;
     clock.value = Date.now();
-    today.value = day();
+    today.value = day(new Date(), state.value.timezone);
     void retry();
     return true;
   } catch (e) {
@@ -927,7 +995,8 @@ const filteredLogs = computed(() => {
   return logs.value.filter(
     (r) =>
       (!mistakes.value || r.rating === 1) &&
-      (!filterDate.value || day(r.reviewedAt) === filterDate.value) &&
+      (!filterDate.value ||
+        day(r.reviewedAt, state.value.timezone) === filterDate.value) &&
       (!filterMode.value || r.mode === filterMode.value) &&
       (!historicalBook.value ||
         r.booksAtReview?.some((b) => b.key === historicalBook.value)) &&
@@ -1062,8 +1131,9 @@ async function next(g: number) {
           elapsed(),
           errorType.value,
         );
+      if (g) s.reviews.at(-1)!.observation = captureTrace();
       delete s.session!.paused;
-      if (g && s.session!.mode === "shadow") {
+      if (g && session.value?.mode === "shadow") {
         s.reviews.at(-1)!.shadowAttempts = [
           ...attempts.value,
           shadowSnapshot(i),
@@ -1283,6 +1353,29 @@ function usesImport(i: Item) {
 function speak(i: Item, example?: string) {
   if (!ready.value || owner !== auth.user?.id) return;
   const text = example ?? spoken(i);
+  const observed =
+    page.value === 5 && current.value?.id === i.id ? trace : null;
+  let at: number | undefined;
+  const remember = () => {
+    if (current.value && observed === trace && !busy.value) {
+      localAnswer = captureAnswer(current.value);
+      flushAnswer();
+    }
+  };
+  function audioStart() {
+    if (!observed || observed !== trace || at !== undefined) return;
+    at = elapsed();
+    if (example) observed.exampleStarts++;
+    else observed.audioStarts++;
+    remember();
+  }
+  function audioEnd() {
+    if (!observed || observed !== trace || at === undefined || example) return;
+    observed.audioEnds++;
+    observed.lastAudioEndMs = elapsed();
+    observed.audioMs += Math.max(0, elapsed() - at);
+    remember();
+  }
   const preference = example ? source.value : "auto";
   stop();
   msg.value = "";
@@ -1294,8 +1387,14 @@ function speak(i: Item, example?: string) {
     player.src = url;
     player.defaultPlaybackRate = player.playbackRate = state.value.speed;
     player.preservesPitch = true;
+    player.onplaying = () => {
+      if (playing === player) audioStart();
+    };
     player.onended = () => {
-      if (playing === player) stop();
+      if (playing === player) {
+        audioEnd();
+        stop();
+      }
     };
     const fail = () => {
       if (playing === player) {
@@ -1333,8 +1432,14 @@ function speak(i: Item, example?: string) {
     u.onerror = () => {
       if (audio === u) msg.value = "朗读失败，请重播或跳过，不计错误";
     };
+    u.onstart = () => {
+      if (audio === u) audioStart();
+    };
     u.onend = () => {
-      if (audio === u) audio = undefined;
+      if (audio === u) {
+        audioEnd();
+        audio = undefined;
+      }
     };
     synth.speak(u);
   } catch {
@@ -1746,7 +1851,7 @@ async function search(id?: string, target = 0, query = q.value) {
             继续上轮 · 剩余 {{ session?.queue.length }} 项
           </button>
           <section v-if="[0, 3].includes(page)">
-            <h2>今日学习 · 日本时间</h2>
+            <h2>今日学习 · {{ state.timezone }}</h2>
             <div class="grid">
               <small v-for="(title, key) in quotaLabels" :key="key"
                 >{{ title }} {{ usage.used[key] }} /
@@ -1776,6 +1881,10 @@ async function search(id?: string, target = 0, query = q.value) {
             </button>
             <section class="hero">
               <h2>今日已评 {{ todayLogs.length }} 次</h2>
+              <small
+                >其中待复习队列逾期
+                {{ overdue(state, logs, new Date(clock)) }} 张</small
+              >
             </section>
             <button
               class="primary"
@@ -1950,7 +2059,7 @@ async function search(id?: string, target = 0, query = q.value) {
             /></label>
             <small>重练按最近一次评分筛选，可提前练习，评分会更新 FSRS。</small>
             <small
-              >东京时间 · 每种练习独立计算 FSRS
+              >{{ state.timezone }} · 每种练习独立计算 FSRS
               到期时间。共享词条只计一次。</small
             >
             <p
@@ -2113,7 +2222,9 @@ async function search(id?: string, target = 0, query = q.value) {
             </button>
             <section v-else>
               <span v-if="queue.nextDue"
-                >下次复习 {{ when(queue.nextDue) }}（东京时间）</span
+                >下次复习 {{ when(queue.nextDue) }}（{{
+                  state.timezone
+                }}）</span
               >
               <span v-if="queue.unseen">今日新学额度已用完</span>
               <span v-else-if="!queue.nextDue"
@@ -2347,7 +2458,10 @@ async function search(id?: string, target = 0, query = q.value) {
                   <option value="month">本月</option>
                 </select></label
               >
-              <small>{{ summary.from }} 至 {{ summary.to }} · 东京时间</small>
+              <small
+                >{{ summary.from }} 至 {{ summary.to }} ·
+                {{ state.timezone }}</small
+              >
               <p>
                 学习 {{ summary.days }} 天 · {{ summary.items }} 个词句 ·
                 {{ summary.events }} 次评分 · 答题
@@ -2411,7 +2525,10 @@ async function search(id?: string, target = 0, query = q.value) {
             <template v-if="filteredLogs.length">
               <button
                 @click="
-                  download(filteredSummary(filteredLogs), 'study-summary')
+                  download(
+                    filteredSummary(filteredLogs, state.timezone),
+                    'study-summary',
+                  )
                 "
               >
                 导出脱敏统计
@@ -2444,7 +2561,7 @@ async function search(id?: string, target = 0, query = q.value) {
             <small v-else>没有符合条件的评分记录。</small>
             <section v-for="r in historyRows" :key="r.eventId">
               <small
-                >{{ day(r.reviewedAt) }} · {{ modes[r.mode] }} ·
+                >{{ day(r.reviewedAt, state.timezone) }} · {{ modes[r.mode] }} ·
                 {{ labels[r.rating - 1] }} {{ r.errorType }}
                 {{ r.retraining ? "· 重练" : "" }}</small
               >
@@ -2492,7 +2609,22 @@ async function search(id?: string, target = 0, query = q.value) {
             </section>
             <router-link to="/">账号与更多功能</router-link>
             <section>
-              <h2>学习设置 · 东京时间</h2>
+              <h2>学习设置 · {{ state.timezone }}</h2>
+              <label
+                >学习时区<select v-model="zone">
+                  <option v-for="z in zones" :key="z">{{ z }}</option>
+                </select></label
+              >
+              <label
+                >有逾期卡时<select v-model="backlog">
+                  <option value="normal">保持原上限</option>
+                  <option value="half">新学上限减半（向下取整）</option>
+                  <option value="pause">暂停新学</option>
+                </select></label
+              >
+              <small
+                >按学习时区零点划日。逾期指到期日早于今天。上限只限制新增，复习不限。</small
+              >
               <label v-for="(title, key) in quotaLabels" :key="key"
                 >{{ title }}上限<input
                   type="number"
@@ -2510,6 +2642,8 @@ async function search(id?: string, target = 0, query = q.value) {
               <button
                 @click="
                   change((s) => {
+                    s.timezone = zone;
+                    s.backlog = backlog;
                     s.quotas = { ...limits };
                     s.retention = retention;
                     restore(s);
@@ -2624,7 +2758,7 @@ async function search(id?: string, target = 0, query = q.value) {
                 @click="download(report(state, from, to))"
               >
                 导出区间报告 JSON</button
-              ><button @click="download(report(state, day(), day()))">
+              ><button @click="download(report(state, today, today))">
                 导出今日报告
               </button>
             </section>

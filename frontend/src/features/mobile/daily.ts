@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   dailyUsage,
+  zoneSchema,
+  canActivate,
   defaultQuotas,
   active,
   choices,
@@ -30,7 +32,7 @@ const task = z.strictObject({
 const proposal = z.strictObject({
   schemaVersion: z.literal("daily-plan-1"),
   date: z.iso.date(),
-  timezone: z.literal("Asia/Tokyo"),
+  timezone: zoneSchema,
   tasks: z.array(task).min(1).max(choices.length),
 });
 export type DailyPlan = z.infer<typeof proposal>;
@@ -56,7 +58,7 @@ export function parsePlan(raw: string, today = day()) {
     );
   const p = result.data;
   if (p.date !== today && p.date !== tomorrow(today))
-    throw Error("只允许导入东京时间今天或明天的计划");
+    throw Error("只允许导入当前时区今天或明天的计划");
   if (new Set(p.tasks.map((t) => t.mode)).size !== p.tasks.length)
     throw Error("同一天每种模式只能安排一次，避免重复计数");
   return p;
@@ -68,7 +70,10 @@ export async function acceptPlan(
   input: DailyPlan,
   previous?: DailyPlan,
 ) {
-  const value = parsePlan(JSON.stringify(input)),
+  const value = parsePlan(
+      JSON.stringify(input),
+      day(new Date(), input.timezone),
+    ),
     key = accountKey(scope);
   return db.transaction("rw", db.mobilePlans, db.syncMeta, async () => {
     await requireLiveCache(db, scope);
@@ -85,11 +90,16 @@ export async function acceptPlan(
   });
 }
 /** 对当前筛选的有效评分做白名单汇总。只分享日期和计数，不复制词书、逐词反馈和个人原话。 */
-export function filteredSummary(rows: Study["reviews"]) {
-  const dates = [...new Set(rows.map((r) => day(r.reviewedAt)))].sort();
+export function filteredSummary(
+  rows: Study["reviews"],
+  timezone = "Asia/Tokyo",
+) {
+  const dates = [
+    ...new Set(rows.map((r) => day(r.reviewedAt, timezone))),
+  ].sort();
   return {
     schemaVersion: "study-filtered-1",
-    timezone: "Asia/Tokyo",
+    timezone,
     firstReviewDay: dates[0] ?? null,
     lastReviewDay: dates.at(-1) ?? null,
     days: dates.length,
@@ -128,13 +138,14 @@ export function periodSummary(
   period: "week" | "month",
   now = new Date(),
 ) {
-  const to = day(now),
+  const to = day(now, s.timezone),
     start = new Date(to);
   if (period === "month") start.setUTCDate(1);
   else start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
   const from = start.toISOString().slice(0, 10);
   const rows = active(s).filter(
-    (r) => day(r.reviewedAt) >= from && Date.parse(r.reviewedAt) <= +now,
+    (r) =>
+      day(r.reviewedAt, s.timezone) >= from && Date.parse(r.reviewedAt) <= +now,
   );
   const byMode = choices
     .map((mode) => {
@@ -151,11 +162,11 @@ export function periodSummary(
     .sort((a, b) => b.forgotten - a.forgotten || b.difficult - a.difficult);
   return {
     schemaVersion: "study-period-1",
-    timezone: "Asia/Tokyo",
+    timezone: s.timezone,
     period,
     from,
     to,
-    days: new Set(rows.map((r) => day(r.reviewedAt))).size,
+    days: new Set(rows.map((r) => day(r.reviewedAt, s.timezone))).size,
     events: rows.length,
     items: new Set(rows.map((r) => r.wordId)).size,
     responseMs: rows.reduce((n, r) => n + r.durationMs, 0),
@@ -168,10 +179,10 @@ export function dailySummary(
   now = new Date(),
   todayPlan?: DailyPlan,
 ) {
-  const date = day(now),
+  const date = day(now, s.timezone),
     all = active(s),
-    usage = dailyUsage(all, now),
-    reviews = all.filter((r) => day(r.reviewedAt) === date);
+    usage = dailyUsage(all, now, s.timezone),
+    reviews = all.filter((r) => day(r.reviewedAt, s.timezone) === date);
   const byMode = choices.map((mode) => {
     const events = reviews.filter((r) => r.mode === mode);
     const cards = new Map(
@@ -182,8 +193,9 @@ export function dailySummary(
     for (const item of s.items)
       if (eligible(item, mode)) {
         const next = cards.get(item.id);
-        if (!next) unseen++;
-        else if (Date.parse(next) <= +now) due++;
+        if (!next) {
+          if (canActivate(item, mode)) unseen++;
+        } else if (Date.parse(next) <= +now) due++;
       }
     const goal =
       todayPlan?.date === date
@@ -207,13 +219,15 @@ export function dailySummary(
   });
   return {
     schemaVersion: "daily-summary-1",
-    timezone: "Asia/Tokyo",
+    timezone: s.timezone,
     date,
     asOf: now.toISOString(),
     source: "mobile-self-review",
     events: reviews.length,
     uniqueItems: new Set(reviews.map((r) => r.wordId)).size,
-    undosToday: s.undos.filter((u) => !u.resetId && day(u.at) === date).length,
+    undosToday: s.undos.filter(
+      (u) => !u.resetId && day(u.at, s.timezone) === date,
+    ).length,
     recordedResponseMs: reviews.reduce((n, r) => n + r.durationMs, 0),
     dailyLimits: s.quotas ?? defaultQuotas,
     newCounts: usage.used,
@@ -226,7 +240,7 @@ export function dailySummary(
     planTemplate: {
       schemaVersion: "daily-plan-1",
       date: tomorrow(date),
-      timezone: "Asia/Tokyo",
+      timezone: s.timezone,
       tasks: [{ slot: "commute", mode: "meaning", target: 10 }],
     },
   };

@@ -19,6 +19,19 @@ import {
 } from "./study";
 import { dailySummary } from "./daily";
 
+it("纯假名不发读音新卡，逾期减半或暂停仍保留复习", () => {
+  const s = fixture();
+  s.items[1]!.word = "コップ";
+  expect(plan(s, "reading").newItems).not.toContain(s.items[1]);
+  grade(s, 0, "reading", new Date(+now - 3 * 86400000), 1);
+  s.backlog = "half";
+  expect(plan(s, "reading").newItems).toHaveLength(15);
+  s.backlog = "pause";
+  expect(plan(s, "reading").newItems).toHaveLength(0);
+  expect(plan(s, "reading").due).toEqual([s.items[0]]);
+  expect(day("2026-12-17T15:30Z", "Asia/Shanghai")).toBe("2026-12-17");
+});
+
 function fixture() {
   const s = fresh();
   s.decks = ["A", "B"];

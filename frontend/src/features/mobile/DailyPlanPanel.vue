@@ -36,7 +36,9 @@ const tasks = computed(
     })) ?? [],
 );
 const ratings = computed(() =>
-  active(props.state).filter((r) => day(r.reviewedAt) === props.today),
+  active(props.state).filter(
+    (r) => day(r.reviewedAt, props.state.timezone) === props.today,
+  ),
 );
 watch(
   () => [accountKey(props.scope), props.today] as const,
@@ -69,7 +71,10 @@ function inspect() {
   preview.value = undefined;
   message.value = "";
   try {
-    preview.value = parsePlan(raw.value);
+    const parsed = parsePlan(raw.value, props.today);
+    if (parsed.timezone !== props.state.timezone)
+      throw Error("请使用当前学习时区的计划");
+    preview.value = parsed;
   } catch (e) {
     message.value = (e as Error).message;
   }
@@ -100,7 +105,7 @@ async function confirm() {
 <template>
   <section>
     <h2>今日任务</h2>
-    <small v-if="!tasks.length">自由学习 · 按东京日期统计</small>
+    <small v-if="!tasks.length">自由学习 · 按学习时区统计</small>
     <button
       v-for="t in tasks"
       :key="t.mode"

@@ -235,6 +235,8 @@ const entry = {
           const old=remote.payload
           assert.equal(old.items.length,1)
           assert.equal(old.reviews.length,1)
+          assert.ok(old.reviews[0].observation.revealedAt)
+          assert.equal(old.reviews[0].observation.firstInputAt,null)
           await click("继续学习")
           if(width===390){
             await p.getByText("今日新学额度已用完").waitFor()

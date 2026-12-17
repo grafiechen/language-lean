@@ -108,7 +108,53 @@ const shadowAttempt = z.object({
   at: time,
 });
 export type ShadowAttempt = z.infer<typeof shadowAttempt>;
+/** 只记录页面确实观察到的动作。旧评分和旧草稿不补计数。 */
+export const observation = z.object({
+  presentedAt: time,
+  firstInputAt: time.nullable(),
+  firstInputMs: z.int().nonnegative().nullable(),
+  revealedAt: time.nullable(),
+  revealMs: z.int().nonnegative().nullable(),
+  audioStarts: z.int().nonnegative(),
+  audioEnds: z.int().nonnegative(),
+  audioMs: z.int().nonnegative(),
+  lastAudioEndMs: z.int().nonnegative().nullable(),
+  exampleStarts: z.int().nonnegative(),
+  interrupted: z.boolean(),
+  paused: z.boolean(),
+  previewed: z.boolean(),
+  hintCount: z.int().nonnegative(),
+});
+export type Observation = z.infer<typeof observation>;
+export function newObservation(): Observation {
+  return {
+    presentedAt: new Date().toISOString(),
+    firstInputAt: null,
+    firstInputMs: null,
+    revealedAt: null,
+    revealMs: null,
+    audioStarts: 0,
+    audioEnds: 0,
+    audioMs: 0,
+    lastAudioEndMs: null,
+    exampleStarts: 0,
+    interrupted: false,
+    paused: false,
+    previewed: false,
+    hintCount: 0,
+  };
+}
+export const zones = [
+  "Asia/Tokyo",
+  "Asia/Shanghai",
+  "Asia/Taipei",
+  "Asia/Hong_Kong",
+  "Asia/Seoul",
+  "UTC",
+] as const;
+export const zoneSchema = z.enum(zones);
 const log = z.object({
+  observation: observation.optional(),
   shadowAttempts: z.array(shadowAttempt).optional(),
   booksAtReview: z.array(bookRef).optional(),
   progressEpoch: id.optional(),
@@ -143,7 +189,7 @@ const log = z.object({
 });
 const schema = z.object({
   schemaVersion: z.literal("mobile-1"),
-  timezone: z.literal("Asia/Tokyo"),
+  timezone: zoneSchema,
   decks: z.array(text.min(1)),
   bookRefs: z.array(bookRef).optional(),
   items: z.array(item),
@@ -155,6 +201,7 @@ const schema = z.object({
   ),
   // 旧快照保留原字段供旧客户端读取。新版只按四项独立额度排队。
   limit: z.int().min(0).max(500),
+  backlog: z.enum(["normal", "half", "pause"]).optional(),
   quotas: z
     .object({
       words: z.int().min(0).max(500),
@@ -185,6 +232,7 @@ const schema = z.object({
         .object({
           itemId: id,
           original: text,
+          observation: observation.optional(),
           shown: z.boolean(),
           response: text,
           recognized: text.optional(),
@@ -224,8 +272,15 @@ export function fresh(): Study {
     speed: 1,
   };
 }
-export const day = (at: string | Date = new Date()) =>
-  new Date(new Date(at).getTime() + 32400000).toISOString().slice(0, 10);
+/** 当前支持的地区均按固定 UTC 偏移处理现代学习日期。 */
+export const day = (
+  at: string | Date = new Date(),
+  zone: string = "Asia/Tokyo",
+) => {
+  const hours =
+    zone === "UTC" ? 0 : zone === "Asia/Tokyo" || zone === "Asia/Seoul" ? 9 : 8;
+  return new Date(+new Date(at) + hours * 3600000).toISOString().slice(0, 10);
+};
 export const wordModes: readonly Mode[] = [
   "kana",
   "meaning",
@@ -236,21 +291,21 @@ export const wordModes: readonly Mode[] = [
 /** 按东京日期统计当前有效的四档自评及未来到期的模式卡，不估算未来新增评分。 */
 export function studyTrend(s: Study, now = new Date()) {
   const logs = active(s),
-    today = day(now);
+    today = day(now, s.timezone);
   const latest = new Map(logs.map((r) => [r.wordId + ":" + r.mode, r]));
   const items = new Map(s.items.map((i) => [i.id, i]));
   const future = new Map<string, number>();
   for (const r of latest.values()) {
     const i = items.get(r.wordId);
     if (!i || !eligible(i, r.mode)) continue;
-    const date = day(r.after.due);
+    const date = day(r.after.due, s.timezone);
     const key = date < today ? today : date;
     future.set(key, (future.get(key) ?? 0) + 1);
   }
   return Array.from({ length: 7 }, (_, n) => {
-    const past = day(new Date(+now - n * 86400000)),
-      next = day(new Date(+now + n * 86400000));
-    const rows = logs.filter((r) => day(r.reviewedAt) === past);
+    const past = day(new Date(+now - n * 86400000), s.timezone),
+      next = day(new Date(+now + n * 86400000), s.timezone);
+    const rows = logs.filter((r) => day(r.reviewedAt, s.timezone) === past);
     return {
       past,
       next,
@@ -333,8 +388,12 @@ export function active(s: Study) {
     .sort((a, b) => a.reviewedAt.localeCompare(b.reviewedAt));
 }
 /** 只读有效事件，按实际答题时间去重。跨设备重复首评仍只算一个方向。 */
-export function dailyUsage(history: Study["reviews"], now = new Date()) {
-  const date = day(now);
+export function dailyUsage(
+  history: Study["reviews"],
+  now = new Date(),
+  zone: string = "Asia/Tokyo",
+) {
+  const date = day(now, zone);
   const first = new Map<string, string>(),
     cards = new Set<string>();
   const used = { words: 0, wordCards: 0, sentences: 0, sentenceCards: 0 };
@@ -346,7 +405,7 @@ export function dailyUsage(history: Study["reviews"], now = new Date()) {
     const key = r.wordId + ":" + r.mode;
     const isNew = !cards.has(key) && !r.before;
     const word = wordModes.includes(r.mode);
-    if (day(r.reviewedAt) === date) {
+    if (day(r.reviewedAt, zone) === date) {
       events++;
       responseMs += r.durationMs;
       if (r.rating >= 3) success++;
@@ -358,12 +417,43 @@ export function dailyUsage(history: Study["reviews"], now = new Date()) {
     if (!first.has(r.wordId)) first.set(r.wordId, r.reviewedAt);
     cards.add(key);
   }
-  return { first, cards, used, reviews, events, responseMs, success, date };
+  return {
+    first,
+    cards,
+    used,
+    reviews,
+    events,
+    responseMs,
+    success,
+    date,
+    now,
+  };
 }
 /** 每次排队单独预留额度，跳过不记账。已激活方向始终允许复习。 */
-function admission(s: Study, usage: ReturnType<typeof dailyUsage>) {
+export function canActivate(i: Item, m: Mode) {
+  return m !== "reading" || !/^[ぁ-ゖァ-ヺー・\s]+$/u.test(i.word.trim());
+}
+/** 积压定义为有效卡片的到期日早于今天。仅限新卡，按原始全库判断。 */
+export function overdue(s: Study, history: Study["reviews"], now: Date) {
+  const items = new Map(s.items.map((i) => [i.id, i]));
+  const latest = new Map(history.map((r) => [r.wordId + ":" + r.mode, r]));
+  const date = day(now, s.timezone);
+  return [...latest.values()].filter((r) => {
+    const i = items.get(r.wordId);
+    return i && eligible(i, r.mode) && day(r.after.due, s.timezone) < date;
+  }).length;
+}
+function admission(s: Study, usage: ReturnType<typeof dailyUsage>, global = s) {
   const limits = s.quotas ?? defaultQuotas,
     used = { ...usage.used };
+  const factor =
+    s.backlog &&
+    s.backlog !== "normal" &&
+    overdue(global, active(global), usage.now)
+      ? s.backlog === "pause"
+        ? 0
+        : 0.5
+      : 1;
   const pending = new Set<string>(),
     directions = new Set<string>();
   return (id: string, m: Mode) => {
@@ -373,7 +463,10 @@ function admission(s: Study, usage: ReturnType<typeof dailyUsage>) {
       items = word ? "words" : "sentences",
       cards = word ? "wordCards" : "sentenceCards";
     const fresh = !usage.first.has(id) && !pending.has(id);
-    if (used[cards] >= limits[cards] || (fresh && used[items] >= limits[items]))
+    if (
+      used[cards] >= Math.floor(limits[cards] * factor) ||
+      (fresh && used[items] >= Math.floor(limits[items] * factor))
+    )
       return false;
     if (fresh) {
       pending.add(id);
@@ -393,7 +486,7 @@ export function recommendedWords(
   now: Date,
   size: number,
 ) {
-  const usage = dailyUsage(history, now),
+  const usage = dailyUsage(history, now, s.timezone),
     take = admission(s, usage);
   const items = ordered.filter((i) => i.kind === "word" && !i.archived);
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -413,13 +506,13 @@ export function recommendedWords(
       usage.first.get(a.id)!.localeCompare(usage.first.get(b.id)!),
     );
   const remaining = (i: Item, m: Mode) =>
-    eligible(i, m) && !usage.cards.has(i.id + ":" + m);
+    eligible(i, m) && canActivate(i, m) && !usage.cards.has(i.id + ":" + m);
   const priority: Mode[] = ["listening", "kana"],
     later: Mode[] = ["recall", "reading", "meaning"];
   const primary = [...known, ...items.filter((i) => !usage.first.has(i.id))];
   const delayed = known.filter(
     (i) =>
-      day(usage.first.get(i.id)!) < usage.date &&
+      day(usage.first.get(i.id)!, s.timezone) < usage.date &&
       !priority.some((m) => remaining(i, m)),
   );
   function* stream(list: Item[], modes: Mode[]) {
@@ -458,13 +551,17 @@ export function plan(
   deck = "",
   now = new Date(),
   history = active(s),
-  usage = dailyUsage(history, now),
+  usage = dailyUsage(history, now, s.timezone),
+  global = s,
 ) {
   const last = new Map(
     history.filter((r) => r.mode === m).map((r) => [r.wordId, r]),
   );
   const items = s.items.filter(
-    (i) => eligible(i, m) && (!deck || booksOf(i).includes(deck)),
+    (i) =>
+      eligible(i, m) &&
+      (last.has(i.id) || canActivate(i, m)) &&
+      (!deck || booksOf(i).includes(deck)),
   );
   const due = items
     .filter(
@@ -480,7 +577,7 @@ export function plan(
       .sort((a, b) =>
         last.get(a.id)!.reviewedAt.localeCompare(last.get(b.id)!.reviewedAt),
       );
-  const take = admission(s, usage);
+  const take = admission(s, usage, global);
   let nextDue: string | undefined;
   for (const i of items) {
     const at = last.get(i.id)?.after.due;
@@ -496,8 +593,13 @@ export function plan(
   };
 }
 export function begin(s: Study, m: Mode, items: Item[]) {
-  const take = admission(s, dailyUsage(active(s)));
-  const allowed = items.filter((i) => take(i.id, m));
+  const take = admission(s, dailyUsage(active(s), new Date(), s.timezone));
+  const allowed = items.filter(
+    (i) =>
+      (canActivate(i, m) ||
+        s.reviews.some((r) => r.wordId === i.id && r.mode === m)) &&
+      take(i.id, m),
+  );
   if (items.length && !allowed.length)
     throw Error("已达今日新学上限，仍可复习已学卡片");
   openSession(s, m, allowed);
@@ -519,8 +621,13 @@ export function beginMixed(
   retraining = false,
 ) {
   if (!tasks.length) throw Error("当前没有可复习的内容");
-  const take = admission(s, dailyUsage(active(s)));
-  tasks = tasks.filter((t) => take(t.item.id, t.mode));
+  const take = admission(s, dailyUsage(active(s), new Date(), s.timezone));
+  const seen = new Set(active(s).map((r) => r.wordId + ":" + r.mode));
+  tasks = tasks.filter(
+    (t) =>
+      (canActivate(t.item, t.mode) || seen.has(t.item.id + ":" + t.mode)) &&
+      take(t.item.id, t.mode),
+  );
   if (!tasks.length) throw Error("已达今日新学上限，仍可复习已学卡片");
   openSession(
     s,
@@ -595,7 +702,10 @@ export function rate(
         .reverse()
         .find((r) => r.wordId === wordId && r.mode === m)?.after ?? null;
   // 恢复旧队列、跨日和其他设备合并后，提交时仍以实际答题日为准。
-  if (!before && !admission(s, dailyUsage(active(s), now))(wordId, m))
+  if (
+    !before &&
+    !admission(s, dailyUsage(active(s), now, s.timezone))(wordId, m)
+  )
     throw Error("已达今日新学上限，可跳过此卡或结束本轮继续复习");
   const result = schedule(before, s.retention, now)[grade];
   s.reviews.push(
@@ -837,8 +947,8 @@ export function report(
   const reviews = s.reviews.filter(
     (r) =>
       (!selected || selected.has(r.eventId)) &&
-      (!from || day(r.reviewedAt) >= from) &&
-      (!to || day(r.reviewedAt) <= to) &&
+      (!from || day(r.reviewedAt, s.timezone) >= from) &&
+      (!to || day(r.reviewedAt, s.timezone) <= to) &&
       (!sessionId || r.sessionId === sessionId),
   );
   const ids = new Set(reviews.map((r) => r.wordId));
@@ -846,7 +956,10 @@ export function report(
   const undos = s.undos.filter(
     (u) =>
       eventIds.has(u.target) ||
-      (!selected && !sessionId && day(u.at) >= from && day(u.at) <= to),
+      (!selected &&
+        !sessionId &&
+        day(u.at, s.timezone) >= from &&
+        day(u.at, s.timezone) <= to),
   );
   return {
     schemaVersion: "report-1",
@@ -867,7 +980,7 @@ export function mergeReport(current: Study, value: unknown) {
   const input = z
     .object({
       schemaVersion: z.literal("report-1"),
-      timezone: z.literal("Asia/Tokyo"),
+      timezone: zoneSchema,
       items: schema.shape.items,
       reviews: schema.shape.reviews,
       materials: schema.shape.materials,
@@ -930,6 +1043,8 @@ export function reconcile(remote: Study, local: Study) {
     s.decks.map((name) => bookIdentity(s, name).key),
     s.limit,
     s.quotas,
+    s.timezone,
+    s.backlog ?? "normal",
     s.retention,
     s.speed,
     s.items.map(({ resetHistory, ...rest }) => rest),
