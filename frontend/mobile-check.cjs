@@ -198,6 +198,33 @@ const entry = {
         );
         if (process.env.CAPTURE_STUDY)
           await p.screenshot({ path: "../.cache/home" + width + ".png" });
+        if(process.env.STAGE_ONLY){
+          await p.getByRole("button",{name:/阶段测试/}).click()
+          const counts=p.locator(".counts input")
+          for(let n=0;n<12;n+=2)await counts.nth(n).fill(n===2?"2":"0")
+          await click("启动学习周期")
+          await click("开始基线测试")
+          await p.getByLabel("我的答案").fill("不确定的释义")
+          await click("提交并继续")
+          await p.getByText(/2 \/ 2/).waitFor()
+          await click("暂停测试")
+          await p.reload()
+          await click("继续测试")
+          await click("不会")
+          await p.getByText(/结果复核/).waitFor()
+          await p.waitForTimeout(600)
+          assert.equal(remote.payload.reviews.length,0)
+          assert.equal(remote.payload.items.length,0)
+          const test=remote.payload.assessment.sessions[0]
+          assert.equal(test.answers.length,2)
+          assert.equal(test.answers[0].result,"待人工确认")
+          assert.equal(test.answers[1].result,"不会")
+          assert.ok(test.completedAt)
+          assert(await p.evaluate(()=>document.querySelector("main").scrollWidth<=innerWidth))
+          console.log(width,"stage passed")
+          await p.close()
+          continue
+        }
         if(process.env.FOUNDATION_ONLY){
           const pack=JSON.parse(fs.readFileSync("src/features/mobile/foundation.json","utf8"))
           const n5=pack.filter(v=>v.groups.includes(0))

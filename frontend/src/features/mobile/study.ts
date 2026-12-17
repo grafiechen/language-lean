@@ -7,6 +7,7 @@ import {
   type Grade,
 } from "ts-fsrs";
 import { z } from "zod";
+import { assessmentSchema as stageSchema } from "./assessmentSchema";
 import Papa from "papaparse";
 import { splitSentence } from "./puzzle";
 import { assessmentSchema } from "./pronunciation";
@@ -188,6 +189,7 @@ const log = z.object({
   retention: z.number().min(0.7).max(0.97),
 });
 const schema = z.object({
+  assessment: stageSchema.optional(),
   schemaVersion: z.literal("mobile-1"),
   timezone: zoneSchema,
   decks: z.array(text.min(1)),
@@ -1043,6 +1045,7 @@ export function reconcile(remote: Study, local: Study) {
     s.decks.map((name) => bookIdentity(s, name).key),
     s.limit,
     s.quotas,
+    s.assessment,
     s.timezone,
     s.backlog ?? "normal",
     s.retention,

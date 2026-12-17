@@ -20,6 +20,12 @@ import type {
 } from "../features/dictionary/types";
 import { learningDatabase as db } from "../platform/web/reviewSync";
 import DailyPlanPanel from "../features/mobile/DailyPlanPanel.vue";
+import AssessmentPanel from "../features/mobile/AssessmentPanel.vue";
+import {
+  upcoming,
+  distance,
+  labels as bookLabels,
+} from "../features/mobile/assessment";
 import { filteredSummary, periodSummary } from "../features/mobile/daily";
 import {
   dailyUsage,
@@ -223,6 +229,7 @@ const tabs = ["首页", "学习", "词库", "统计", "设置"],
     "我的词书",
     "错题强化",
     "日语基础词单",
+    "阶段测试",
   ];
 const page = computed(() =>
   pages[Number(route.query.view)] ? Number(route.query.view) : 0,
@@ -259,6 +266,9 @@ const logs = computed(() => active(state.value)),
       (r) => day(r.reviewedAt, state.value.timezone) === today.value,
     ),
   );
+const testSlot = computed(() =>
+  page.value === 0 ? upcoming(state.value, today.value) : null,
+);
 const session = computed(() => state.value.session),
   round = computed(() =>
     logs.value.filter((r) => r.sessionId === session.value?.id),
@@ -879,6 +889,13 @@ async function change(fn: (s: Study) => void, extras?: BundlePreview) {
   const activeEpoch = epoch;
   try {
     const next = structuredClone(state.value);
+    if (
+      page.value === 18 &&
+      next.session &&
+      localAnswer &&
+      next.session.queue[0] === localAnswer.itemId
+    )
+      next.session.paused = structuredClone(localAnswer);
     next.quotas ??= { ...defaultQuotas };
     fn(next);
     if (
@@ -1875,6 +1892,14 @@ async function search(id?: string, target = 0, query = q.value) {
               >按全部有效自评中记得与简单的比例统计。答题时间只累计已评分题目的前台作答时长。</small
             >
           </section>
+          <AssessmentPanel
+            v-if="page === 18"
+            :state="state"
+            :today="today"
+            :busy="busy"
+            :save="change"
+            :key="owner"
+          />
           <template v-if="page === 0">
             <button v-if="offline || pendingCount" @click="go(4)">
               离线学习与同步
@@ -1892,6 +1917,22 @@ async function search(id?: string, target = 0, query = q.value) {
               @click="continuous(dueTasks)"
             >
               今日复习 · {{ dueTasks.length }} 项到期
+            </button>
+            <button @click="go(18)">
+              阶段测试
+              <small
+                v-if="state.assessment?.sessions.some((t) => !t.completedAt)"
+                >继续未完成测试</small
+              >
+              <small v-else-if="testSlot"
+                >{{ bookLabels[testSlot.book + 1] }} · {{ testSlot.kind }} ·
+                {{
+                  testSlot.date <= today
+                    ? "已到期"
+                    : "还有 " + distance(today, testSlot.date) + " 天"
+                }}</small
+              >
+              <small v-else>基线 · 周测 · 综合 · 自测</small>
             </button>
             <div class="line">
               <button @click="go(15)">我的词书</button>
