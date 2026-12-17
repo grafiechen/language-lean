@@ -21,6 +21,8 @@ import type {
 import { learningDatabase as db } from "../platform/web/reviewSync";
 import DailyPlanPanel from "../features/mobile/DailyPlanPanel.vue";
 import AssessmentPanel from "../features/mobile/AssessmentPanel.vue";
+import ConjugationPanel from "../features/mobile/ConjugationPanel.vue";
+import { nextSlot, todayWork } from "../features/mobile/conjugation";
 import MemoryPanel from "../features/mobile/MemoryPanel.vue";
 import DiagnosisPanel from "../features/mobile/DiagnosisPanel.vue";
 import {
@@ -233,6 +235,7 @@ const tabs = ["首页", "学习", "词库", "统计", "设置"],
     "错题强化",
     "日语基础词单",
     "阶段测试",
+    "日语活用",
   ];
 const page = computed(() =>
   pages[Number(route.query.view)] ? Number(route.query.view) : 0,
@@ -487,6 +490,10 @@ const overview = computed(() =>
   }),
 );
 const queue = computed(() => schedules.value.get(mode.value)!);
+const conjugationToday = computed(() =>
+  todayWork(state.value, new Date(clock.value)),
+);
+const conjugationSlot = computed(() => nextSlot(state.value, today.value));
 const memoryItems = computed(() =>
   shared.value
     ? foundationItems(state.value, shared.value.seeds)
@@ -1756,6 +1763,11 @@ async function apply() {
       }
       if (
         !preservesEpochs(local, backup.value) ||
+        local.conjugation?.events.some(
+          (e, i) =>
+            JSON.stringify(e) !==
+            JSON.stringify(backup.value!.conjugation?.events[i]),
+        ) ||
         local.materials?.some(
           (r, n) =>
             JSON.stringify(r) !== JSON.stringify(backup.value!.materials?.[n]),
@@ -1902,6 +1914,19 @@ async function search(id?: string, target = 0, query = q.value) {
               >按全部有效自评中记得与简单的比例统计。答题时间只累计已评分题目的前台作答时长。</small
             >
           </section>
+          <ConjugationPanel
+            v-if="page === 19"
+            :state="state"
+            :now="clock"
+            :busy="busy"
+            :save="change"
+            :key="owner"
+          />
+          <button v-if="page === 18" @click="go(19)">
+            活用专项测试<small v-if="conjugationSlot"
+              >{{ conjugationSlot.kind }} · {{ conjugationSlot.date }}</small
+            >
+          </button>
           <AssessmentPanel
             v-if="page === 18"
             :state="state"
@@ -1927,6 +1952,19 @@ async function search(id?: string, target = 0, query = q.value) {
               @click="continuous(dueTasks)"
             >
               今日复习 · {{ dueTasks.length }} 项到期
+            </button>
+            <button @click="go(19)">
+              日语活用<small
+                >今日 {{ conjugationToday.count }} 题 · 到期错题
+                {{ conjugationToday.due
+                }}<template v-if="state.conjugation?.session">
+                  · 继续本轮</template
+                ><template
+                  v-else-if="conjugationSlot && conjugationSlot.date <= today"
+                >
+                  · {{ conjugationSlot.kind }}待测</template
+                ></small
+              >
             </button>
             <button @click="go(18)">
               阶段测试

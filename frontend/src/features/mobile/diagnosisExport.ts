@@ -1,3 +1,4 @@
+import { trainingLines } from "./conjugationReport";
 import Papa from "papaparse";
 import { percent } from "./assessment";
 import { modes } from "./study";
@@ -273,6 +274,7 @@ export function markdown(d: Diagnosis) {
   }
   for (const r of d.external_results)
     lines.push("- 外部测评 " + r.date + " " + r.label + " " + r.percent + "%");
+  if (d.memory_summary) lines.push(...trainingLines(d));
   return clean(lines.concat("## 数据说明", ...d.data_quality).join("\n\n"));
 }
 export function csv(d: Diagnosis) {

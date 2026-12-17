@@ -1,3 +1,4 @@
+import { trainingReport } from "./conjugationReport";
 import { prediction, paired, snapshot } from "./memory";
 import { FSRSVersion } from "ts-fsrs";
 import {
@@ -121,6 +122,9 @@ export function firstDate(s: Study, now = new Date()) {
   return [
     day(now, s.timezone),
     ...s.reviews.map((r) => day(r.reviewedAt, s.timezone)),
+    ...(s.conjugation?.events ?? []).map((e) =>
+      day(e.practiced_at, s.timezone),
+    ),
     ...(s.assessment?.sessions ?? []).map((t) => day(t.startedAt, s.timezone)),
     s.assessment?.start ?? "9999-12-31",
   ].sort()[0]!;
@@ -416,6 +420,11 @@ export function diagnose(
   const removed = new Set(s.undos.map((u) => u.target));
   return {
     schema_version: "diagnosis-1",
+    ...trainingReport(
+      testId ? { ...s, conjugation: undefined } : s,
+      inside,
+      compact,
+    ),
     export_id: crypto.randomUUID(),
     exported_at: now.toISOString(),
     timezone: zone,

@@ -21,7 +21,7 @@ export const names = [
   "副词与拟声拟态",
   "日本 IT 工作",
 ];
-const rows: Seed[] = JSON.parse(raw);
+export const rows: Seed[] = JSON.parse(raw);
 export const sizes = names.map(
   (_, n) => rows.filter((r) => r.groups.includes(n)).length,
 );

@@ -1,3 +1,5 @@
+import { card } from "./cardSchema";
+import { conjugationSchema } from "./conjugationSchema";
 import { memorySettings } from "./memorySettings";
 import {
   createEmptyCard,
@@ -83,18 +85,6 @@ export const item = z
   })
   .refine((i) => i.kind === "sentence" || !!i.meaning, "单词需要填写释义");
 export type Item = z.infer<typeof item>;
-const card = z.object({
-  due: time,
-  last_review: time.optional(),
-  stability: z.number().nonnegative(),
-  difficulty: z.number().min(0).max(10),
-  elapsed_days: z.int().nonnegative(),
-  scheduled_days: z.int().nonnegative(),
-  reps: z.int().nonnegative(),
-  lapses: z.int().nonnegative(),
-  learning_steps: z.int().nonnegative(),
-  state: z.int().min(0).max(3),
-});
 const bookRef = z.object({
   key: z.string().min(1).max(4010),
   name: text.min(1),
@@ -191,6 +181,7 @@ const log = z.object({
   retention: z.number().min(0.7).max(0.97),
 });
 const schema = z.object({
+  conjugation: conjugationSchema.optional(),
   assessment: stageSchema.optional(),
   schemaVersion: z.literal("mobile-1"),
   timezone: zoneSchema,
@@ -651,7 +642,7 @@ export function advance(session: NonNullable<Study["session"]>) {
   delete session.paused;
 }
 /** 预览和正式评分共用参数，预览不创建学习事件。 */
-function schedule(
+export function schedule(
   before: Study["reviews"][number]["before"],
   retention: number,
   now: Date,
@@ -1051,6 +1042,7 @@ export function reconcile(remote: Study, local: Study) {
     s.limit,
     s.quotas,
     s.assessment,
+    s.conjugation,
     s.timezone,
     s.backlog ?? "normal",
     s.memory ?? null,
