@@ -1,4 +1,5 @@
-import { FSRSVersion, fsrs, type Card } from "ts-fsrs";
+import { prediction, paired, snapshot } from "./memory";
+import { FSRSVersion } from "ts-fsrs";
 import {
   active,
   booksOf,
@@ -33,19 +34,6 @@ const avg = (nums: number[]) =>
     nums.reduce((a, b) => a + b, 0),
     nums.length,
   );
-const model = fsrs({ enable_fuzz: false });
-function prediction(r: Event) {
-  if (!r.before?.last_review || r.algorithm !== FSRSVersion) return null;
-  return model.get_retrievability(
-    {
-      ...r.before,
-      due: new Date(r.before.due),
-      last_review: new Date(r.before.last_review),
-    } as Card,
-    new Date(r.reviewedAt),
-    false,
-  );
-}
 function performance(rows: Event[]) {
   const times = rows.map((r) => r.durationMs).sort((a, b) => a - b),
     n = times.length;
@@ -423,6 +411,7 @@ export function diagnose(
   const allGrades = selected.flatMap((t) => t.answers);
   const tests = results(allGrades);
   const days = daily.filter((d) => d.events).length;
+  const memory = testId ? null : snapshot(s, now);
   const raw = testId ? [] : s.reviews.filter((r) => inside(r.reviewedAt));
   const removed = new Set(s.undos.map((u) => u.target));
   return {
@@ -523,20 +512,22 @@ export function diagnose(
       ? []
       : (a?.external.filter((r) => r.date >= from && r.date <= to) ?? []),
     weak_items: compact ? weak_items.slice(0, 20) : weak_items,
-    long_unreviewed: testId
-      ? null
-      : [...latest.values()]
-          .filter(
-            (r) =>
-              cutoff(to) - Date.parse(r.reviewedAt) > 30 * 86400000 &&
-              activeCard(r),
-          )
-          .map((r) => ({
-            card_id: key(r),
-            word: items.get(r.wordId)?.word,
-            last_reviewed_at: r.reviewedAt,
-          }))
-          .slice(0, compact ? 20 : undefined),
+    memory_summary: memory
+      ? {
+          ...memory.summary,
+          directions: memory.summary.directions.map((x) => ({
+            ...x,
+            period_pairs: paired(events.filter((r) => r.mode === x.direction)),
+          })),
+          period_pairs: paired(events),
+          period_again: events.filter((e) => e.rating === 1).length,
+        }
+      : null,
+    memory_cards: compact ? null : (memory?.cards ?? null),
+    long_unreviewed:
+      memory?.cards
+        .filter((c) => c.long_unreviewed)
+        .slice(0, compact ? 20 : undefined) ?? null,
     comparison_metrics: {
       predicted: summary.predicted,
       review_recall: summary.review_recall,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef } from "vue";
-import { day, type Study } from "./study";
+import { modes, day, type Study } from "./study";
 import { diagnose, firstDate, type Diagnosis } from "./diagnosis";
 import { exportDiagnostic } from "./diagnosisExport";
 import { moveDay, percent } from "./assessment";
@@ -133,6 +133,67 @@ async function make(download: boolean) {
         ><button class="primary" @click="make(true)">导出诊断报告</button>
       </div>
       <template v-if="report">
+        <details v-if="report.memory_summary">
+          <summary>
+            生成报告时的记忆风险 · 到期
+            {{ report.memory_summary.due }} 张，含逾期
+            {{ report.memory_summary.overdue }} 张
+          </summary>
+          <template v-for="m in [report.memory_summary]" :key="m.calculated_at">
+            <details>
+              <summary>当前 R 分布（含下界，最后一组含 100%）</summary>
+              <span v-for="(n, k) in m.retrievability_distribution" :key="k"
+                >{{ k }} {{ n }} 张　</span
+              >
+            </details>
+            <p>
+              {{ m.calculated_at }} · {{ m.settings.longDays }} 天以上未复习
+              {{ m.long_count }} 张
+            </p>
+            <p>
+              <span v-for="(n, k) in m.distribution" :key="k"
+                >{{ k }} {{ n }}　</span
+              >
+            </p>
+            <p>
+              逾期天数 ·
+              <span v-for="(n, k) in m.overdue_distribution" :key="k"
+                >{{ k }} 天 {{ n }} 张　</span
+              >
+            </p>
+            <p>
+              报告期 Again {{ m.period_again }} 次 · 当前卡累计 Again
+              {{ m.again_count }} 次 · FSRS 遗忘 {{ m.lapses }} 次
+            </p>
+            <p>
+              同期有预测的复习 {{ m.period_pairs.n }} 次 · 答题前预测
+              {{ percent(m.period_pairs.predicted) }} · 实际回忆成功（含困难）
+              {{ percent(m.period_pairs.recalled) }}
+            </p>
+            <details v-for="x in m.directions" :key="x.direction">
+              <summary>
+                {{ modes[x.direction] }} · 平均 R {{ percent(x.mean) }} ·
+                {{ x.n }} 张可计算
+              </summary>
+              <p>
+                同期配对 {{ x.period_pairs.n }} 次 · 预测
+                {{ percent(x.period_pairs.predicted) }} · 实际非 Again
+                {{ percent(x.period_pairs.recalled) }}
+              </p>
+              <span v-for="(n, k) in x.distribution" :key="k"
+                >{{ k }} {{ n }}　</span
+              >
+            </details>
+            <p
+              v-for="c in report.long_unreviewed?.slice(0, 10)"
+              :key="c.card_id"
+            >
+              {{ c.word }} · {{ modes[c.direction] }} · {{ c.risk }} ·
+              {{ Math.floor(c.elapsed_days!) }} 天
+            </p>
+            <small>这里列出前 10 张，完整明细可导出 JSON 或 CSV。</small>
+          </template>
+        </details>
         <p>{{ report.report_period.from }} 至 {{ report.report_period.to }}</p>
         <template v-if="!test">
           <p>

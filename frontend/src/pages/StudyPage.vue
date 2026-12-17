@@ -21,6 +21,7 @@ import type {
 import { learningDatabase as db } from "../platform/web/reviewSync";
 import DailyPlanPanel from "../features/mobile/DailyPlanPanel.vue";
 import AssessmentPanel from "../features/mobile/AssessmentPanel.vue";
+import MemoryPanel from "../features/mobile/MemoryPanel.vue";
 import DiagnosisPanel from "../features/mobile/DiagnosisPanel.vue";
 import {
   upcoming,
@@ -486,6 +487,13 @@ const overview = computed(() =>
   }),
 );
 const queue = computed(() => schedules.value.get(mode.value)!);
+const memoryItems = computed(() =>
+  shared.value
+    ? foundationItems(state.value, shared.value.seeds)
+    : state.value.items.filter(
+        (i) => !deck.value || booksOf(i).includes(deck.value),
+      ),
+);
 const reviewGroups = computed(() =>
   choices
     .map((m) => ({ m, ...schedules.value.get(m)! }))
@@ -2099,6 +2107,15 @@ async function search(id?: string, target = 0, query = q.value) {
             </select></label
           >
           <template v-if="page === 13 || page === 16">
+            <MemoryPanel
+              v-if="page === 13"
+              :state="state"
+              :now="clock"
+              :items="memoryItems"
+              :save="change"
+              :busy="busy || !!current"
+              @start="continuous($event)"
+            />
             <label
               >每轮上限<input
                 type="number"

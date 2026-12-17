@@ -156,12 +156,77 @@ export function markdown(d: Diagnosis) {
               .join(" · "),
         );
     }
-    lines.push(
-      "## 30 天以上未复习",
-      ...(d.long_unreviewed ?? []).map(
-        (r) => "- " + r.card_id + " " + r.word + " " + r.last_reviewed_at,
-      ),
-    );
+    const m = d.memory_summary;
+    if (m) {
+      const pairs = m.period_pairs;
+      const counts = (o: Record<string, number>) =>
+        Object.entries(o)
+          .map(([k, v]) => k + " " + v)
+          .join(" · ");
+      lines.push(
+        "## 导出时的记忆风险 · " + m.calculated_at,
+        "当前 R 分布（含下界，最后一组含 100%） " +
+          counts(m.retrievability_distribution),
+        "风险分界 " +
+          m.settings.thresholds.join(" / ") +
+          " · " +
+          counts(m.distribution),
+        "到期 " +
+          m.due +
+          "（含逾期 " +
+          m.overdue +
+          "）· 逾期天数 " +
+          counts(m.overdue_distribution),
+        "当前卡累计 Again " +
+          m.again_count +
+          " · FSRS lapses " +
+          m.lapses +
+          " · 报告期 Again " +
+          m.period_again,
+        "同期可配对复习 " +
+          pairs.n +
+          " 次 · 复习前预测 " +
+          percent(pairs.predicted) +
+          " · 实际非 Again " +
+          percent(pairs.recalled),
+        ...m.directions.map(
+          (x) =>
+            "- " +
+            modes[x.direction] +
+            " 平均 R " +
+            percent(x.mean) +
+            "（" +
+            x.n +
+            " 张） · " +
+            counts(x.distribution) +
+            " · 同期配对 " +
+            x.period_pairs.n +
+            " 次，预测 " +
+            percent(x.period_pairs.predicted) +
+            "，实际非 Again " +
+            percent(x.period_pairs.recalled),
+        ),
+        "## 至少 " +
+          m.settings.longDays +
+          " 天未复习 · " +
+          m.long_count +
+          " 张" +
+          (d.compact ? "（最多展示 20 张）" : ""),
+        ...(d.long_unreviewed ?? []).map(
+          (r) =>
+            "- " +
+            r.card_id +
+            " " +
+            r.word +
+            " " +
+            r.last_reviewed_at +
+            " · " +
+            r.risk +
+            " · R " +
+            percent(r.retrievability),
+        ),
+      );
+    }
   }
   lines.push("## 阶段测试");
   if (!d.assessment_sessions.length) lines.push("尚无已完成测试。");
@@ -215,6 +280,10 @@ export function csv(d: Diagnosis) {
     ...(d.vocabulary_entries ?? []).map((row) => ({ type: "word", ...row })),
     ...(d.sentence_entries ?? []).map((row) => ({ type: "sentence", ...row })),
     ...d.assessment_sessions.map((row) => ({ type: "test", ...row })),
+    ...(d.memory_summary
+      ? [{ type: "memory_summary", ...d.memory_summary }]
+      : []),
+    ...(d.memory_cards ?? []).map((row) => ({ type: "memory", ...row })),
     ...(d.review_events ?? []).map((row) => ({ type: "review", ...row })),
     ...d.assessment_answers.map((row) => ({ type: "assessment", ...row })),
     ...d.daily_statistics.map((row) => ({ type: "day", ...row })),
