@@ -150,7 +150,7 @@ function random() {
           >本轮题数<input type="number" min="1" max="10" v-model.number="count"
         /></label>
       </div>
-      <small>练习会加入私人词书，按所选模式独立复习。</small>
+      <small>练习会加入私人词书，按所选模式独立复习，不占每日新学额度。</small>
       <small
         v-if="!Number.isInteger(count) || count < 1 || count > 10"
         role="alert"

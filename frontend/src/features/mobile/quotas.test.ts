@@ -158,3 +158,36 @@ it("推荐优先听音、假名，逐步激活最早学过的其他方向，单�
   s.quotas.wordCards = 0;
   expect(recommend(now)).toHaveLength(0);
 });
+
+it("新句上限10但卡额度为零时，专项与自由练习仍可评分，正常新学保留限制", () => {
+  const s = fixture();
+  s.quotas = { words: 0, wordCards: 0, sentences: 10, sentenceCards: 0 };
+  const i = s.items[40]!;
+  i.word = "明日学校へ行く。";
+  i.segmentation = "明日｜学校｜へ｜行く。";
+  expect(plan(s, "compose").newItems).toHaveLength(0);
+  for (const m of ["puzzle", "cloze", "shadow"] as const) {
+    expect(plan(s, m).newItems).toContain(i);
+    grade(s, 40, m);
+  }
+  for (const m of [
+    "translate",
+    "audio",
+    "compose",
+    "kana",
+    "listening",
+  ] as const) {
+    const item = m === "kana" || m === "listening" ? s.items[0]! : i;
+    begin(s, m, [item], true);
+    rate(s, item.id, 3, "", 1000);
+  }
+  expect(active(s)).toHaveLength(8);
+  expect(active(s).every((r) => r.retraining)).toBe(true);
+  expect(dailyUsage(active(s), now, s.timezone).used).toEqual({
+    words: 0,
+    wordCards: 0,
+    sentences: 0,
+    sentenceCards: 0,
+  });
+  expect(plan(s, "translate").newItems).toHaveLength(0);
+});

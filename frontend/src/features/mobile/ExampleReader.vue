@@ -5,6 +5,7 @@ import { examples, preferredExample, type ExamplePreferences } from "./clips";
 import type { Item } from "./study";
 const props = defineProps<{
   item: Item;
+  compact?: boolean;
   preferences?: ExamplePreferences;
   ready: boolean;
   imported: boolean;
@@ -35,7 +36,7 @@ const selected = computed(() =>
     <button :disabled="!ready" @click="emit('play', selected)">
       朗读例句 {{ rows.indexOf(selected) + 1 }}
     </button>
-    <small v-if="ready"
+    <small v-if="ready && !compact"
       >{{ imported ? "导入音频" : "系统日语朗读" }} ·
       可在设置中更换例句音源</small
     >

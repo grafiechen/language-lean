@@ -29,6 +29,9 @@ export const modes = {
 };
 export type Mode = keyof typeof modes;
 export const choices = Object.keys(modes) as Mode[];
+/** 产出型专项从首次练习起独立调度，不占常规词句的新学名额。 */
+export const exerciseMode = (m: Mode) =>
+  m === "puzzle" || m === "cloze" || m === "shadow";
 const mode = z.enum(choices),
   difficulty = z.enum(["basic", "standard", "advanced"]),
   id = z.uuid(),
@@ -407,10 +410,10 @@ export function dailyUsage(
       events++;
       responseMs += r.durationMs;
       if (r.rating >= 3) success++;
-      if (isNew) {
+      if (isNew && !r.retraining) {
         if (!first.has(r.wordId)) used[word ? "words" : "sentences"]++;
         used[word ? "wordCards" : "sentenceCards"]++;
-      } else reviews++;
+      } else if (!isNew) reviews++;
     }
     if (!first.has(r.wordId)) first.set(r.wordId, r.reviewedAt);
     cards.add(key);
@@ -455,6 +458,7 @@ function admission(s: Study, usage: ReturnType<typeof dailyUsage>, global = s) {
   const pending = new Set<string>(),
     directions = new Set<string>();
   return (id: string, m: Mode) => {
+    if (exerciseMode(m)) return true;
     const key = id + ":" + m;
     if (usage.cards.has(key) || directions.has(key)) return true;
     const word = wordModes.includes(m),
@@ -583,6 +587,7 @@ export function plan(
   }
   return {
     due,
+    practiceItems: items,
     forgotten: weak(1),
     difficult: weak(2),
     nextDue,
@@ -590,17 +595,18 @@ export function plan(
     newItems: items.filter((i) => !last.has(i.id) && take(i.id, m)),
   };
 }
-export function begin(s: Study, m: Mode, items: Item[]) {
+export function begin(s: Study, m: Mode, items: Item[], retraining = false) {
   const take = admission(s, dailyUsage(active(s), new Date(), s.timezone));
   const allowed = items.filter(
     (i) =>
       (canActivate(i, m) ||
         s.reviews.some((r) => r.wordId === i.id && r.mode === m)) &&
-      take(i.id, m),
+      (retraining || take(i.id, m)),
   );
   if (items.length && !allowed.length)
     throw Error("已达今日新学上限，仍可复习已学卡片");
   openSession(s, m, allowed);
+  if (retraining) s.session!.retraining = true;
 }
 function openSession(s: Study, m: Mode, items: Item[]) {
   if (s.session?.queue.length) throw Error("请先继续或结束上轮学习");
@@ -624,7 +630,7 @@ export function beginMixed(
   tasks = tasks.filter(
     (t) =>
       (canActivate(t.item, t.mode) || seen.has(t.item.id + ":" + t.mode)) &&
-      take(t.item.id, t.mode),
+      (retraining || take(t.item.id, t.mode)),
   );
   if (!tasks.length) throw Error("已达今日新学上限，仍可复习已学卡片");
   openSession(
@@ -702,6 +708,7 @@ export function rate(
   // 恢复旧队列、跨日和其他设备合并后，提交时仍以实际答题日为准。
   if (
     !before &&
+    !session.retraining &&
     !admission(s, dailyUsage(active(s), now, s.timezone))(wordId, m)
   )
     throw Error("已达今日新学上限，可跳过此卡或结束本轮继续复习");
@@ -714,7 +721,7 @@ export function rate(
       ...(i.resetHistory?.length
         ? { progressEpoch: i.resetHistory.at(-1) }
         : {}),
-      ...(session.retraining ? { retraining: true } : {}),
+      ...(session.retraining || exerciseMode(m) ? { retraining: true } : {}),
       wordId,
       mode: m,
       reviewedAt: now.toISOString(),

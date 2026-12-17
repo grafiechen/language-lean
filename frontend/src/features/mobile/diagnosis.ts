@@ -205,7 +205,7 @@ export function diagnose(
         const r = rows[pos++]!,
           k = key(r),
           word = wordModes.includes(r.mode);
-        if (!latest.has(k) && !r.before) {
+        if (!latest.has(k) && !r.before && !r.retraining) {
           if (word) new_word_cards++;
           else new_sentence_cards++;
           if (!known.has(r.wordId)) {
@@ -235,6 +235,7 @@ export function diagnose(
         new_word_cards,
         new_sentences,
         new_sentence_cards,
+        practice_events: dayRows.filter((r) => r.retraining).length,
         ...performance(dayRows),
         due_distinct: new Set([...done, ...remaining]).size,
         due_completed: [...done].filter((k) => !remaining.has(k)).length,
@@ -485,6 +486,7 @@ export function diagnose(
           card_direction: r.mode,
           reviewed_at: r.reviewedAt,
           rating: r.rating,
+          practice: r.retraining === true,
           user_answer: r.response,
           answer_result: r.assembly?.exact ?? null,
           reference: r.correctAnswer,

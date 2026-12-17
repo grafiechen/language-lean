@@ -50,6 +50,7 @@ import {
   choices,
   day,
   eligible,
+  exerciseMode,
   fresh,
   forecast,
   item,
@@ -202,7 +203,7 @@ async function train(
 ) {
   if (
     await change((s) =>
-      begin(s, target, exerciseItems(s, course, rows, target)),
+      begin(s, target, exerciseItems(s, course, rows, target), true),
     )
   ) {
     mode.value = target;
@@ -692,6 +693,11 @@ watch(
   { flush: "sync" },
 );
 function reset() {
+  if (page.value === 5)
+    document
+      .querySelector(".study ion-content")
+      ?.shadowRoot?.querySelector(".inner-scroll")
+      ?.scrollTo(0, 0);
   trace = newObservation();
   attempts.value = [];
   pronunciation.value = undefined;
@@ -1050,6 +1056,17 @@ function exportHistory() {
   if (ids.size)
     download(report(state.value, "", "9999", undefined, ids), "study-filtered");
 }
+// 优先抽取已经接触过的词句，首次练习时从当前范围抽取。
+function practiceRound() {
+  const all = queue.value.practiceItems;
+  const known = all.filter((i) => usage.value.first.has(i.id));
+  const pool = known.length ? known : [...all];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+  }
+  return start(pool.slice(0, amount.value), false, true);
+}
 async function start(
   items = [...queue.value.due, ...queue.value.newItems].slice(0, amount.value),
   previewFirst = false,
@@ -1066,8 +1083,7 @@ async function start(
   if (
     await change((s) => {
       if (shared.value) keepRound(s, items);
-      begin(s, mode.value, items);
-      if (retraining) s.session!.retraining = true;
+      begin(s, mode.value, items, retraining);
       if (mode.value === "puzzle") s.session!.difficulty = difficulty.value;
     })
   ) {
@@ -1821,10 +1837,15 @@ async function apply() {
 <template>
   <ion-page class="study"
     ><ion-content>
-      <main>
-        <header>
-          <h1>{{ page === 5 && shown ? "答案与评级" : pages[page] }}</h1>
-          <small>{{ today }}　·　{{ status }}</small>
+      <main
+        :class="{
+          studying: page === 5,
+          flash: page === 5 && current?.kind === 'word',
+        }"
+      >
+        <header v-if="page !== 5 || pendingCount || auth.mode === 'CACHED'">
+          <h1 v-if="page !== 5">{{ pages[page] }}</h1>
+          <small v-if="page !== 5">{{ today }}　·　{{ status }}</small>
           <small v-if="pendingCount">{{ pendingCount }} 次本机更改待同步</small>
           <p v-if="auth.mode === 'CACHED'">
             <small>离线账号 · {{ auth.user?.username }}</small>
@@ -1833,7 +1854,11 @@ async function apply() {
             >
           </p>
         </header>
-        <VersionNotice v-if="page===0||page===4" :blocked="busy||!!pendingCount||!ready||firstDownload" :details="page===4" />
+        <VersionNotice
+          v-if="page === 0 || page === 4"
+          :blocked="busy || !!pendingCount || !ready || firstDownload"
+          :details="page === 4"
+        />
         <p v-if="msg" role="alert">{{ msg }}</p>
         <p v-if="!ready">{{ msg ? "请刷新后重试" : "读取学习记录…" }}</p>
         <p v-else-if="firstDownload" role="status">正在读取云端学习记录…</p>
@@ -1950,9 +1975,13 @@ async function apply() {
               :key="g.mode"
               class="row"
               @click="
-                mode = g.mode;
-                deck = '';
-                go(1);
+                if (!g.word && !allPlans.get(g.mode)?.practiceItems.length) {
+                  openSentences();
+                } else {
+                  mode = g.mode;
+                  deck = '';
+                  go(1);
+                }
               "
             >
               <b>{{ g.word ? "单词复习" : "句子训练" }}　{{ g.due }} 项到期</b
@@ -2136,7 +2165,12 @@ async function apply() {
             >
               <h2>{{ modes[g.m] }} · 到期 {{ g.due.length }}</h2>
               <small
-                >未学 {{ g.unseen }} · 今日可新学 {{ g.newItems.length }}</small
+                >未学 {{ g.unseen }} ·
+                {{
+                  exerciseMode(g.m)
+                    ? "练习免额度"
+                    : "今日可新学 " + g.newItems.length
+                }}</small
               >
               <small v-if="g.nextDue">下次到期 {{ when(g.nextDue) }}</small>
               <button
@@ -2171,7 +2205,7 @@ async function apply() {
                 只复习到期 · {{ modes[g.m] }}
               </button>
               <button
-                v-if="page === 13 && (g.newItems.length || g.due.length)"
+                v-if="page === 13 && g.practiceItems.length"
                 @click="
                   mode = g.m;
                   go(1);
@@ -2230,7 +2264,7 @@ async function apply() {
                 >先复习到期卡，再练听音和假名辨义，逐步补齐主动表达、读音和词义。下方可单选方向。</small
               >
             </section>
-            <div class="mode-list">
+            <div class="mode-list study-modes">
               <button
                 v-for="m in shared
                   ? choices.filter(
@@ -2242,8 +2276,12 @@ async function apply() {
                 @click="mode = m"
               >
                 <b>{{ modes[m] }}</b><small
-                  >{{ cues[m] }} · 到期 {{ schedules.get(m)?.due.length }} ·
-                  可新学 {{ schedules.get(m)?.newItems.length }}</small
+                  >到期 {{ schedules.get(m)?.due.length }} ·
+                  {{
+                    exerciseMode(m)
+                      ? "免额度"
+                      : "新学 " + schedules.get(m)?.newItems.length
+                  }}</small
                 >
               </button>
             </div>
@@ -2266,7 +2304,12 @@ async function apply() {
                 v-model.number="amount"
             /></label>
             <p>
-              到期 {{ queue.due.length }} · 可新学 {{ queue.newItems.length }}
+              {{ cues[mode] }} · 到期 {{ queue.due.length }} ·
+              {{
+                exerciseMode(mode)
+                  ? "练习免额度"
+                  : "可新学 " + queue.newItems.length
+              }}
             </p>
             <button
               v-if="queue.due.length || queue.newItems.length"
@@ -2282,7 +2325,18 @@ async function apply() {
                   state.timezone
                 }}）</span
               >
-              <span v-if="queue.unseen">今日新学额度已用完</span>
+              <template v-if="queue.unseen">
+                <span>今日新学额度已用完</span>
+                <small v-if="!wordModes.includes(mode)"
+                  >新句 {{ usage.used.sentences }} /
+                  {{ (state.quotas ?? defaultQuotas).sentences }} · 新句卡
+                  {{ usage.used.sentenceCards }} /
+                  {{ (state.quotas ?? defaultQuotas).sentenceCards }}</small
+                >
+                <small v-if="state.backlog && state.backlog !== 'normal'"
+                  >有逾期时，积压恢复设置会减少或暂停新学。</small
+                >
+              </template>
               <span v-else-if="!queue.nextDue"
                 >当前词书没有适用此模式的内容。</span
               >
@@ -2290,6 +2344,27 @@ async function apply() {
               <button @click="go(13)">复习管理</button
               ><button @click="go(2)">打开词库</button>
             </section>
+            <button
+              v-if="
+                !queue.practiceItems.length &&
+                !wordModes.includes(mode) &&
+                !sentenceScope
+              "
+              @click="
+                deck = '';
+                go(1, '7');
+              "
+            >
+              切换到共用基础常用句
+            </button>
+            <template v-if="queue.practiceItems.length">
+              <button :disabled="busy || !!current" @click="practiceRound">
+                自由练习 · 不占额度
+              </button>
+              <small
+                >随机练已学词句，尚未学过时从当前词书抽取。评分更新本方向的复习时间。</small
+              >
+            </template>
             <button
               v-if="queue.due.length"
               @click="start(queue.due.slice(0, amount))"
@@ -2826,7 +2901,12 @@ async function apply() {
               <div class="line">
                 <small
                   >{{ modes[session.mode] }} · 剩余 {{ session.queue.length }} /
-                  {{ session.total }}</small
+                  {{ session.total
+                  }}{{
+                    session.retraining || exerciseMode(session.mode)
+                      ? " · 练习"
+                      : ""
+                  }}</small
                 ><button :disabled="busy" @click="pause">暂停</button>
               </div>
               <section v-if="previewing">
@@ -2981,26 +3061,46 @@ async function apply() {
                     </template>
                     <template v-else>
                       <h2 lang="ja">
-                        {{ current.word }}　{{ current.reading }}
+                        {{ current.word
+                        }}<small v-if="current.word !== current.reading"
+                          >　{{ current.reading }}</small
+                        >
                       </h2>
                       {{ current.meaning }}
                     </template>
-                    <p v-if="current.example">{{ current.example }}</p>
+                    <p v-if="current.example">
+                      {{
+                        current.example
+                          .split(/\r?\n/)
+                          .find(
+                            (line) =>
+                              line.split(" · ")[0]?.trim() ===
+                              preferredExample(current!, examplePrefs),
+                          ) ?? current.example
+                      }}
+                    </p>
                     <ExampleReader
                       :item="current"
+                      compact
                       :preferences="examplePrefs"
                       :ready="clipReady"
                       :imported="usesImport(current)"
                       @choose="chooseExample($event, current)"
                       @play="speak(current!, $event)" />
-                    <small v-if="current.notes || current.source"
-                      >{{ current.notes }} {{ current.source }}</small
-                    >
-                    <input
-                      placeholder="错误类型（可选）"
-                      maxlength="100"
-                      v-model="errorType"
-                  /></template>
+                    <details :key="current.id">
+                      <summary>来源与纠错</summary>
+                      <p v-if="current.example?.includes('\n')">
+                        {{ current.example }}
+                      </p>
+                      <small v-if="current.notes || current.source"
+                        >{{ current.notes }} {{ current.source }}</small
+                      >
+                      <input
+                        placeholder="错误类型（可选）"
+                        maxlength="100"
+                        v-model="errorType"
+                      /></details
+                  ></template>
                   <template v-else-if="session.mode === 'puzzle'">
                     <small v-if="!parts.length"
                       >请跳过，在词条编辑中手动划分至少两个词块。</small
@@ -3074,7 +3174,7 @@ async function apply() {
                       :disabled="busy"
                       @click="next(n + 1)"
                     >
-                      <span>{{ l }}</span> · 约 {{ intervals[n] }}后
+                      <span>{{ l }}</span><small>约 {{ intervals[n] }}后</small>
                     </button>
                   </div>
                   <button
@@ -3092,25 +3192,25 @@ async function apply() {
                   >
                     显示答案
                   </button>
-                  <div class="line">
+                  <div class="round-actions">
                     <button @click="next(0)">跳过 · 不评分</button
                     ><button v-if="round.length" @click="reverse">
                       撤销上次
                     </button>
+                    <button
+                      @click="
+                        change((s) => {
+                          s.session!.queue = [];
+                          delete s.session!.queuedModes;
+                          delete s.session!.paused;
+                        }).then((ok) => {
+                          if (ok) go(9);
+                        })
+                      "
+                    >
+                      结束本轮
+                    </button>
                   </div>
-                  <button
-                    @click="
-                      change((s) => {
-                        s.session!.queue = [];
-                        delete s.session!.queuedModes;
-                        delete s.session!.paused;
-                      }).then((ok) => {
-                        if (ok) go(9);
-                      })
-                    "
-                  >
-                    结束本轮
-                  </button>
                 </div></template
               > </template
             ><button v-else @click="go(1)">没有进行中的练习，返回选择</button>
@@ -3347,7 +3447,7 @@ async function apply() {
               class="primary"
               @click="
                 mode = 'compose';
-                start(retest);
+                start(retest, false, true);
               "
             >
               无提示中译日 · 独立复测 {{ retest.length }} 句
@@ -3406,7 +3506,7 @@ async function apply() {
               :disabled="!!current"
               @click="
                 mode = m;
-                start([selected]);
+                start([selected], false, true);
               "
             >
               {{ modes[m] }} ·
@@ -3713,6 +3813,73 @@ async function apply() {
       padding-inline: 3px;
       font-size: 14px;
     }
+  }
+  .study-modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .study-modes button {
+    padding: 8px;
+    gap: 3px;
+  }
+  .study-modes small {
+    font-size: 12px;
+  }
+  main.studying {
+    padding: calc(8px + env(safe-area-inset-top)) 12px 0;
+    gap: 8px;
+  }
+  .flash section {
+    padding: 12px;
+    gap: 7px;
+  }
+  .flash :is(button, select, input, summary) {
+    min-height: 43px;
+    padding: 8px;
+  }
+  .flash :is(h2, p) {
+    line-height: 1.35;
+  }
+  .flash details {
+    padding: 0;
+    border: 0;
+  }
+  .studying .bottom {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    gap: 5px;
+    padding: 6px 0 calc(4px + env(safe-area-inset-bottom));
+    background: var(--bg);
+  }
+  .studying .grades {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .studying .grades button {
+    display: grid;
+    place-content: center;
+    gap: 3px;
+    min-height: 58px;
+    padding: 6px 1px;
+    font-size: 16px;
+  }
+  .studying .grades small {
+    font-size: 11px;
+    color: inherit;
+  }
+  .studying .round-actions {
+    display: flex;
+    gap: 4px;
+  }
+  .studying .round-actions button {
+    flex: 1;
+    min-height: 44px;
+    padding: 4px;
+    font-size: 13px;
+    background: transparent;
+    color: var(--blue);
   }
   .pieces {
     display: flex;
