@@ -9,7 +9,7 @@ import {
 import { z } from "zod";
 import { assessmentSchema as stageSchema } from "./assessmentSchema";
 import Papa from "papaparse";
-import { splitSentence } from "./puzzle";
+import { splitSentence, cloze } from "./puzzle";
 import { assessmentSchema } from "./pronunciation";
 export const modes = {
   meaning: "词义",
@@ -22,6 +22,7 @@ export const modes = {
   audio: "听句",
   shadow: "影子跟读",
   puzzle: "句子拼接",
+  cloze: "句子填空",
 };
 export type Mode = keyof typeof modes;
 export const choices = Object.keys(modes) as Mode[];
@@ -356,6 +357,7 @@ export const eligible = (i: Item, m: Mode) =>
   !i.archived &&
   !i.disabledModes?.includes(m) &&
   (i.kind === "word") === wordModes.includes(m) &&
+  (m !== "cloze" || !!cloze(i.word, i.segmentation)) &&
   (m !== "reading" || !!i.reading.trim()) &&
   (m !== "kana" || /^[ぁ-ゖァ-ヺー・\s]+$/u.test(i.reading.trim()));
 /** 每次重置划分新的学习周期。旧记录只保留在历史中，迟到的离线记录也不复活。 */
@@ -736,6 +738,7 @@ export function rate(
   advance(session);
 }
 export function answer(i: Item, m: Mode) {
+  if (m === "cloze") return cloze(i.word, i.segmentation)?.answer ?? i.word;
   if (
     m === "recall" &&
     i.tags === "语法接续" &&

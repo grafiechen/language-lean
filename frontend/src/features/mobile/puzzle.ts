@@ -50,6 +50,26 @@ export function splitSentence(original: string, manual?: string) {
     return { id, from, end: start, value };
   });
 }
+/** 填空优先使用原有分词与实词，保留标点。不能提供上下文的短句不出题。 */
+export function cloze(original: string, manual?: string) {
+  const parts = splitSentence(original, manual);
+  const terms = parts
+    .map((p) => ({ ...p, text: p.value.replace(/[。！？、，\s]+$/u, "") }))
+    .filter((p) => /[一-龯ぁ-ヿ]/u.test(p.text));
+  if (terms.length < 2) return null;
+  const part = terms.sort(
+    (a, b) =>
+      Number(/[一-龯ァ-ヺ]/.test(b.text)) -
+        Number(/[一-龯ァ-ヺ]/.test(a.text)) || b.text.length - a.text.length,
+  )[0]!;
+  return {
+    answer: part.text,
+    prompt:
+      original.slice(0, part.from) +
+      "（　　）" +
+      original.slice(part.from + part.text.length),
+  };
+}
 export function shuffle(parts: ReturnType<typeof splitSentence>) {
   const out = [...parts];
   for (let i = out.length - 1; i > 0; i--) {

@@ -82,10 +82,15 @@ export const testSchema = z
     requested: sizes,
     questions: z.array(question).min(1).max(500),
     answers: z.array(answerSchema).max(500),
+    paused: answerSchema
+      .omit({ submittedAt: true, result: true, method: true })
+      .optional(),
   })
   .refine(
     (t) =>
       t.answers.length <= t.questions.length &&
+      (!t.paused ||
+        t.questions[t.answers.length]?.id === t.paused.questionId) &&
       t.answers.every((a, n) => a.questionId === t.questions[n]?.id) &&
       !!t.completedAt === (t.answers.length === t.questions.length) &&
       new Set(t.questions.map((q) => q.entryId)).size === t.questions.length,

@@ -21,6 +21,7 @@ import type {
 import { learningDatabase as db } from "../platform/web/reviewSync";
 import DailyPlanPanel from "../features/mobile/DailyPlanPanel.vue";
 import AssessmentPanel from "../features/mobile/AssessmentPanel.vue";
+import DiagnosisPanel from "../features/mobile/DiagnosisPanel.vue";
 import {
   upcoming,
   distance,
@@ -106,7 +107,7 @@ import { availableCachedAccounts } from "../platform/web/cachedAccounts";
 const auth = useAuth(),
   router = useRouter(),
   route = useRoute();
-import { splitSentence, shuffle } from "../features/mobile/puzzle";
+import { splitSentence, shuffle, cloze } from "../features/mobile/puzzle";
 import ShadowRecognition from "../features/mobile/ShadowRecognition.vue";
 import ShadowResult from "../features/mobile/ShadowResult.vue";
 import ShadowHistory from "../features/mobile/ShadowHistory.vue";
@@ -163,6 +164,7 @@ function splitFor(i: Item) {
 }
 import SpeechPractice from "../features/mobile/SpeechPractice.vue";
 const cues: Record<Mode, string> = {
+  cloze: "根据句意补全日语词块",
   meaning: "日语文字 → 中文",
   kana: "假名 → 中文",
   reading: "汉字 → 假名",
@@ -1965,6 +1967,12 @@ async function search(id?: string, target = 0, query = q.value) {
             <button class="row" @click="go(17)">
               <b>日语基础词单</b><small>N5 → N4 → N3 · 日常生活与专项</small>
             </button>
+            <DiagnosisPanel
+              :state="state"
+              :today="today"
+              :scope="scope()"
+              quick
+            />
             <button class="row" @click="openSentences">
               <b>基础常用句</b
               ><small
@@ -2447,6 +2455,7 @@ async function search(id?: string, target = 0, query = q.value) {
             <p v-if="!list.length">没有匹配的词句</p>
           </template>
           <template v-if="page === 3">
+            <DiagnosisPanel :state="state" :today="today" :scope="scope()" />
             <section>
               <h2>近七天自评与到期预测</h2>
               <small
@@ -2859,13 +2868,24 @@ async function search(id?: string, target = 0, query = q.value) {
                     {{
                       ["audio", "listening"].includes(session.mode)
                         ? "请听日语"
-                        : ["compose", "recall", "puzzle"].includes(session.mode)
-                          ? current.meaning
-                          : session.mode === "kana"
-                            ? current.reading
-                            : current.word
+                        : session.mode === "cloze"
+                          ? cloze(current.word, current.segmentation)?.prompt
+                          : ["compose", "recall", "puzzle"].includes(
+                                session.mode,
+                              )
+                            ? current.meaning
+                            : session.mode === "kana"
+                              ? current.reading
+                              : current.word
                     }}
                   </h2>
+                  <p v-if="!shown && session.mode === 'cloze'">
+                    {{ current.meaning }}
+                  </p>
+                  <p v-if="shown && session.mode === 'cloze'">
+                    填空参考 ·
+                    {{ cloze(current.word, current.segmentation)?.answer }}
+                  </p>
                   <template
                     v-if="
                       shown ||

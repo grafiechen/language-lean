@@ -8,7 +8,7 @@ import {
   toRaw,
   watch,
 } from "vue";
-import { day, modes, type Study } from "./study";
+import { active, day, modes, type Study } from "./study";
 import {
   assessmentSchema,
   directions,
@@ -32,6 +32,7 @@ import {
   auditory,
   evaluate,
   buckets,
+  bucket,
   type Slot,
 } from "./assessment";
 const newId = () => crypto.randomUUID();
@@ -248,6 +249,12 @@ function resume() {
     result: "待人工确认",
     method: "待核",
   };
+  const saved = pending.value?.paused;
+  if (saved?.questionId === q.id) {
+    Object.assign(record.value, saved);
+    input.value = saved.input ?? "";
+    startAt -= saved.responseMs;
+  }
 }
 watch(
   input,
@@ -300,9 +307,22 @@ function play() {
     warning.value = "语音不可用，可跳过本题，不计错误";
   }
 }
-function pause() {
+async function pause() {
   stop();
-  running.value = false;
+  const r = record.value;
+  if (!r || props.busy) return;
+  const draft = {
+    ...r,
+    input: input.value || null,
+    responseMs: elapsed(),
+    interrupted: true,
+  };
+  if (
+    await update((p) => {
+      p.sessions.find((t) => !t.completedAt)!.paused = draft;
+    })
+  )
+    running.value = false;
 }
 async function submit(result?: "不会" | "跳过") {
   const q = question.value,
@@ -325,6 +345,16 @@ async function submit(result?: "不会" | "跳过") {
       const run = p.sessions.find((v) => v.id === t.id)!;
       if (run.questions[run.answers.length]?.id !== q.id)
         throw Error("测试进度已变化");
+      delete run.paused;
+      // 分段测试可能跨天，间隔统计按实际出题前的学习事件重算。
+      const history = active(props.state).filter(
+        (e) => e.wordId === q.entryId && e.reviewedAt <= r.presentedAt,
+      );
+      const item = run.questions[run.answers.length]!;
+      item.learned = history.length > 0;
+      item.lastReviewed =
+        history.filter((e) => e.mode === item.mode).at(-1)?.reviewedAt ?? null;
+      item.bucket = bucket(item.lastReviewed, new Date(r.presentedAt));
       run.answers.push(answer);
       if (run.questions.length === run.answers.length) {
         run.completedAt = answer.submittedAt;
@@ -387,7 +417,7 @@ function toggleFocus(q: Question) {
       </div>
       <button :disabled="busy" @click="pause">暂停测试</button>
       <small
-        >每次提交保存断点。暂停后从当前题重新计时。全部提交后统一复核，测试不改
+        >每次提交保存断点。暂停保存当前输入并停止计时。全部提交后统一复核，测试不改
         FSRS。</small
       >
     </section>
@@ -525,6 +555,26 @@ function toggleFocus(q: Question) {
       </section>
       <section v-if="shown">
         <h2>结果复核 · {{ shown.kind }}</h2>
+        <p v-if="shown.questions.length < size(shown.requested)">
+          计划 {{ size(shown.requested) }} 题，可用
+          {{ shown.questions.length }} 题。未抽到的题目不计成绩。
+        </p>
+        <div v-for="m in directions" :key="m">
+          <small v-if="shown.requested[m]"
+            >{{ modes[m] }} · 实抽
+            {{ shown.questions.filter((q) => q.mode === m).length }} /
+            {{ shown.requested[m] }} ·
+            {{
+              percent(
+                results(
+                  shown.answers.filter(
+                    (_, n) => shown!.questions[n]?.mode === m,
+                  ),
+                ).accuracy,
+              )
+            }}</small
+          >
+        </div>
         <small
           >正确率只计完全正确，跳过和待核不进分母。输入耗时包含打字。可人工改判同义答案。</small
         >

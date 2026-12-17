@@ -142,6 +142,7 @@ export function generate(
   const fixed = s.assessment?.sessions.find(
     (t) => t.kind === "基线" && t.book === slot.book && t.completedAt,
   );
+  const reserved = new Map<string, string>();
   for (const mode of directions) {
     if (!counts[mode]) continue;
     const anchors = new Set(
@@ -172,8 +173,10 @@ export function generate(
         anchor: anchors.has(i.id),
         bucket: bucket(at, now),
       };
-      if (q.anchor) stable.push(q);
-      else groups[buckets.indexOf(q.bucket)]!.push(q);
+      if (q.anchor && stable.length < counts[mode]) {
+        stable.push(q);
+        reserved.set(q.entryId, mode);
+      } else groups[buckets.indexOf(q.bucket)]!.push(q);
     }
     for (const g of groups)
       g.sort(
@@ -195,7 +198,11 @@ export function generate(
       if (!list || !taken[m]) continue;
       while (list.length) {
         const q = list.pop()!;
-        if (used.has(q.entryId)) continue;
+        if (
+          used.has(q.entryId) ||
+          (reserved.has(q.entryId) && reserved.get(q.entryId) !== m)
+        )
+          continue;
         used.add(q.entryId);
         if (slot.kind === "基线")
           q.anchor = counts[m] - taken[m] < Math.floor(counts[m] / 5);
