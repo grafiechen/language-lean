@@ -12,12 +12,7 @@ import {
   commonSentences,
   sentenceBook,
 } from "../features/mobile/commonSentences";
-import { getJson } from "../shared/api";
-import type {
-  Results,
-  EntryRow,
-  PublicEntry,
-} from "../features/dictionary/types";
+import WordLookup from "../features/mobile/WordLookup.vue";
 import { learningDatabase as db } from "../platform/web/reviewSync";
 import DailyPlanPanel from "../features/mobile/DailyPlanPanel.vue";
 import AssessmentPanel from "../features/mobile/AssessmentPanel.vue";
@@ -84,7 +79,7 @@ import {
   type LocalExtras,
 } from "../features/mobile/backup";
 import { ApiError } from "../shared/api";
-import { candidates } from "../features/mobile/dictionary";
+
 import {
   foundationItems,
   keepRound,
@@ -893,8 +888,7 @@ onIonViewWillLeave(() => {
   response.value = "";
   state.value = fresh();
   incoming.value = undefined;
-  results.value = [];
-  senses.value = [];
+
   q.value = "";
   deck.value = "";
 });
@@ -1820,50 +1814,6 @@ async function apply() {
     go(2);
     msg.value =
       "已导入 " + rows.length + " 条，尚未评分。可进入复习管理选择练习。";
-  }
-}
-const results = ref<EntryRow[]>([]),
-  senses = ref<Item[]>([]),
-  searching = ref(false);
-const resultPage = ref(0),
-  total = ref(0),
-  submitted = ref("");
-/** 保留已提交的查询条件，分页不受尚未提交的输入影响。 */
-async function search(id?: string, target = 0, query = q.value) {
-  if (searching.value) return;
-  searching.value = true;
-  msg.value = "";
-  senses.value = [];
-  try {
-    if (id) {
-      senses.value = candidates(
-        await getJson<PublicEntry>(
-          "/api/v1/dictionary/" + encodeURIComponent(id),
-        ),
-        deck.value || state.value.decks[0]!,
-        auth.user?.nativeLanguage,
-      );
-      if (!senses.value.length) msg.value = "当前词条没有可收藏的公开义项";
-    } else {
-      results.value = [];
-      const params = new URLSearchParams({
-        language: "ja",
-        q: query.normalize("NFKC").trim(),
-        page: String(target),
-      });
-      const found = await getJson<Results<EntryRow>>(
-        "/api/v1/dictionary?" + params,
-      );
-      results.value = found.items.filter((i) => i.status === "PUBLISHED");
-      resultPage.value = target;
-      total.value = found.total;
-      submitted.value = query;
-      if (!results.value.length) msg.value = "没有匹配的词条，可以手动新增";
-    }
-  } catch {
-    msg.value = "辞书暂时无法访问，请联网登录后重试。已收藏的内容仍可学习。";
-  } finally {
-    searching.value = false;
   }
 }
 </script>
@@ -3269,48 +3219,15 @@ async function search(id?: string, target = 0, query = q.value) {
                   : "保存并加入词书"
               }}</button><button @click="go(2)">取消</button>
           </template>
-          <template v-if="page === 7">
-            <form class="line" @submit.prevent="search()">
-              <input placeholder="汉字或假名" v-model="q" /><button
-                :disabled="searching"
-              >
-                查询
-              </button>
-            </form>
-            <small
-              >使用已发布的日语基础辞书。点选义项后可编辑收藏，查询不会创建卡片。</small
-            >
-            <p v-if="searching">查询中…</p>
-            <button
-              v-for="i in senses"
-              :key="i.id"
-              class="row"
-              @click="edit(i)"
-            >
-              {{ i.kind === "sentence" ? "收藏例句" : "收藏义项" }} ·
-              {{ i.word }} {{ i.reading }} · {{ i.tags }}
-              <p>{{ i.notes }} · {{ i.meaning }}</p>
-              <small>{{ i.example }} {{ i.source }}</small>
-            </button>
-            <button v-for="r in results" :key="r.id" @click="search(r.id)">
-              {{ r.written }}　查看义项
-            </button>
-            <div class="line" v-if="total > 20">
-              <button
-                :disabled="!resultPage || searching"
-                @click="search(undefined, resultPage - 1, submitted)"
-              >
-                上一页
-              </button>
-              <button
-                :disabled="(resultPage + 1) * 20 >= total || searching"
-                @click="search(undefined, resultPage + 1, submitted)"
-              >
-                下一页
-              </button>
-            </div>
-            <button @click="edit()">手动新增</button></template
-          >
+          <WordLookup
+            v-if="page === 7"
+            :key="owner"
+            :state="state"
+            :native="auth.user?.nativeLanguage"
+            :busy="busy"
+            :save="change"
+            @edit="edit"
+          />
           <template v-if="page === 8">
             <small v-if="backup?.materials?.length"
               >保留旧版归档 {{ backup.materials.length }} 条，不参与复习</small

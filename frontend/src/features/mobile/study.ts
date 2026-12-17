@@ -196,6 +196,7 @@ const schema = z.object({
   ),
   // 旧快照保留原字段供旧客户端读取。新版只按四项独立额度排队。
   limit: z.int().min(0).max(500),
+  lookup: z.object({ key: text.min(1), auto: z.boolean() }).optional(),
   memory: memorySettings.optional(),
   backlog: z.enum(["normal", "half", "pause"]).optional(),
   quotas: z
@@ -1045,6 +1046,7 @@ export function reconcile(remote: Study, local: Study) {
     s.conjugation,
     s.timezone,
     s.backlog ?? "normal",
+    s.lookup ?? null,
     s.memory ?? null,
     s.retention,
     s.speed,

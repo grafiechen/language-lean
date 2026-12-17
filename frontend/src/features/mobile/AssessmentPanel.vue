@@ -35,6 +35,43 @@ import {
   bucket,
   type Slot,
 } from "./assessment";
+import {
+  focusQuestions,
+  matchLines,
+  mergeFocus,
+  supported,
+  type FocusLine,
+} from "./wordLookup";
+import type { Direction } from "./assessmentSchema";
+const pasted = ref(""),
+  direction = ref<Direction>("kana"),
+  matches = ref<FocusLine[]>([]),
+  receipt = ref("");
+watch([pasted, direction], () => {
+  matches.value = [];
+  receipt.value = "";
+});
+const chosen = computed(() =>
+  focusQuestions(props.state, matches.value, direction.value),
+);
+function previewWords() {
+  receipt.value = "";
+  matches.value = matchLines(props.state, pasted.value, direction.value);
+}
+async function applyWords(run: boolean) {
+  const items = chosen.value;
+  if (!items.length || items.length > 500) return;
+  if (run) {
+    await focused(items, true);
+    return;
+  }
+  const before = plan.value?.focus.length ?? 0;
+  if (await update((p) => mergeFocus(p.focus, items)))
+    receipt.value =
+      "本次新增 " +
+      ((plan.value?.focus.length ?? 0) - before) +
+      " 项，重复项已跳过";
+}
 const newId = () => crypto.randomUUID();
 const props = defineProps<{
   state: Study;
@@ -144,8 +181,7 @@ function scheduled() {
     a.kind === "综合" ? p.fullCounts : p.weeklyCounts,
   );
 }
-function focused() {
-  const items = plan.value?.focus;
+async function focused(items = plan.value?.focus, add = false) {
   if (!items?.length) return;
   const test: Test = {
     id: newId(),
@@ -188,9 +224,13 @@ function focused() {
       bucket: "重点复测",
     });
   }
-  update((p) => p.sessions.push(test)).then((ok) => {
-    if (ok) resume();
-  });
+  if (
+    await update((p) => {
+      if (add) mergeFocus(p.focus, items);
+      p.sessions.push(test);
+    })
+  )
+    resume();
 }
 const stamp = () => new Date().toISOString();
 let startAt = 0,
@@ -509,6 +549,108 @@ function toggleFocus(q: Question) {
         </button>
       </details>
       <section v-if="!pending">
+        <h2>重点复测</h2>
+        <template v-if="plan?.focus.length">
+          <button :disabled="busy" @click="focused()">
+            重点复测 · {{ plan.focus.length }} 项
+          </button>
+          <details>
+            <summary>按已收藏方向复测</summary>
+            <template v-for="m in directions" :key="m"
+              ><button
+                v-if="plan.focus.some((q) => q.mode === m)"
+                :disabled="busy"
+                @click="focused(plan.focus.filter((q) => q.mode === m))"
+              >
+                {{ modes[m] }} ·
+                {{ plan.focus.filter((q) => q.mode === m).length }} 项
+              </button></template
+            >
+          </details></template
+        >
+        <details>
+          <summary>批量加入外部错词</summary>
+          <label
+            >复测方向<select v-model="direction">
+              <option v-for="m in directions.slice(0, 4)" :key="m" :value="m">
+                {{ modes[m] }}
+              </option>
+            </select></label
+          >
+          <label
+            >外部错词<textarea
+              v-model="pasted"
+              placeholder="每行一个日语单词或假名"
+              rows="5"
+              maxlength="30000"
+            ></textarea>
+          </label>
+          <button :disabled="busy || !pasted.trim()" @click="previewWords">
+            匹配已有词条
+          </button>
+          <template v-if="matches.length">
+            <small
+              >仅匹配个人和共用词条。多义词请手动选择，每次最多 500 项。</small
+            >
+            <article
+              v-for="line in matches.filter(
+                (r) => r.options.length && !r.unsupported,
+              )"
+              :key="line.text"
+            >
+              <label
+                >{{ line.text }} ·
+                {{ line.options.length > 1 ? "多个候选，请选择" : "唯一匹配" }}
+                <select v-model="line.selected">
+                  <option value="">不加入</option>
+                  <option
+                    v-for="i in line.options"
+                    :value="i.id"
+                    :key="i.id"
+                    :disabled="!supported(i, direction)"
+                  >
+                    {{ i.word }}（{{ i.reading }}） · {{ i.meaning
+                    }}{{ supported(i, direction) ? "" : " · 不支持" }}
+                  </option>
+                </select></label
+              >
+            </article>
+            <p v-if="matches.some((r) => !r.options.length)">
+              未匹配 ·
+              {{
+                matches
+                  .filter((r) => !r.options.length)
+                  .map((r) => r.text)
+                  .join("、")
+              }}
+            </p>
+            <p v-if="matches.some((r) => r.unsupported)">
+              不支持该方向 ·
+              {{
+                matches
+                  .filter((r) => r.unsupported)
+                  .map((r) => r.text)
+                  .join("、")
+              }}
+            </p>
+            <p>选中 {{ chosen.length }} 项 · {{ modes[direction] }}</p>
+            <button
+              :disabled="busy || !chosen.length || chosen.length > 500"
+              @click="applyWords(false)"
+            >
+              确认加入重点复测
+            </button>
+            <button
+              :disabled="busy || !chosen.length || chosen.length > 500"
+              @click="applyWords(true)"
+            >
+              确认并只练本批
+            </button>
+            <p role="status">{{ receipt }}</p></template
+          >
+        </details>
+      </section>
+      <section v-if="!pending">
         <h2>自定义测试</h2>
         <label
           >取样词单<select v-model.number="book">
@@ -541,9 +683,6 @@ function toggleFocus(q: Question) {
         </button>
         <button :disabled="busy" @click="manual(true)">
           专项 · 同方向忘记至少两次
-        </button>
-        <button v-if="plan?.focus.length" @click="focused">
-          重点复测 · {{ plan.focus.length }} 项
         </button>
       </section>
       <section>

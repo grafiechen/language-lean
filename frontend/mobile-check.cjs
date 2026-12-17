@@ -24,8 +24,29 @@ const entry = {
   languageCode: "ja",
   currentRevision: 2,
 };
+// 从原始 SQL 读取候选及各义项译文，确保扩展检索不依赖固定命中样本。
+function lookupFixtures(){
+  const read=f=>z.gunzipSync(fs.readFileSync("../data/"+f+".sql.gz")).toString().split("\n")
+  const map=new Map()
+  for(const line of read("tomoshi/generated/tomoshi-translations")){
+    if(!/膝盖|牛肉|見積|估价|估算|估計|报价|估计/.test(line)&&!line.startsWith("1d1e40ab-ed01-541b-a22a-7255f2f42646")) continue
+    if(!/^[a-f0-9-]{36},/.test(line)) continue
+    const [id,,,raw]=Papa.parse(line,{delimiter:","}).data[0]
+    map.set(id,{id,translations:JSON.parse(raw),languageCode:"ja",status:"PUBLISHED",currentRevision:1})
+  }
+  for(const line of read("jmdict/generated/jmdict-initial")){
+    const first=map.get(line.slice(0,36)),second=map.get(line.slice(37,73))
+    if(first)first.written=Papa.parse(line,{delimiter:","}).data[0][1]
+    if(second&&line[74]==='"'){
+      second.content=JSON.parse(Papa.parse(line,{delimiter:","}).data[0][2])
+      for(const s of second.content.senses)s.translations=second.translations[s.id]
+    }
+  }
+  return map
+}
+const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
 (async () => {
-  const port = (process.env.MOBILE_WEBKIT ? 4590 : 4591) + (process.env.FOUNDATION_ONLY ? 6 : process.env.SHADOW_ONLY ? 2 : process.env.COURSE_ONLY ? 4 : 0);
+  const port = (process.env.MOBILE_WEBKIT ? 4590 : 4591) + (process.env.LOOKUP_ONLY ? 8 : process.env.FOUNDATION_ONLY ? 6 : process.env.SHADOW_ONLY ? 2 : process.env.COURSE_ONLY ? 4 : 0);
   const origin = "http://127.0.0.1:" + port;
   // 使用发布产物的真实权限策略，避免本地允许录音但部署后被响应头禁止。
   const policy = fs.readFileSync("dist/_headers","utf8").match(/Permissions-Policy:\s*([^\r\n]+)/)?.[1]
@@ -147,6 +168,11 @@ const entry = {
           remote = body;
           return r.fulfill({ headers, json: remote.revision });
         }
+        if(dictionary&&u.includes("/dictionary")){
+          const key=u.split("/").at(-1)
+          if(dictionary.has(key))return r.fulfill({headers,json:dictionary.get(key)})
+          return r.fulfill({headers,json:{items:[],total:0}})
+        }
         return r.fulfill({
           headers,
           json: u.endsWith("/csrf")
@@ -198,6 +224,57 @@ const entry = {
         );
         if (process.env.CAPTURE_STUDY)
           await p.screenshot({ path: "../.cache/home" + width + ".png" });
+        if(process.env.LOOKUP_ONLY){
+          await click("词库")
+          await click("查辞书")
+          const box=p.getByLabel("确认词条后自动加入词单")
+          assert(!await box.isChecked())
+          await click("新建词单")
+          await p.getByPlaceholder("例如 不会的单词").fill("不会的单词")
+          await click("创建并选用")
+          await box.check()
+          await p.getByText(/确认具体义项后加入/).waitFor()
+          await p.reload()
+          await box.waitFor()
+          assert(await box.isChecked())
+          for(const [q,word] of [["食べられなかった","食べる"],["見積もらなかった","見積もる"],["膝盖","膝（ひざ）"],["牛肉","牛肉（ぎゅうにく）"]]){
+            await p.locator("form input").fill(q)
+            await click("查询")
+            await p.locator("form button:enabled").waitFor()
+            assert((await p.locator(".candidate").first().innerText()).startsWith(word))
+          }
+          await p.locator(".candidate").first().click()
+          assert.equal(remote.payload.items.length,0)
+          await p.getByText(/确认义项 ·/).first().click()
+          await p.getByText(/牛肉 已加入/).waitFor()
+          await p.getByText(/确认义项 ·/).first().click()
+          await p.getByText(/牛肉 已在/).waitFor()
+          await click("撤销加入「不会的单词」")
+          await p.getByText(/已撤销本次归属/).waitFor()
+          await click("首页")
+          await p.getByRole("button",{name:/阶段测试/}).click()
+          await click("批量加入外部错词")
+          await p.getByPlaceholder("每行一个日语单词或假名").fill("まないた\nなべ\nひざ\nひざ\nきる\n不存在的词语")
+          await click("匹配已有词条")
+          await p.getByText(/选中 3 项/).waitFor()
+          await p.getByText(/多个候选/).waitFor()
+          await p.getByText(/未匹配 ·/).waitFor()
+          await click("确认加入重点复测")
+          await p.getByText(/本次新增 3 项/).waitFor()
+          await click("确认并只练本批")
+          await p.getByRole("heading",{name:"まないた",exact:true}).waitFor()
+          assert(!/まな板|砧板/.test(await p.locator("main").innerText()))
+          await p.waitForTimeout(700)
+          const payload=remote.payload
+          assert.equal(payload.items.length,1)
+          assert.equal(payload.items[0].deck,"未分类")
+          assert.equal(payload.reviews.length,0)
+          assert.equal(payload.assessment.focus.length,3)
+          assert.deepEqual(payload.assessment.sessions[0].questions.map(q=>[q.mode,q.reading]),[["kana","まないた"],["kana","なべ"],["kana","ひざ"]])
+          console.log(width,"lookup passed")
+          await p.close()
+          continue
+        }
         if(process.env.CONJ_ONLY){
           await p.getByRole("button",{name:/日语活用/}).click()
           await click("规则")

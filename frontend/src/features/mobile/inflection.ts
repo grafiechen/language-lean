@@ -78,7 +78,7 @@ export type Form = {
   note: string;
   category: string;
 };
-function forms(b: Base, w: string) {
+function forms(b: Base, w: string, lookup: boolean) {
   const { kind: k, word, reading } = b,
     out = new Map<string, Form>();
   const stem = w.slice(0, -1),
@@ -283,7 +283,11 @@ function forms(b: Base, w: string) {
   category = "语法接续";
   add("たら形", past + "ら");
   add("ば形", eba);
-  if (agency.has(word) || word === "くれる") {
+  if (
+    agency.has(word) ||
+    word === "くれる" ||
+    (lookup && !aru && !honor.test(reading))
+  ) {
     category = "词形活用";
     add(
       "命令形",
@@ -325,9 +329,10 @@ function forms(b: Base, w: string) {
   }
   return out;
 }
-export function table(b: Base) {
-  const first = forms(b, b.word),
-    kana = forms(b, b.reading);
+/** 检索时可匹配更多语法候选，训练仍按语义白名单出题。 */
+export function table(b: Base, lookup = false) {
+  const first = forms(b, b.word, lookup),
+    kana = forms(b, b.reading, lookup);
   for (const [title, f] of first) {
     const other = kana.get(title);
     if (!other) {
