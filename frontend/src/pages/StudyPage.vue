@@ -1220,6 +1220,12 @@ const clipBusy = ref(false),
   clipVersion = ref(0);
 const clipMap = shallowRef(new Map<string, Blob>());
 const clipReady = ref(false);
+// 听辨时沿用答案页的个人例句选择，不提前展示文本。
+const listeningExample = computed(() =>
+  !shown.value && current.value?.kind === "word" && session.value?.mode === "listening"
+    ? preferredExample(current.value, examplePrefs.value)
+    : undefined,
+);
 const coverage = ref("");
 /** 只读取主键统计覆盖率，不把整本词书的 MP3 加载进内存。 */
 watch([page, ready, state, clipVersion], async (_, __, cancel) => {
@@ -2979,13 +2985,21 @@ async function apply() {
                       ['listening', 'audio', 'shadow'].includes(session.mode)
                     "
                   >
-                    <div class="line">
+                    <div class="line" :class="{ 'with-example': listeningExample }">
                       <button
                         :disabled="!clipReady || recognizing"
                         @click="speak(current)"
                       >
-                        朗读 / 重播</button
-                      ><select
+                        朗读 / 重播
+                      </button>
+                      <button
+                        v-if="listeningExample"
+                        :disabled="!clipReady || recognizing"
+                        @click="speak(current, listeningExample)"
+                      >
+                        朗读句子
+                      </button>
+                      <select
                         aria-label="语速"
                         :disabled="recognizing"
                         :value="state.speed"
@@ -3813,6 +3827,14 @@ async function apply() {
       padding-inline: 3px;
       font-size: 14px;
     }
+  }
+  .line.with-example {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    gap: 5px;
+  }
+  .flash .with-example button {
+    font-size: clamp(14px, 4vw, 16px);
+    padding-inline: 2px;
   }
   .study-modes {
     display: grid;
