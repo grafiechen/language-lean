@@ -1,4 +1,6 @@
 import { expect, it } from "vitest";
+import { commonSentences, sample } from "./commonSentences";
+import { examples } from "./clips";
 import {
   foundationItems,
   keepRound,
@@ -8,6 +10,51 @@ import {
   route,
 } from "./foundation";
 import { begin, fresh, plan, rate, restore } from "./study";
+
+it("共用词单全量双语例句，旧卡无需重建且个人例句优先", () => {
+  const items = foundationItems(
+    fresh(),
+    selection(names.map((_, n) => n)).seeds,
+  );
+  for (const i of items) {
+    const e = sample(i)!;
+    expect(e.zh).toMatch(/[一-鿿]/);
+    expect(examples(i)).toEqual([e.ja]);
+    expect(e.ja.trim()).toBeTruthy();
+  }
+  const old = { ...items[0]!, example: "こんにちは。 · 你好。" };
+  expect(sample(old)).toBeUndefined();
+  expect(examples(old)).toEqual(["こんにちは。"]);
+});
+it("常用句有独立进度，按原句复用个人卡，重载后保持状态", () => {
+  const s = fresh(),
+    seeds = selection([7]).seeds;
+  expect(new Set(commonSentences.map((i) => i.word)).size).toBe(140);
+  for (const i of commonSentences)
+    expect(i.reading).toMatch(/^[ぁ-ヿ、。？！ー]+$/);
+  const first = {
+    ...commonSentences[0]!,
+    id: crypto.randomUUID(),
+    sourceId: "",
+    meaning: "我的翻译",
+  };
+  keepRound(s, [first]);
+  const scope = { ...s, items: foundationItems(s, seeds) };
+  expect(scope.items[0]).toEqual(first);
+  expect(plan(scope, "meaning").newItems).toHaveLength(0);
+  begin(s, "compose", [first]);
+  rate(s, first.id, 3, "", 500, "", new Date());
+  const restored = restore(s);
+  expect(
+    plan(
+      { ...restored, items: foundationItems(restored, seeds) },
+      "compose",
+      "",
+      new Date("2099-01-01"),
+    ).due.map((i) => i.id),
+  ).toEqual([first.id]);
+  expect(restored.items).toHaveLength(1);
+});
 
 it("七份词单都来自稳定辞典义项，纯假名没有汉字，同音词分开", () => {
   const s = fresh();

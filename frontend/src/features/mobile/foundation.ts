@@ -1,4 +1,5 @@
 import raw from "./foundation.json?raw";
+import { commonSentences, sentenceBook } from "./commonSentences";
 import { type Study, type Item } from "./study";
 
 /** 来源为当前仓库辞典快照。sourceId 与手动收藏使用的「词条 UUID/义项 UUID」一致。 */
@@ -29,6 +30,19 @@ export const route = [0, 1, 2, 3];
 
 /** 一个义项只出现一次。按级别推进，生活补充每三词穿插一次；其他专项轮流取词。 */
 export function selection(input: number[]) {
+  if (input.length === 1 && input[0] === 7) {
+    return {
+      groups: [7],
+      label: sentenceBook,
+      seeds: commonSentences.map((i) => ({
+        ...i,
+        groups: [7],
+        topics: [],
+        alt: [],
+        edited: false,
+      })) as Seed[],
+    };
+  }
   const groups = names.map((_, n) => n).filter((n) => input.includes(n));
   if (!groups.length) throw Error("请选择至少一本词单");
   const picked = new Map<string, Seed>();
@@ -70,6 +84,22 @@ export function selection(input: number[]) {
 /** 按共用词单顺序投影本账号卡片，浏览和切换词单不写入个人数据。 */
 export function foundationItems(s: Study, seeds: Seed[]): Item[] {
   const ids = new Set(s.items.map((i) => i.id));
+  if (seeds[0]?.groups[0] === 7) {
+    const personal = s.items.filter((i) => i.kind === "sentence");
+    const norm = (v: string) => v.normalize("NFKC").trim();
+    const byRef = new Map(personal.map((i) => [i.sourceId, i]));
+    const byText = new Map(
+      personal.filter((i) => i.meaning).map((i) => [norm(i.word), i]),
+    );
+    return commonSentences.map(
+      (i) =>
+        byRef.get(i.sourceId) ??
+        byText.get(norm(i.word)) ?? {
+          ...i,
+          id: ids.has(i.id) ? crypto.randomUUID() : i.id,
+        },
+    );
+  }
   const refs = new Map(
     s.items
       .filter((i) => i.kind === "word" && i.sourceId)

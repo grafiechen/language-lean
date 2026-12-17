@@ -53,8 +53,9 @@ const metadata = z.object({
 export const spoken = (i: Item) =>
   (i.kind === "word" ? i.reading.trim() || i.word : i.word).trim();
 /** 辞书例句每行一条，分隔符右侧是翻译。手工录入也沿用此格式。 */
+import {exampleText} from "./commonSentences"
 export const examples = (i: Item) =>
-  i.example
+  exampleText(i)
     .split(/\r?\n/)
     .map((line) => line.split(" · ")[0]!.trim())
     .filter(Boolean);

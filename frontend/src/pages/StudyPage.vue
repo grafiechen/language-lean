@@ -8,6 +8,10 @@ import {
 import { ref, computed, shallowRef, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
 import { useAuth } from "../features/auth/store";
+import {
+  commonSentences,
+  sentenceBook,
+} from "../features/mobile/commonSentences";
 import { getJson } from "../shared/api";
 import type {
   Results,
@@ -316,7 +320,7 @@ const shared = computed(() => {
   const key = route.query.foundation;
   return [1, 5, 9, 13, 16].includes(page.value) &&
     typeof key === "string" &&
-    /^[0-6](,[0-6]){0,6}$/.test(key)
+    /^(?:7|[0-6](,[0-6]){0,6})$/.test(key)
     ? selection(key.split(",").map(Number))
     : null;
 });
@@ -325,6 +329,24 @@ const sharedPrefix = computed(() => {
   while (state.value.decks.some((d) => d.startsWith(prefix))) prefix += ":";
   return prefix;
 });
+const sentenceScope = computed(() => shared.value?.groups[0] === 7);
+watch(
+  [shared, page],
+  () => {
+    if (!shared.value || page.value !== 1) return;
+    if (sentenceScope.value && wordModes.includes(mode.value))
+      mode.value = "compose";
+    if (!sentenceScope.value && !wordModes.includes(mode.value))
+      mode.value = "listening";
+  },
+  { immediate: true },
+);
+function openSentences() {
+  if (current.value) return go(5);
+  deck.value = "";
+  mode.value = "compose";
+  go(1, "7");
+}
 const chosenBook = computed({
   get: () =>
     shared.value
@@ -936,6 +958,22 @@ async function start(
     prepared.value = "";
     go(items.length ? 5 : 9);
   }
+}
+/** 单词用完当天的额度后，仍可主动开始一轮常用句。 */
+function extraSentences() {
+  if (!shared.value || !sentenceScope.value || current.value || busy.value)
+    return;
+  const items = foundationItems(state.value, shared.value.seeds);
+  return start(
+    plan(
+      { ...state.value, items },
+      mode.value,
+      "",
+      new Date(),
+      logs.value,
+      amount.value,
+    ).newItems.slice(0, amount.value),
+  );
 }
 // 完成页沿用上一轮模式。额外新卡只放宽本次选卡范围，不修改账号上限。
 const nextRound = computed(() => {
@@ -1729,6 +1767,13 @@ async function search(id?: string, target = 0, query = q.value) {
             <button class="row" @click="go(17)">
               <b>日语基础词单</b><small>N5 → N4 → N3 · 日常生活与专项</small>
             </button>
+            <button class="row" @click="openSentences">
+              <b>基础常用句</b
+              ><small
+                >{{ commonSentences.length }} 句 · 生活与工作 ·
+                听句与背诵</small
+              >
+            </button>
             <button class="row" @click="go(11)">
               <b>语法与动词</b
               ><small>语法 · 动词活用 · 数字 · Podcast</small></button
@@ -1828,6 +1873,9 @@ async function search(id?: string, target = 0, query = q.value) {
               <option value="">全部词书</option>
               <option v-for="d in state.decks" :key="d">{{ d }}</option>
               <optgroup v-if="[1, 13, 16].includes(page)" label="共用词单">
+                <option :value="sharedPrefix + '7'">
+                  共用 · {{ sentenceBook }}
+                </option>
                 <option
                   v-for="(name, n) in foundationNames"
                   :key="n"
@@ -1947,9 +1995,23 @@ async function search(id?: string, target = 0, query = q.value) {
             @podcast="go(14)"
           /><template v-if="page === 1"
             ><button @click="go(11)">语法 · 动词 · 数字 · Podcast</button>
+            <details v-if="sentenceScope">
+              <summary>浏览与试听 · {{ commonSentences.length }} 句</summary>
+              <section v-for="line in commonSentences" :key="line.id">
+                <b lang="ja">{{ line.word }}</b><small lang="ja">{{
+                  line.reading
+                }}</small>
+                <p>{{ line.meaning }}</p>
+                <button @click="speak(line)">试听原句</button>
+              </section>
+            </details>
             <div class="mode-list">
               <button
-                v-for="m in choices"
+                v-for="m in shared
+                  ? choices.filter(
+                      (m) => wordModes.includes(m) !== sentenceScope,
+                    )
+                  : choices"
                 :key="m"
                 :aria-pressed="mode === m"
                 @click="mode = m"
@@ -1995,6 +2057,14 @@ async function search(id?: string, target = 0, query = q.value) {
               >
               <span v-else-if="queue.unseen">今日新学额度已用完</span>
               <span v-else>当前词书没有适用此模式的内容。</span>
+              <button
+                v-if="sentenceScope && queue.unseen"
+                class="primary"
+                :disabled="busy || !!current"
+                @click="extraSentences"
+              >
+                额外背一轮常用句
+              </button>
               <button @click="go(13)">复习管理</button
               ><button @click="go(2)">打开词库</button>
             </section>
@@ -2060,6 +2130,9 @@ async function search(id?: string, target = 0, query = q.value) {
                 @click="useFoundation"
               >
                 使用共用词单
+              </button>
+              <button @click="openSentences">
+                基础常用句 · {{ commonSentences.length }} 句
               </button>
               <small v-if="current">请先完成或结束当前练习。</small>
             </section>

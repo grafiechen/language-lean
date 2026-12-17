@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { exampleCredit, sample } from "./commonSentences";
 import { computed } from "vue";
 import { examples, preferredExample, type ExamplePreferences } from "./clips";
 import type { Item } from "./study";
@@ -16,6 +17,10 @@ const selected = computed(() =>
 </script>
 <template>
   <template v-if="selected">
+    <p v-if="sample(item)" lang="ja">
+      {{ selected }}<br v-if="sample(item)?.kana" />{{ sample(item)?.kana }}
+    </p>
+    <p v-if="sample(item)">{{ sample(item)?.zh }}</p>
     <label v-if="rows.length > 1"
       >常用例句
       <select
@@ -34,5 +39,9 @@ const selected = computed(() =>
       >{{ imported ? "导入音频" : "系统日语朗读" }} ·
       可在设置中更换例句音源</small
     >
+    <details v-if="exampleCredit(item)">
+      <summary>例句来源</summary>
+      <small style="overflow-wrap: anywhere">{{ exampleCredit(item) }}</small>
+    </details>
   </template>
 </template>
