@@ -319,6 +319,8 @@ export function plan(
   deck = "",
   now = new Date(),
   history = active(s),
+  // 仅用于用户在完成页主动追加的一轮，不写回每日设置。
+  extraRoundSize = 0,
 ) {
   const last = new Map(
     history.filter((r) => r.mode === m).map((r) => [r.wordId, r]),
@@ -356,7 +358,7 @@ export function plan(
     unseen: items.filter((i) => !last.has(i.id)).length,
     newItems: items
       .filter((i) => !last.has(i.id))
-      .slice(0, Math.max(0, s.limit - used)),
+      .slice(0, Math.max(extraRoundSize, s.limit - used)),
   };
 }
 export function begin(s: Study, m: Mode, items: Item[]) {

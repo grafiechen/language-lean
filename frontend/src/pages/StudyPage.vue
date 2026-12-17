@@ -937,6 +937,43 @@ async function start(
     go(items.length ? 5 : 9);
   }
 }
+// 完成页沿用上一轮模式。额外新卡只放宽本次选卡范围，不修改账号上限。
+const nextRound = computed(() => {
+  const last = session.value;
+  if (!last || page.value !== 9 || last.queuedModes || last.retraining)
+    return null;
+  const normal = schedules.value.get(last.mode)!;
+  const extra =
+    !normal.due.length && !normal.newItems.length && normal.unseen > 0;
+  const size = Math.max(1, Math.min(500, last.total));
+  const scope = shared.value
+    ? {
+        ...state.value,
+        items: foundationItems(state.value, shared.value.seeds),
+      }
+    : inBookOrder(state.value, deck.value);
+  const cards = extra
+    ? plan(
+        scope,
+        last.mode,
+        shared.value ? "" : deck.value,
+        new Date(clock.value),
+        logs.value,
+        size,
+      ).newItems
+    : [...normal.due, ...normal.newItems];
+  return { extra, items: cards.slice(0, size) };
+});
+function continueStudy() {
+  if (busy.value || !session.value) return;
+  if (session.value.queue.length) return go(5);
+  clock.value = Date.now();
+  const next = nextRound.value;
+  mode.value = session.value.mode;
+  if (!next?.items.length) return go(1);
+  amount.value = Math.max(1, Math.min(500, session.value.total));
+  return start(next.items);
+}
 async function next(g: number) {
   const i = current.value;
   if (!i || busy.value || (g && !shown.value)) return;
@@ -2995,6 +3032,16 @@ async function search(id?: string, target = 0, query = q.value) {
                 {{ l }}　{{ round.filter((r) => r.rating === n + 1).length }}
               </p>
             </section>
+            <button class="primary" :disabled="busy" @click="continueStudy">
+              继续学习
+            </button>
+            <small v-if="nextRound?.extra"
+              >今日新卡已达上限，继续将额外学习
+              {{ nextRound.items.length }} 张，不改变每日上限。</small
+            >
+            <small v-else-if="nextRound && !nextRound.items.length"
+              >当前范围暂无待学内容，继续可切换词书或模式。</small
+            >
             <button
               v-if="session.mode === 'puzzle' && retest.length"
               class="primary"
