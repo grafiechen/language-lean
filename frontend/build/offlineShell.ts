@@ -1,10 +1,22 @@
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
 
 /** 公共 Cache Storage 只保存静态应用壳，不处理个人 API 或音频。 */
-export function renderWorker(version: string, files: string[]): string {
+/** 同一次构建的页面、公开版本清单和离线控制器必须使用相同标识。 */
+function buildInfo() {
+  const builtAt = new Date().toISOString()
+  let sha = process.env.WORKERS_CI_COMMIT_SHA || process.env.CF_PAGES_COMMIT_SHA
+  if (!sha) {
+    try { sha = execFileSync('git', ['rev-parse', 'HEAD'], {encoding:'utf8', stdio:['ignore','pipe','ignore']}).trim() }
+    catch { /* 源码包可能不含 Git 元数据。 */ }
+  }
+  return { version: sha && /^[a-f0-9]{7,64}$/i.test(sha) ? sha.slice(0,7) : builtAt.replace(/\D/g,'').slice(2,14), builtAt }
+}
+
+export function renderWorker(version: string, files: string[], release = version): string {
   return `
 const CACHE = 'language-lean-shell-${version}';
 const FILES = ${JSON.stringify(files)};
@@ -37,6 +49,10 @@ async function fill(cache, paths) {
 // 只允许检查和补齐本版本的公开资源，消息不能指定 URL。
 self.addEventListener('message', event => {
   const port = event.ports[0];
+  if (port && event.data?.type === 'study-release') {
+    port.postMessage(${JSON.stringify(release)});
+    return;
+  }
   if (!port || event.data?.type !== 'check-study-shell') return;
   event.waitUntil((async () => {
     try {
@@ -50,20 +66,34 @@ self.addEventListener('message', event => {
     } catch { port.postMessage(false); }
   })());
 });
-// 新版本等待旧页面关闭，避免训练中途强制刷新和混用脚本。
+// 文件全部校验成功才接管后续导航。已打开的训练页面由用户主动刷新。
 self.addEventListener('install', event => event.waitUntil((async () => {
   const cache = await caches.open(CACHE);
   await fill(cache, FILES);
+  await self.skipWaiting();
 })()));
 self.addEventListener('activate', event => event.waitUntil((async () => {
-  for (const key of await caches.keys()) if (key.startsWith('language-lean-shell-') && key !== CACHE) await caches.delete(key);
+  const older = (await caches.keys()).filter(key => key.startsWith('language-lean-shell-') && key !== CACHE);
+  for (const key of older.slice(0,-1)) await caches.delete(key);
   await self.clients.claim();
 })()));
 self.addEventListener('fetch', event => {
   const request = event.request, url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   const path = request.mode === 'navigate' ? '/index.html' : url.pathname;
-  if (!FILES.includes(path)) return;
+  if (!FILES.includes(path)) {
+    // 旧页面可能还需要上一版带指纹的懒加载分块。仅查本站公开应用壳。
+    if (request.mode !== 'navigate' && /^[/]assets[/][^/]+[.](js|css)$/.test(path)) {
+      event.respondWith((async () => {
+        for (const key of await caches.keys()) if (key.startsWith('language-lean-shell-') && key !== CACHE) {
+          const cached = await (await caches.open(key)).match(path);
+          if (cached) return cached;
+        }
+        return fetch(request);
+      })());
+    }
+    return;
+  }
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(path);
@@ -79,7 +109,9 @@ self.addEventListener('fetch', event => {
 /** 产物内容指纹确定缓存版本；预缓存路由分块，支持未访问页面的离线打开。 */
 export function offlineShellPlugin(): Plugin {
   let publicDir = ''
+  const info = buildInfo()
   return { name: 'language-lean-offline-shell', apply: 'build', enforce: 'post',
+    config() { return { define: { 'import.meta.env.VITE_STUDY_RELEASE': JSON.stringify(info) } } },
     configResolved(config) { publicDir = config.publicDir },
     generateBundle(_options, bundle) {
       const names = Object.keys(bundle).filter(name => name === 'index.html' || name.startsWith('assets/')).sort()
@@ -92,7 +124,8 @@ export function offlineShellPlugin(): Plugin {
       hash.update(renderWorker('version-placeholder', files))
       const headersFile = resolve(publicDir, '_headers')
       if (publicDir && existsSync(headersFile)) hash.update(readFileSync(headersFile))
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: renderWorker(hash.digest('hex').slice(0, 20), files) })
+      this.emitFile({type:'asset',fileName:'version.json',source:JSON.stringify(info)})
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source: renderWorker(hash.digest('hex').slice(0, 20), files, info.builtAt) })
     },
   }
 }

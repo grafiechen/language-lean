@@ -13,6 +13,7 @@ import {
   sentenceBook,
 } from "../features/mobile/commonSentences";
 import WordLookup from "../features/mobile/WordLookup.vue";
+import VersionNotice from "../features/mobile/VersionNotice.vue";
 import { learningDatabase as db } from "../platform/web/reviewSync";
 import DailyPlanPanel from "../features/mobile/DailyPlanPanel.vue";
 import AssessmentPanel from "../features/mobile/AssessmentPanel.vue";
@@ -1832,6 +1833,7 @@ async function apply() {
             >
           </p>
         </header>
+        <VersionNotice v-if="page===0||page===4" :blocked="busy||!!pendingCount||!ready||firstDownload" :details="page===4" />
         <p v-if="msg" role="alert">{{ msg }}</p>
         <p v-if="!ready">{{ msg ? "请刷新后重试" : "读取学习记录…" }}</p>
         <p v-else-if="firstDownload" role="status">正在读取云端学习记录…</p>

@@ -28,7 +28,7 @@ function worker() {
     ? new Response('app',{headers:{'content-type':'text/javascript'}})
     : new Response('<script src="/assets/app.js"></script>',{headers:{'content-type':'text/html'}}))
   runInNewContext(renderWorker('test', ['/index.html', '/assets/app.js']), {
-    self: { location: { origin: 'https://example.test' }, clients: { claim: vi.fn() },
+    self: { location: { origin: 'https://example.test' }, clients: { claim: vi.fn() },skipWaiting:vi.fn(),
       addEventListener: (type: string, listener: (event: unknown) => void) => { listeners[type] = listener } },
     caches: { open, keys: vi.fn().mockResolvedValue([]), delete: vi.fn() }, URL, Request, Response, fetch, setTimeout:queueMicrotask,
   })

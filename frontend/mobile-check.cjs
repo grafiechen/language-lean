@@ -52,11 +52,35 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
   const policy = fs.readFileSync("dist/_headers","utf8").match(/Permissions-Policy:\s*([^\r\n]+)/)?.[1]
   assert.equal(policy, "camera=(), microphone=(self), geolocation=()")
   assert(fs.readFileSync("security-headers.conf","utf8").includes('Permissions-Policy "' + policy + '" always;'))
+  // 在同一个本地地址模拟发布第二版，验证真实的控制器接管与刷新。
+  let upgraded=false
+  const version=JSON.parse(fs.readFileSync("dist/version.json","utf8"))
+  const next={version:"fa12345"}
+  const replacement=new Map()
+  if(process.env.VERSION_ONLY){
+    // 使用第二次真实构建的内容指纹，避免 WebKit 复用同一 URL 的模块。
+    process.env.WORKERS_CI_COMMIT_SHA=next.version
+    const build=await (await import("vite")).build({logLevel:"error",build:{write:false}})
+    for(const f of build.output)replacement.set("/"+f.fileName,f.type==="chunk"?f.code:f.source)
+    assert(replacement.has("/version.json"))
+  }
+  const releaseFixture={name:"release-fixture",configurePreviewServer(server){
+    server.middlewares.use((req,res,pass)=>{
+      const path=req.url.split("?")[0]
+      if(!upgraded)return pass()
+      const key=req.headers.accept?.includes("text/html")?"/index.html":path
+      if(!replacement.has(key))return pass()
+      res.setHeader("Content-Type",key.endsWith(".html")?"text/html; charset=utf-8":key.endsWith(".css")?"text/css":key.endsWith(".js")?"text/javascript":"application/json")
+      res.setHeader("Cache-Control","no-store")
+      res.end(replacement.get(key))
+    })
+  }}
   const server = await (
     await import("vite")
   ).preview({
     root: ".",
     configFile: false,
+    plugins:process.env.VERSION_ONLY?[releaseFixture]:[],
     preview: { host: "127.0.0.1", port, strictPort: true, headers: {"Permissions-Policy":policy} },
   });
   const browser = await (
@@ -64,6 +88,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
   ).launch(process.env.MOBILE_WEBKIT ? {} : {args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
   try {
     for (const width of [320, 390]) {
+      upgraded=false
       const p = await browser.newPage({
         viewport: { width, height: 824 },
         isMobile: true,
@@ -72,7 +97,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
         colorScheme: width === 320 ? "dark" : "light",
       });
       p.on("pageerror", (e) => console.log(e.message));
-      if (!process.env.MOBILE_WEBKIT && width === 320) {
+      if (!process.env.MOBILE_WEBKIT && width === 320 && !process.env.VERSION_ONLY) {
         await p.addInitScript(() => {
           if (sessionStorage.shellInterrupted) return
           const workers = navigator.serviceWorker
@@ -224,6 +249,31 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
         );
         if (process.env.CAPTURE_STUDY)
           await p.screenshot({ path: "../.cache/home" + width + ".png" });
+        if(process.env.VERSION_ONLY){
+          await p.getByText(version.version,{exact:true}).waitFor()
+          if(!process.env.MOBILE_WEBKIT)await p.waitForFunction(()=>!!navigator.serviceWorker.controller)
+          await click("检查更新")
+          await p.getByText("已是最新版本",{exact:true}).waitFor()
+          await p.evaluate(()=>localStorage.setItem("update-probe","preserved"))
+          upgraded=true
+          await click("检查更新")
+          await p.getByText("立即更新并刷新",{exact:true}).waitFor()
+          await p.getByText(version.version,{exact:true}).waitFor()
+          await p.getByText("立即更新并刷新",{exact:true}).click()
+          await p.getByText(next.version,{exact:true}).waitFor()
+          assert.equal(await p.evaluate(()=>localStorage.getItem("update-probe")),"preserved")
+          await click("设置")
+          await p.getByText(/构建于/).waitFor()
+          if(!process.env.MOBILE_WEBKIT){
+            await p.context().setOffline(true)
+            const response=await p.reload()
+            assert(response.fromServiceWorker())
+            await p.context().setOffline(false)
+          }
+          console.log(width,"version passed")
+          await p.close()
+          continue
+        }
         if(process.env.LOOKUP_ONLY){
           await click("词库")
           await click("查辞书")
