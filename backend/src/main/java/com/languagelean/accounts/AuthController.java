@@ -11,9 +11,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 
 /** 当前会话相关接口：CSRF 初始化、当前用户查询和登录态改密。 */
 @RestController
@@ -21,7 +18,9 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 class AuthController {
     private final AccountService accounts;
 
-    AuthController(AccountService accounts) {
+    private final LoginSessions sessions;
+    AuthController(AccountService accounts, LoginSessions sessions) {
+        this.sessions = sessions;
         this.accounts = accounts;
     }
     /** 返回前端发起写请求时必须携带的 CSRF 请求头名称和值。 */
@@ -48,10 +47,7 @@ class AuthController {
         var current = accounts.changePassword(principal.userId(), request.currentPassword(),
                 request.newPassword(), request.confirmation());
         // 改密事务提交后只刷新当前会话；其他设备保存的旧凭据会被过滤器拦截。
-        var context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(current, null, current.getAuthorities()));
-        SecurityContextHolder.setContext(context);
-        new HttpSessionSecurityContextRepository().saveContext(context, servletRequest, response);
+        sessions.issue(servletRequest, response, current);
     }
 
     record CsrfView(String headerName, String token) {}

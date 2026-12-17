@@ -9,6 +9,9 @@ import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import com.languagelean.accounts.AccountSessionFilter;
+import com.languagelean.accounts.LoginSessions;
+import com.languagelean.accounts.UserAccountPrincipal;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import com.languagelean.accounts.PasswordTransportFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
@@ -33,10 +36,12 @@ class SecurityConfiguration {
     /** 组装公开接口、个人接口与管理员接口的访问规则。 */
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, AccountSessionFilter sessions, PasswordTransportFilter passwords,
-            UrlBasedCorsConfigurationSource corsConfigurationSource) throws Exception {
+            UrlBasedCorsConfigurationSource corsConfigurationSource, LoginSessions logins) throws Exception {
         var csrf = CookieCsrfTokenRepository.withHttpOnlyFalse();
         csrf.setCookiePath("/");
         return http
+                .securityContext(c -> c.securityContextRepository(new RequestAttributeSecurityContextRepository()))
+                .requestCache(c -> c.disable())
                 .cors(config -> config.configurationSource(corsConfigurationSource))
                 .addFilterBefore(sessions, AuthorizationFilter.class)
                 .addFilterBefore(passwords, UsernamePasswordAuthenticationFilter.class)
@@ -51,6 +56,7 @@ class SecurityConfiguration {
                         .loginProcessingUrl("/api/v1/auth/login")
                         .usernameParameter("identifier")
                         .successHandler((request, response, authentication) -> {
+                            logins.issue(request, response, (UserAccountPrincipal) authentication.getPrincipal());
                             response.setContentType("application/json");
                             response.getWriter().write("{\"authenticated\":true}");
                         })
@@ -59,6 +65,7 @@ class SecurityConfiguration {
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/api/v1/auth/logout")
+                        .addLogoutHandler((request, response, authentication) -> logins.logout(request, response))
                         .logoutSuccessHandler((request, response, authentication) -> {
                             response.setContentType("application/json");
                             response.getWriter().write("{\"authenticated\":false}");

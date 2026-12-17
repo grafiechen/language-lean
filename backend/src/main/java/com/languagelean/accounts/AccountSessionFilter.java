@@ -13,27 +13,37 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 public class AccountSessionFilter extends OncePerRequestFilter {
     private final AccountSessionService accounts;
-    AccountSessionFilter(AccountSessionService accounts) { this.accounts = accounts; }
+    private final LoginSessions sessions;
+    AccountSessionFilter(AccountSessionService accounts, LoginSessions sessions) {
+        this.accounts = accounts;
+        this.sessions = sessions;
+    }
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
         return java.util.Set.of("/api/v1/auth/csrf", "/actuator/health", "/api/v1/languages", "/error",
-                "/api/v1/auth/password-recovery", "/api/v1/auth/password-reset").contains(request.getServletPath());
+                "/api/v1/auth/password-key", "/api/v1/auth/password-recovery", "/api/v1/auth/password-reset").contains(request.getServletPath());
     }
-    /** Spring Security 已加载会话后，授权之前重新验证账号和凭据。 */
+    /** 每次授权前从数据库恢复当前角色，失效的凭证不得续期。 */
     @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        var authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof UserAccountPrincipal old) {
-            var current = accounts.principal(old.userId());
-            if (current == null || !current.enabled() || current.securityVersion() != old.securityVersion() || !current.password().equals(old.password())) {
+        String raw = sessions.token(request);
+        var old = raw == null ? null : sessions.find(raw);
+        if (old != null) {
+            var current = accounts.principal(old.accountId);
+            if (current == null || !current.enabled() || current.securityVersion() != old.versionAtLogin) {
                 SecurityContextHolder.clearContext();
-                var session = request.getSession(false);
-                if (session != null) session.invalidate();
+                sessions.logout(request, response);
                 response.setStatus(401); response.setContentType("application/json");
                 response.getWriter().write(current == null
-                        ? "{\"code\":\"ACCOUNT_DELETED\",\"accountId\":\"" + old.userId() + "\",\"detail\":\"账号已注销\"}"
+                        ? "{\"code\":\"ACCOUNT_DELETED\",\"accountId\":\"" + old.accountId + "\",\"detail\":\"账号已注销\"}"
                         : "{\"code\":\"ACCOUNT_SESSION_EXPIRED\",\"detail\":\"账号状态或密码已变更，请重新登录\"}");
                 return;
             }
+            var context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+                    .authenticated(current, null, current.getAuthorities()));
+            SecurityContextHolder.setContext(context);
+            if (!request.getServletPath().equals("/api/v1/auth/password") &&
+                    !request.getServletPath().equals("/api/v1/auth/close-account")) sessions.renew(raw, response);
         }
         chain.doFilter(request, response);
     }
