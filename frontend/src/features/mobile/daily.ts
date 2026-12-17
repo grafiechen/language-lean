@@ -1,5 +1,14 @@
 import { z } from "zod";
-import { active, choices, day, eligible, modes, type Study } from "./study";
+import {
+  dailyUsage,
+  defaultQuotas,
+  active,
+  choices,
+  day,
+  eligible,
+  modes,
+  type Study,
+} from "./study";
 import type { AccountScope } from "../../core/reviews";
 import {
   accountKey,
@@ -161,6 +170,7 @@ export function dailySummary(
 ) {
   const date = day(now),
     all = active(s),
+    usage = dailyUsage(all, now),
     reviews = all.filter((r) => day(r.reviewedAt) === date);
   const byMode = choices.map((mode) => {
     const events = reviews.filter((r) => r.mode === mode);
@@ -205,7 +215,11 @@ export function dailySummary(
     uniqueItems: new Set(reviews.map((r) => r.wordId)).size,
     undosToday: s.undos.filter((u) => !u.resetId && day(u.at) === date).length,
     recordedResponseMs: reviews.reduce((n, r) => n + r.durationMs, 0),
-    dailyNewLimit: s.limit,
+    dailyLimits: s.quotas ?? defaultQuotas,
+    newCounts: usage.used,
+    reviewCount: usage.reviews,
+    uniqueCards: new Set(reviews.map((r) => r.wordId + ":" + r.mode)).size,
+    recallRate: usage.events ? usage.success / usage.events : null,
     byMode,
     request:
       "请根据上述自评安排明天的学习。只返回符合 planTemplate 的 JSON，示例目标可改。slot 仅 morning、noon、commute、evening。mode 使用 byMode 中的标识，每种至多一次。target 为全天目标评分次数，整数 1–500。未启用的模式先征询意愿，不推断正确率或掌握度。没有可学内容时建议先添加，不能编造完成记录。",

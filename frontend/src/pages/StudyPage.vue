@@ -21,7 +21,12 @@ import type {
 import { learningDatabase as db } from "../platform/web/reviewSync";
 import DailyPlanPanel from "../features/mobile/DailyPlanPanel.vue";
 import { filteredSummary, periodSummary } from "../features/mobile/daily";
-import { wordModes } from "../features/mobile/study";
+import {
+  dailyUsage,
+  defaultQuotas,
+  recommendedWords,
+  wordModes,
+} from "../features/mobile/study";
 import {
   active,
   resetProgress,
@@ -150,6 +155,7 @@ function splitFor(i: Item) {
 import SpeechPractice from "../features/mobile/SpeechPractice.vue";
 const cues: Record<Mode, string> = {
   meaning: "日语文字 → 中文",
+  kana: "假名 → 中文",
   reading: "汉字 → 假名",
   listening: "音频 → 词义（隐藏文字）",
   recall: "中文 → 日语",
@@ -368,8 +374,20 @@ function scheduleFor(book: string, common?: ReturnType<typeof selection>) {
   const ordered = common
     ? { ...state.value, items: foundationItems(state.value, common.seeds) }
     : inBookOrder(state.value, book);
-  return new Map(choices.map((m) => [m, plan(ordered, m, book, now, history)]));
+  return new Map(
+    choices.map((m) => [m, plan(ordered, m, book, now, history, usage.value)]),
+  );
 }
+const quotaLabels = {
+  words: "每日新词",
+  wordCards: "每日新词汇卡",
+  sentences: "每日新句子",
+  sentenceCards: "每日新句子卡",
+};
+const usage = computed(() => dailyUsage(logs.value, new Date(clock.value)));
+const studiedCards = computed(
+  () => new Set(todayLogs.value.map((r) => r.wordId + ":" + r.mode)).size,
+);
 const allPlans = computed(() => scheduleFor(""));
 const dueTasks = computed(() =>
   choices.flatMap((mode) =>
@@ -470,7 +488,7 @@ const shown = ref(false),
   draft = ref<Item>(),
   from = ref(day()),
   to = ref(day()),
-  limit = ref(20),
+  limits = ref({ ...defaultQuotas }),
   retention = ref(0.9);
 const labels = ["忘记", "困难", "记得", "简单"],
   count = ref(30),
@@ -679,7 +697,7 @@ async function retry() {
         clearAnswer();
         localAnswer = row.answerDraft;
         state.value = row.payload;
-        limit.value = row.payload.limit;
+        limits.value = { ...(row.payload.quotas ?? defaultQuotas) };
         retention.value = row.payload.retention;
         reset();
         resumeDraft();
@@ -740,7 +758,7 @@ onIonViewWillEnter(async () => {
     pendingCount.value = "pending" in row ? (row.pending?.length ?? 0) : 0;
     localAnswer = row.answerDraft;
     state.value = row.payload;
-    limit.value = row.payload.limit;
+    limits.value = { ...(row.payload.quotas ?? defaultQuotas) };
     retention.value = row.payload.retention;
     ready.value = true;
     window.addEventListener("online", reconnected);
@@ -793,6 +811,7 @@ async function change(fn: (s: Study) => void, extras?: BundlePreview) {
   const activeEpoch = epoch;
   try {
     const next = structuredClone(state.value);
+    next.quotas ??= { ...defaultQuotas };
     fn(next);
     if (
       JSON.stringify(state.value.decks) !== JSON.stringify(next.decks) &&
@@ -820,6 +839,7 @@ async function change(fn: (s: Study) => void, extras?: BundlePreview) {
     shellStatus.value = "";
     clearAnswer();
     state.value = next;
+    clock.value = Date.now();
     today.value = day();
     void retry();
     return true;
@@ -959,53 +979,66 @@ async function start(
     go(items.length ? 5 : 9);
   }
 }
-/** 单词用完当天的额度后，仍可主动开始一轮常用句。 */
-function extraSentences() {
-  if (!shared.value || !sentenceScope.value || current.value || busy.value)
-    return;
-  const items = foundationItems(state.value, shared.value.seeds);
-  return start(
-    plan(
-      { ...state.value, items },
-      mode.value,
-      "",
-      new Date(),
-      logs.value,
-      amount.value,
-    ).newItems.slice(0, amount.value),
+/** 推荐队列不改变手选单方向的行为，统一从当前词单投影。 */
+const recommended = computed(() => {
+  if (
+    ![1, 9].includes(page.value) ||
+    sentenceScope.value ||
+    !Number.isInteger(amount.value) ||
+    amount.value < 1 ||
+    amount.value > 500
+  )
+    return [];
+  const items = shared.value
+    ? foundationItems(state.value, shared.value.seeds)
+    : state.value.items.filter(
+        (i) => !deck.value || booksOf(i).includes(deck.value),
+      );
+  return recommendedWords(
+    state.value,
+    items,
+    logs.value,
+    new Date(clock.value),
+    amount.value,
   );
+});
+async function startRecommended() {
+  clock.value = Date.now();
+  const tasks = recommended.value;
+  if (!tasks.length) return go(1);
+  if (
+    await change((s) => {
+      if (shared.value)
+        keepRound(
+          s,
+          tasks.map((t) => t.item),
+        );
+      beginMixed(s, tasks);
+      s.session!.recommended = true;
+    })
+  ) {
+    previewRound.value = prepared.value = "";
+    reset();
+    go(5);
+  }
 }
-// 完成页沿用上一轮模式。额外新卡只放宽本次选卡范围，不修改账号上限。
 const nextRound = computed(() => {
   const last = session.value;
   if (!last || page.value !== 9 || last.queuedModes || last.retraining)
     return null;
   const normal = schedules.value.get(last.mode)!;
-  const extra =
-    !normal.due.length && !normal.newItems.length && normal.unseen > 0;
-  const size = Math.max(1, Math.min(500, last.total));
-  const scope = shared.value
-    ? {
-        ...state.value,
-        items: foundationItems(state.value, shared.value.seeds),
-      }
-    : inBookOrder(state.value, deck.value);
-  const cards = extra
-    ? plan(
-        scope,
-        last.mode,
-        shared.value ? "" : deck.value,
-        new Date(clock.value),
-        logs.value,
-        size,
-      ).newItems
-    : [...normal.due, ...normal.newItems];
-  return { extra, items: cards.slice(0, size) };
+  return {
+    items: [...normal.due, ...normal.newItems].slice(
+      0,
+      Math.max(1, Math.min(500, last.total)),
+    ),
+  };
 });
 function continueStudy() {
   if (busy.value || !session.value) return;
   if (session.value.queue.length) return go(5);
   clock.value = Date.now();
+  if (session.value.recommended) return startRecommended();
   const next = nextRound.value;
   mode.value = session.value.mode;
   if (!next?.items.length) return go(1);
@@ -1619,7 +1652,7 @@ async function apply() {
       )
     ) {
       deck.value = "";
-      limit.value = state.value.limit;
+      limits.value = { ...(state.value.quotas ?? defaultQuotas) };
       retention.value = state.value.retention;
       go(0);
     }
@@ -1712,22 +1745,37 @@ async function search(id?: string, target = 0, query = q.value) {
           <button v-if="current && page !== 5" class="primary" @click="go(5)">
             继续上轮 · 剩余 {{ session?.queue.length }} 项
           </button>
+          <section v-if="[0, 3].includes(page)">
+            <h2>今日学习 · 日本时间</h2>
+            <div class="grid">
+              <small v-for="(title, key) in quotaLabels" :key="key"
+                >{{ title }} {{ usage.used[key] }} /
+                {{ (state.quotas ?? defaultQuotas)[key] }}</small
+              >
+            </div>
+            <p>
+              已练 {{ new Set(todayLogs.map((r) => r.wordId)).size }} 个词句 ·
+              {{ studiedCards }} 张卡 · 复习 {{ usage.reviews }} 次
+            </p>
+            <small
+              >答题 {{ Math.floor(usage.responseMs / 60000) }} 分
+              {{ Math.floor(usage.responseMs / 1000) % 60 }} 秒 · 回忆成功率
+              {{
+                usage.events
+                  ? Math.round((usage.success * 100) / usage.events) + "%"
+                  : "—"
+              }}</small
+            >
+            <small v-if="page === 3"
+              >按全部有效自评中记得与简单的比例统计。答题时间只累计已评分题目的前台作答时长。</small
+            >
+          </section>
           <template v-if="page === 0">
             <button v-if="offline || pendingCount" @click="go(4)">
               离线学习与同步
             </button>
             <section class="hero">
               <h2>今日已评 {{ todayLogs.length }} 次</h2>
-              <small
-                >{{ new Set(todayLogs.map((r) => r.wordId)).size }}
-                个独立词句　·　答题
-                {{
-                  Math.round(
-                    todayLogs.reduce((n, r) => n + r.durationMs, 0) / 60000,
-                  )
-                }}
-                分钟</small
-              >
             </section>
             <button
               class="primary"
@@ -2005,6 +2053,18 @@ async function search(id?: string, target = 0, query = q.value) {
                 <button @click="speak(line)">试听原句</button>
               </section>
             </details>
+            <section v-if="!sentenceScope && recommended.length">
+              <button
+                class="primary"
+                :disabled="busy || !!current"
+                @click="startRecommended"
+              >
+                推荐背词 · {{ recommended.length }} 张
+              </button>
+              <small
+                >先复习到期卡，再练听音和假名辨义，逐步补齐主动表达、读音和词义。下方可单选方向。</small
+              >
+            </section>
             <div class="mode-list">
               <button
                 v-for="m in shared
@@ -2055,16 +2115,11 @@ async function search(id?: string, target = 0, query = q.value) {
               <span v-if="queue.nextDue"
                 >下次复习 {{ when(queue.nextDue) }}（东京时间）</span
               >
-              <span v-else-if="queue.unseen">今日新学额度已用完</span>
-              <span v-else>当前词书没有适用此模式的内容。</span>
-              <button
-                v-if="sentenceScope && queue.unseen"
-                class="primary"
-                :disabled="busy || !!current"
-                @click="extraSentences"
+              <span v-if="queue.unseen">今日新学额度已用完</span>
+              <span v-else-if="!queue.nextDue"
+                >当前词书没有适用此模式的内容。</span
               >
-                额外背一轮常用句
-              </button>
+
               <button @click="go(13)">复习管理</button
               ><button @click="go(2)">打开词库</button>
             </section>
@@ -2438,8 +2493,13 @@ async function search(id?: string, target = 0, query = q.value) {
             <router-link to="/">账号与更多功能</router-link>
             <section>
               <h2>学习设置 · 东京时间</h2>
-              <label
-                >每日新卡上限<input type="number" v-model.number="limit"
+              <label v-for="(title, key) in quotaLabels" :key="key"
+                >{{ title }}上限<input
+                  type="number"
+                  min="0"
+                  max="500"
+                  step="1"
+                  v-model.number="limits[key]"
               /></label>
               <label
                 >FSRS 目标记忆率（0.70–0.97）<input
@@ -2450,7 +2510,7 @@ async function search(id?: string, target = 0, query = q.value) {
               <button
                 @click="
                   change((s) => {
-                    s.limit = limit;
+                    s.quotas = { ...limits };
                     s.retention = retention;
                     restore(s);
                   }).then((ok) => {
@@ -2626,7 +2686,9 @@ async function search(id?: string, target = 0, query = q.value) {
                         ? "请听日语"
                         : ["compose", "recall", "puzzle"].includes(session.mode)
                           ? current.meaning
-                          : current.word
+                          : session.mode === "kana"
+                            ? current.reading
+                            : current.word
                     }}
                   </h2>
                   <template
@@ -3108,11 +3170,7 @@ async function search(id?: string, target = 0, query = q.value) {
             <button class="primary" :disabled="busy" @click="continueStudy">
               继续学习
             </button>
-            <small v-if="nextRound?.extra"
-              >今日新卡已达上限，继续将额外学习
-              {{ nextRound.items.length }} 张，不改变每日上限。</small
-            >
-            <small v-else-if="nextRound && !nextRound.items.length"
+            <small v-if="nextRound && !nextRound.items.length"
               >当前范围暂无待学内容，继续可切换词书或模式。</small
             >
             <button

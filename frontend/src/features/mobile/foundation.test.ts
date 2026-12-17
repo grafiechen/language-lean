@@ -143,5 +143,5 @@ it("提前选专项不打乱主线新词，按顺序穿插生活词", () => {
       "listening",
       "",
     ).newItems.map((i) => i.sourceId),
-  ).toEqual(rows.slice(0, 20).map((r) => r.sourceId));
+  ).toEqual(rows.slice(0, s.quotas.words).map((r) => r.sourceId));
 });

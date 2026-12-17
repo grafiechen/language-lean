@@ -12,6 +12,7 @@ import { splitSentence } from "./puzzle";
 import { assessmentSchema } from "./pronunciation";
 export const modes = {
   meaning: "词义",
+  kana: "假名辨义",
   reading: "读音",
   listening: "听辨",
   recall: "主动表达",
@@ -152,7 +153,16 @@ const schema = z.object({
   undos: z.array(
     z.object({ eventId: id, target: id, at: time, resetId: id.optional() }),
   ),
+  // 旧快照保留原字段供旧客户端读取。新版只按四项独立额度排队。
   limit: z.int().min(0).max(500),
+  quotas: z
+    .object({
+      words: z.int().min(0).max(500),
+      wordCards: z.int().min(0).max(500),
+      sentences: z.int().min(0).max(500),
+      sentenceCards: z.int().min(0).max(500),
+    })
+    .default(() => ({ ...defaultQuotas })),
   retention: z.number().min(0.7).max(0.97),
   speed: z.union([
     z.literal(0.6),
@@ -167,6 +177,7 @@ const schema = z.object({
       mode,
       queue: z.array(id),
       queuedModes: z.array(mode).optional(),
+      recommended: z.literal(true).optional(),
       total: z.int().nonnegative(),
       skipped: z.int().nonnegative(),
       difficulty: difficulty.optional(),
@@ -191,6 +202,12 @@ const schema = z.object({
     })
     .nullable(),
 });
+export const defaultQuotas = {
+  words: 30,
+  wordCards: 60,
+  sentences: 5,
+  sentenceCards: 10,
+};
 export type Study = z.infer<typeof schema>;
 export function fresh(): Study {
   return {
@@ -202,6 +219,7 @@ export function fresh(): Study {
     undos: [],
     session: null,
     limit: 20,
+    quotas: { ...defaultQuotas },
     retention: 0.9,
     speed: 1,
   };
@@ -209,6 +227,7 @@ export function fresh(): Study {
 export const day = (at: string | Date = new Date()) =>
   new Date(new Date(at).getTime() + 32400000).toISOString().slice(0, 10);
 export const wordModes: readonly Mode[] = [
+  "kana",
   "meaning",
   "reading",
   "listening",
@@ -280,7 +299,8 @@ export const eligible = (i: Item, m: Mode) =>
   !i.archived &&
   !i.disabledModes?.includes(m) &&
   (i.kind === "word") === wordModes.includes(m) &&
-  (m !== "reading" || !!i.reading.trim());
+  (m !== "reading" || !!i.reading.trim()) &&
+  (m !== "kana" || /^[ぁ-ゖァ-ヺー・\s]+$/u.test(i.reading.trim()));
 /** 每次重置划分新的学习周期。旧记录只保留在历史中，迟到的离线记录也不复活。 */
 export function resetProgress(s: Study, ids: Set<string>) {
   if (s.session?.queue.some((k) => ids.has(k))) throw Error("请先结束相关练习");
@@ -312,6 +332,125 @@ export function active(s: Study) {
     .filter((r) => !removed.has(r.eventId))
     .sort((a, b) => a.reviewedAt.localeCompare(b.reviewedAt));
 }
+/** 只读有效事件，按实际答题时间去重。跨设备重复首评仍只算一个方向。 */
+export function dailyUsage(history: Study["reviews"], now = new Date()) {
+  const date = day(now);
+  const first = new Map<string, string>(),
+    cards = new Set<string>();
+  const used = { words: 0, wordCards: 0, sentences: 0, sentenceCards: 0 };
+  let reviews = 0,
+    success = 0,
+    events = 0,
+    responseMs = 0;
+  for (const r of history) {
+    const key = r.wordId + ":" + r.mode;
+    const isNew = !cards.has(key) && !r.before;
+    const word = wordModes.includes(r.mode);
+    if (day(r.reviewedAt) === date) {
+      events++;
+      responseMs += r.durationMs;
+      if (r.rating >= 3) success++;
+      if (isNew) {
+        if (!first.has(r.wordId)) used[word ? "words" : "sentences"]++;
+        used[word ? "wordCards" : "sentenceCards"]++;
+      } else reviews++;
+    }
+    if (!first.has(r.wordId)) first.set(r.wordId, r.reviewedAt);
+    cards.add(key);
+  }
+  return { first, cards, used, reviews, events, responseMs, success, date };
+}
+/** 每次排队单独预留额度，跳过不记账。已激活方向始终允许复习。 */
+function admission(s: Study, usage: ReturnType<typeof dailyUsage>) {
+  const limits = s.quotas ?? defaultQuotas,
+    used = { ...usage.used };
+  const pending = new Set<string>(),
+    directions = new Set<string>();
+  return (id: string, m: Mode) => {
+    const key = id + ":" + m;
+    if (usage.cards.has(key) || directions.has(key)) return true;
+    const word = wordModes.includes(m),
+      items = word ? "words" : "sentences",
+      cards = word ? "wordCards" : "sentenceCards";
+    const fresh = !usage.first.has(id) && !pending.has(id);
+    if (used[cards] >= limits[cards] || (fresh && used[items] >= limits[items]))
+      return false;
+    if (fresh) {
+      pending.add(id);
+      used[items]++;
+    }
+    directions.add(key);
+    used[cards]++;
+    return true;
+  };
+}
+
+/** 推荐轮优先到期，再补听辨和假名。约每五张给较早学过的词补一个其他方向。 */
+export function recommendedWords(
+  s: Study,
+  ordered: Item[],
+  history: Study["reviews"],
+  now: Date,
+  size: number,
+) {
+  const usage = dailyUsage(history, now),
+    take = admission(s, usage);
+  const items = ordered.filter((i) => i.kind === "word" && !i.archived);
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const latest = new Map(history.map((r) => [r.wordId + ":" + r.mode, r]));
+  const tasks: { item: Item; mode: Mode }[] = [];
+  for (const r of [...latest.values()]
+    .filter((r) => Date.parse(r.after.due) <= +now)
+    .sort((a, b) => a.after.due.localeCompare(b.after.due))) {
+    const item = byId.get(r.wordId);
+    if (item && eligible(item, r.mode)) tasks.push({ item, mode: r.mode });
+    if (tasks.length >= size) return tasks;
+  }
+  const done = new Set(tasks.map((t) => t.item.id));
+  const known = items
+    .filter((i) => usage.first.has(i.id))
+    .sort((a, b) =>
+      usage.first.get(a.id)!.localeCompare(usage.first.get(b.id)!),
+    );
+  const remaining = (i: Item, m: Mode) =>
+    eligible(i, m) && !usage.cards.has(i.id + ":" + m);
+  const priority: Mode[] = ["listening", "kana"],
+    later: Mode[] = ["recall", "reading", "meaning"];
+  const primary = [...known, ...items.filter((i) => !usage.first.has(i.id))];
+  const delayed = known.filter(
+    (i) =>
+      day(usage.first.get(i.id)!) < usage.date &&
+      !priority.some((m) => remaining(i, m)),
+  );
+  function* stream(list: Item[], modes: Mode[]) {
+    for (const item of list) {
+      const mode = modes.find((m) => remaining(item, m));
+      if (mode) yield { item, mode };
+    }
+  }
+  const main = stream(primary, priority),
+    supplement = stream(delayed, later);
+  let n = usage.used.wordCards;
+  while (tasks.length < size) {
+    const preferExtra =
+      (n + 1) % 5 === 0 ||
+      ((s.quotas ?? defaultQuotas).wordCards < 5 &&
+        Math.floor(Date.parse(usage.date) / 86400000) % 5 === 0);
+    const next = preferExtra ? supplement.next() : main.next();
+    const candidate = next.done
+      ? preferExtra
+        ? main.next()
+        : supplement.next()
+      : next;
+    if (candidate.done) break;
+    const { item, mode } = candidate.value;
+    if (done.has(item.id) || !take(item.id, mode)) continue;
+    tasks.push({ item, mode });
+    done.add(item.id);
+    n++;
+  }
+  return tasks;
+}
 /** 每个知识点按模式独立调度。只为实际评分的卡片保存状态。 */
 export function plan(
   s: Study,
@@ -319,8 +458,7 @@ export function plan(
   deck = "",
   now = new Date(),
   history = active(s),
-  // 仅用于用户在完成页主动追加的一轮，不写回每日设置。
-  extraRoundSize = 0,
+  usage = dailyUsage(history, now),
 ) {
   const last = new Map(
     history.filter((r) => r.mode === m).map((r) => [r.wordId, r]),
@@ -342,9 +480,7 @@ export function plan(
       .sort((a, b) =>
         last.get(a.id)!.reviewedAt.localeCompare(last.get(b.id)!.reviewedAt),
       );
-  const used = history.filter(
-    (r) => !r.before && day(r.reviewedAt) === day(now),
-  ).length;
+  const take = admission(s, usage);
   let nextDue: string | undefined;
   for (const i of items) {
     const at = last.get(i.id)?.after.due;
@@ -356,12 +492,17 @@ export function plan(
     difficult: weak(2),
     nextDue,
     unseen: items.filter((i) => !last.has(i.id)).length,
-    newItems: items
-      .filter((i) => !last.has(i.id))
-      .slice(0, Math.max(extraRoundSize, s.limit - used)),
+    newItems: items.filter((i) => !last.has(i.id) && take(i.id, m)),
   };
 }
 export function begin(s: Study, m: Mode, items: Item[]) {
+  const take = admission(s, dailyUsage(active(s)));
+  const allowed = items.filter((i) => take(i.id, m));
+  if (items.length && !allowed.length)
+    throw Error("已达今日新学上限，仍可复习已学卡片");
+  openSession(s, m, allowed);
+}
+function openSession(s: Study, m: Mode, items: Item[]) {
   if (s.session?.queue.length) throw Error("请先继续或结束上轮学习");
   s.session = {
     id: crypto.randomUUID(),
@@ -378,7 +519,10 @@ export function beginMixed(
   retraining = false,
 ) {
   if (!tasks.length) throw Error("当前没有可复习的内容");
-  begin(
+  const take = admission(s, dailyUsage(active(s)));
+  tasks = tasks.filter((t) => take(t.item.id, t.mode));
+  if (!tasks.length) throw Error("已达今日新学上限，仍可复习已学卡片");
+  openSession(
     s,
     tasks[0]!.mode,
     tasks.map((t) => t.item),
@@ -450,6 +594,9 @@ export function rate(
       active(s)
         .reverse()
         .find((r) => r.wordId === wordId && r.mode === m)?.after ?? null;
+  // 恢复旧队列、跨日和其他设备合并后，提交时仍以实际答题日为准。
+  if (!before && !admission(s, dailyUsage(active(s), now))(wordId, m))
+    throw Error("已达今日新学上限，可跳过此卡或结束本轮继续复习");
   const result = schedule(before, s.retention, now)[grade];
   s.reviews.push(
     log.parse({
@@ -782,6 +929,7 @@ export function reconcile(remote: Study, local: Study) {
     s.decks,
     s.decks.map((name) => bookIdentity(s, name).key),
     s.limit,
+    s.quotas,
     s.retention,
     s.speed,
     s.items.map(({ resetHistory, ...rest }) => rest),

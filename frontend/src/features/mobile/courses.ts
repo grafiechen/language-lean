@@ -477,7 +477,7 @@ export function exerciseItems(
       archived: false,
       disabledModes: (row.sentence
         ? ["audio", "translate", "compose", "shadow", "puzzle"]
-        : ["reading", "listening", "meaning", "recall"]
+        : ["reading", "listening", "meaning", "recall", "kana"]
       ).filter((m) => m !== mode),
     });
     s.items.push(v);
