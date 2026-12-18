@@ -92,6 +92,8 @@ import {
   sizes as foundationSizes,
 } from "../features/mobile/foundation";
 import ExampleReader from "../features/mobile/ExampleReader.vue";
+import FoundationAudio from "../features/mobile/FoundationAudio.vue";
+import { nanamiClip } from "../features/mobile/foundationAudio";
 import {
   preferredExample,
   setExamplePreference,
@@ -1219,10 +1221,13 @@ const clipBusy = ref(false),
   clipStatus = ref(""),
   clipVersion = ref(0);
 const clipMap = shallowRef(new Map<string, Blob>());
+const nanami = shallowRef(new Set<string>());
 const clipReady = ref(false);
 // 听辨时沿用答案页的个人例句选择，不提前展示文本。
 const listeningExample = computed(() =>
-  !shown.value && current.value?.kind === "word" && session.value?.mode === "listening"
+  !shown.value &&
+  current.value?.kind === "word" &&
+  session.value?.mode === "listening"
     ? preferredExample(current.value, examplePrefs.value)
     : undefined,
 );
@@ -1262,6 +1267,7 @@ watch([current, selected, page, ready, clipVersion], async (_, __, cancel) => {
   let stale = false;
   cancel(() => (stale = true));
   clipMap.value = new Map();
+  nanami.value = new Set();
   clipReady.value = false;
   const i =
     page.value === 5
@@ -1275,10 +1281,25 @@ watch([current, selected, page, ready, clipVersion], async (_, __, cancel) => {
     const rows = await db.mobileClips.bulkGet(
       [spoken(i), ...examples(i)].map((t) => [key, t]),
     );
-    if (!stale)
-      clipMap.value = new Map(
-        rows.filter((r) => !!r).map((r) => [r.text, r.blob]),
-      );
+    if (stale) return;
+    const clips = new Map(rows.filter((r) => !!r).map((r) => [r.text, r.blob]));
+    const included = new Set<string>();
+    // 只查本地清单。未收录的个人文本不会发往语音服务。
+    const texts = [spoken(i), preferredExample(i, examplePrefs.value)];
+    await Promise.all(
+      texts.map(async (text) => {
+        if (!text || clips.has(text)) return;
+        const blob = await nanamiClip(text).catch(() => undefined);
+        if (blob) {
+          included.add(text);
+          clips.set(text, blob);
+        }
+      }),
+    );
+    if (!stale) {
+      clipMap.value = clips;
+      nanami.value = included;
+    }
   } catch {
     if (!stale) msg.value = "本地音频读取失败，可使用系统朗读";
   } finally {
@@ -1390,16 +1411,19 @@ async function chooseExample(value: string, i?: Item) {
   const stamp = epoch;
   try {
     const prefs = await setExamplePreference(db, scope(), value, i?.id);
-    if (stamp === epoch && owner === auth.user?.id) examplePrefs.value = prefs;
+    if (stamp === epoch && owner === auth.user?.id) {
+      examplePrefs.value = prefs;
+      clipVersion.value++;
+    }
   } catch {
     if (stamp === epoch) msg.value = "未能保存个人朗读设置，请检查本机存储";
   }
 }
-function usesImport(i: Item) {
-  return (
-    source.value === "auto" &&
-    clipMap.value.has(preferredExample(i, examplePrefs.value) ?? "")
-  );
+function exampleAudioLabel(i: Item) {
+  const text = preferredExample(i, examplePrefs.value) ?? "";
+  if (source.value !== "auto" || !clipMap.value.has(text))
+    return "系统日语朗读";
+  return nanami.value.has(text) ? "微软 Nanami" : "导入音频";
 }
 function speak(i: Item, example?: string) {
   if (!ready.value || owner !== auth.user?.id) return;
@@ -1450,7 +1474,9 @@ function speak(i: Item, example?: string) {
     const fail = () => {
       if (playing === player) {
         stop();
-        msg.value = "本地音频播放失败，请重新导入或跳过本题";
+        msg.value = nanami.value.has(text)
+          ? "微软音频播放失败，请重试或在设置中校验音频"
+          : "本地音频播放失败，请重新导入或跳过本题";
       }
     };
     player.onerror = fail;
@@ -1855,7 +1881,9 @@ async function apply() {
           <small v-if="page === 5" class="sync-slot" role="status">{{
             pendingCount ? `${pendingCount} 次本机更改待同步` : ""
           }}</small>
-          <small v-else-if="pendingCount">{{ pendingCount }} 次本机更改待同步</small>
+          <small v-else-if="pendingCount"
+            >{{ pendingCount }} 次本机更改待同步</small
+          >
           <p v-if="auth.mode === 'CACHED'">
             <small>离线账号 · {{ auth.user?.username }}</small>
             <router-link v-if="page !== 5" to="/login?reauth=1"
@@ -2796,6 +2824,7 @@ async function apply() {
                 保存设置
               </button>
             </section>
+            <FoundationAudio />
             <section>
               <h2>例句朗读</h2>
               <label
@@ -2806,7 +2835,7 @@ async function apply() {
                     chooseExample(($event.target as HTMLSelectElement).value)
                   "
                 >
-                  <option value="auto">优先导入音频，缺少时用系统日语</option>
+                  <option value="auto">自动 · 个人音频 → 微软 → 系统</option>
                   <option value="system">始终用系统日语</option>
                   <option
                     v-if="
@@ -2842,15 +2871,14 @@ async function apply() {
                 >断网可学习本机词句，联网后自动同步。未同步前请勿清除网站数据。查在线辞书需要联网。</small
               >
               <small
-                >离线听力请提前导入 MP3
-                或安装本机日语音色。联网音色断网时不可用。</small
+                >离线听力请提前缓存微软音频、导入 MP3
+                或安装本机日语音色。</small
               >
-              <h2>离线日语音频</h2>
+              <h2>个人导入音频</h2>
               <b>{{ coverage }}</b>
               <small
                 >导出未移出的单词、句子和例句。导入的 MP3
-                仅保存在此设备，优先播放，缺少时使用系统朗读。请另外保留
-                ZIP。</small
+                仅保存在此设备，自动模式下优先播放。请另外保留 ZIP。</small
               >
               <button :disabled="clipBusy" @click="exportAudio(false)">
                 导出全部朗读清单
@@ -2940,7 +2968,7 @@ async function apply() {
                   :item="current"
                   :preferences="examplePrefs"
                   :ready="clipReady"
-                  :imported="usesImport(current)"
+                  :audio-label="exampleAudioLabel(current)"
                   @choose="chooseExample($event, current)"
                   @play="speak(current!, $event)"
                 />
@@ -2988,7 +3016,10 @@ async function apply() {
                       ['listening', 'audio', 'shadow'].includes(session.mode)
                     "
                   >
-                    <div class="line" :class="{ 'with-example': listeningExample }">
+                    <div
+                      class="line"
+                      :class="{ 'with-example': listeningExample }"
+                    >
                       <button
                         :disabled="!clipReady || recognizing"
                         @click="speak(current)"
@@ -3101,7 +3132,7 @@ async function apply() {
                       compact
                       :preferences="examplePrefs"
                       :ready="clipReady"
-                      :imported="usesImport(current)"
+                      :audio-label="exampleAudioLabel(current)"
                       @choose="chooseExample($event, current)"
                       @play="speak(current!, $event)" />
                     <details :key="current.id">
@@ -3497,7 +3528,7 @@ async function apply() {
                 :item="selected"
                 :preferences="examplePrefs"
                 :ready="clipReady"
-                :imported="usesImport(selected)"
+                :audio-label="exampleAudioLabel(selected)"
                 @choose="chooseExample($event, selected)"
                 @play="speak(selected!, $event)"
               />

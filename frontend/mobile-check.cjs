@@ -439,6 +439,11 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           await click("首页")
           if(width===390){
             await click("设置")
+            for(const level of ["N5","N4"]){
+              await p.getByRole("button",{name:new RegExp("缓存 "+level+" 音频")}).click()
+              await p.getByText(level+" 单词与例句已缓存，可离线播放。").waitFor({timeout:60000})
+            }
+            await p.route("**/n54/**",r=>r.abort())
             await p.getByLabel("每日新词上限").fill("1")
             await p.getByLabel("每日新词汇卡上限").fill("2")
             await p.getByLabel("每日新句子上限").fill("10")
@@ -461,10 +466,43 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
             Object.defineProperty(window,"SpeechSynthesisUtterance",{configurable:true,value:class {constructor(text){this.text=text}}})
           })
           await checkAudio()
-          await click("朗读句子")
-          const beforeReveal=await p.evaluate(()=>window.sampleText)
-          assert.ok(beforeReveal)
-          assert.equal(await p.getByText(beforeReveal,{exact:true}).count(),0)
+          const corpus=JSON.parse(fs.readFileSync("src/features/mobile/foundation-examples.json","utf8"))
+          const example=corpus.examples[n5[0].sourceId]
+          const blocks=JSON.parse(fs.readFileSync("src/features/mobile/foundation-audio.json","utf8"))
+          await p.evaluate(mock=>{
+            // Linux WebKit 缺少系统媒体解码器，捕获交给播放器的实际 Blob。
+            const player=mock?class {pause(){} removeAttribute(){}}:Audio
+            const play=player.prototype.play
+            player.prototype.play=async function(){
+              window.lastMP3=fetch(this.src).then(r=>r.arrayBuffer()).then(async bytes=>{
+                const digest=await crypto.subtle.digest("SHA-256",bytes)
+                return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,"0")).join("")
+              })
+              if(!mock){
+                this.muted=true
+                await play.call(this)
+                window.decodedDuration=this.duration
+              }
+            }
+            window.Audio=player
+          },!!process.env.MOBILE_WEBKIT)
+          async function checkMP3(button,text){
+            const b=blocks.find(b=>Object.hasOwn(b.clips,text))
+            const file=fs.readFileSync("public/n54/"+b.hash+".bin")
+            let offset=0
+            for(const [key,size] of Object.entries(b.clips)){
+              if(key===text)break
+              offset+=size
+            }
+            await p.evaluate(()=>{window.lastMP3=null;window.decodedDuration=0})
+            await click(button)
+            if(!process.env.MOBILE_WEBKIT)await p.waitForFunction(()=>window.decodedDuration>0)
+            assert.equal(await p.evaluate(()=>window.lastMP3),require("node:crypto").createHash("sha256").update(file.subarray(offset,offset+b.clips[text])).digest("hex"))
+          }
+          await checkMP3("朗读 / 重播",n5[0].reading)
+          await checkMP3("朗读句子",example.ja)
+          assert.equal(await p.getByText(example.ja,{exact:true}).count(),0)
+          assert.equal(await p.locator(".example-kana").count(),0)
           assert.ok(await p.locator(".with-example").evaluate(el=>el.scrollWidth<=el.clientWidth+1))
           await click("显示答案")
           await p.locator(".grades button").first().waitFor()
@@ -485,10 +523,8 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           await p.waitForFunction(()=>document.querySelector(".studying .sync-slot")?.textContent==="")
           assert.deepEqual(await positions(),baseline)
           assert.ok(await p.locator(".grades button").evaluateAll(btns=>btns.length===4 && btns.every(b=>b.getBoundingClientRect().top===btns[0].getBoundingClientRect().top && b.getBoundingClientRect().bottom<=innerHeight)))
-          const corpus=JSON.parse(fs.readFileSync("src/features/mobile/foundation-examples.json","utf8"))
-          assert.equal(beforeReveal,corpus.examples[n5[0].sourceId].ja)
-          await click("朗读例句 1")
-          assert.equal(await p.evaluate(()=>window.sampleText),corpus.examples[n5[0].sourceId].ja)
+          assert.equal(await p.locator(".example-kana").innerText(),example.kana)
+          await checkMP3("朗读例句 1",example.ja)
           await click("记得")
           await p.getByText(/已评 1 次/).waitFor()
           await p.waitForTimeout(500)
