@@ -1849,10 +1849,13 @@ async function apply() {
           flash: page === 5 && current?.kind === 'word',
         }"
       >
-        <header v-if="page !== 5 || pendingCount || auth.mode === 'CACHED'">
+        <header>
           <h1 v-if="page !== 5">{{ pages[page] }}</h1>
           <small v-if="page !== 5">{{ today }}　·　{{ status }}</small>
-          <small v-if="pendingCount">{{ pendingCount }} 次本机更改待同步</small>
+          <small v-if="page === 5" class="sync-slot" role="status">{{
+            pendingCount ? `${pendingCount} 次本机更改待同步` : ""
+          }}</small>
+          <small v-else-if="pendingCount">{{ pendingCount }} 次本机更改待同步</small>
           <p v-if="auth.mode === 'CACHED'">
             <small>离线账号 · {{ auth.user?.username }}</small>
             <router-link v-if="page !== 5" to="/login?reauth=1"
@@ -3851,6 +3854,15 @@ async function apply() {
   main.studying {
     padding: calc(8px + env(safe-area-inset-top)) 12px 0;
     gap: 8px;
+  }
+  /* 同步状态变化只替换文字，保持题面和评分按钮的位置。 */
+  .studying .sync-slot {
+    display: block;
+    line-height: 1.4;
+    height: 1.4em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .flash section {
     padding: 12px;

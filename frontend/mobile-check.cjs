@@ -115,6 +115,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
         offline = false;
       let assessments=0
       let initialDownload=true
+      let syncGate
       await p.route("**/api/**", async (r) => {
         const u = r.request().url();
         const headers = {
@@ -188,6 +189,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           });
         }
         if (u.endsWith("/mobile") && r.request().method() === "POST") {
+          if(syncGate) await syncGate
           const body = r.request().postDataJSON();
           assert.equal(body.base, remote.revision);
           remote = body;
@@ -466,6 +468,22 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           assert.ok(await p.locator(".with-example").evaluate(el=>el.scrollWidth<=el.clientWidth+1))
           await click("显示答案")
           await p.locator(".grades button").first().waitFor()
+          // 同一张卡切换语速，阻塞上传并比较同步前、中、后的实际位置。
+          const positions=()=>p.locator('.studying select[aria-label="语速"], .studying .grades button').evaluateAll(
+            nodes=>nodes.map(n=>n.getBoundingClientRect().top))
+          const slot=p.locator(".studying .sync-slot")
+          await p.waitForFunction(()=>document.querySelector(".studying .sync-slot")?.textContent==="")
+          const baseline=await positions()
+          assert.equal(baseline.length,5)
+          let releaseSync
+          syncGate=new Promise(resolve=>{releaseSync=resolve})
+          try {
+            await p.getByLabel("语速",{exact:true}).selectOption("0.8")
+            await slot.filter({hasText:/次本机更改待同步/}).waitFor()
+            assert.deepEqual(await positions(),baseline)
+          } finally { releaseSync(); syncGate=undefined }
+          await p.waitForFunction(()=>document.querySelector(".studying .sync-slot")?.textContent==="")
+          assert.deepEqual(await positions(),baseline)
           assert.ok(await p.locator(".grades button").evaluateAll(btns=>btns.length===4 && btns.every(b=>b.getBoundingClientRect().top===btns[0].getBoundingClientRect().top && b.getBoundingClientRect().bottom<=innerHeight)))
           const corpus=JSON.parse(fs.readFileSync("src/features/mobile/foundation-examples.json","utf8"))
           assert.equal(beforeReveal,corpus.examples[n5[0].sourceId].ja)
