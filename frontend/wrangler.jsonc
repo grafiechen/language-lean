@@ -11,8 +11,12 @@
   // Vite 输出的静态前端；API 由 VITE_API_BASE_URL 在构建阶段指定。
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/listen/nanami-n5.mp3"],
     "not_found_handling": "single-page-application"
   },
+  // 首次生产部署由 Wrangler 自动创建并绑定私有桶，不启用公开桶域名。
+  "r2_buckets": [{ "binding": "NANAMI_AUDIO" }],
   // 非生产分支使用 wrangler preview；仅预览当前分支代码，不新增数据库、R2 或后端绑定。
-  "previews": {}
+  "previews": { "r2_buckets": [] }
 }
