@@ -1,8 +1,30 @@
-/** 仅提供一条已公开的试听例句。桶名、对象键及写入内容均不接受客户端输入。 */
+import blocks from "./src/features/mobile/foundation-audio.json";
+
+/** 仅允许公开清单内的资源，路径、对象键及写入内容都由构建产物确定。 */
 const sample = "/listen/nanami-n5.mp3";
 const digest =
   "d634d8f345223be44cccd7bd3250ecf51a68667926dc1e6444c74cc757d39707";
-const key = "samples/" + digest + ".mp3";
+type AudioAsset = { path: string; key: string; digest: string; type: string };
+const assets = new Map<string, AudioAsset>([
+  [
+    sample,
+    {
+      path: "/nanami-n5.mp3",
+      key: "samples/" + digest + ".mp3",
+      digest,
+      type: "audio/mpeg",
+    },
+  ],
+]);
+for (const { hash } of blocks) {
+  const key = "n54/" + hash + ".bin";
+  assets.set("/" + key, {
+    path: "/" + key,
+    key,
+    digest: hash,
+    type: "application/octet-stream",
+  });
+}
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   NANAMI_AUDIO?: {
@@ -15,37 +37,55 @@ interface Env {
   };
 }
 
-/** 第一次访问时从本站固定资源复制到 R2，校验摘要并禁止覆盖同名文件。 */
-async function load(env: Env, url: URL) {
+/** 回填 R2 或直接返回静态资源前，先校验文件指纹。 */
+async function original(env: Env, url: URL, { path, digest }: AudioAsset) {
+  const asset = await env.ASSETS.fetch(new Request(new URL(path, url.origin)));
+  if (!asset.ok) return;
+  const bytes = await asset.arrayBuffer();
+  const hash = await crypto.subtle.digest("SHA-256", bytes);
+  if (
+    Array.from(new Uint8Array(hash), (x) =>
+      x.toString(16).padStart(2, "0"),
+    ).join("") !== digest
+  )
+    return;
+  return bytes;
+}
+
+/** 已有音频直接读桶。只允许首次写入，无法绑定或写入时保留原下载路径。 */
+async function load(env: Env, url: URL, asset: AudioAsset) {
+  const { key, type } = asset;
   const bucket = env.NANAMI_AUDIO;
-  if (!bucket) return;
-  let object = await bucket.get(key);
-  if (!object) {
-    const asset = await env.ASSETS.fetch(
-      new Request(new URL("/nanami-n5.mp3", url.origin)),
-    );
-    if (!asset.ok) return;
-    const bytes = await asset.arrayBuffer();
-    const hash = await crypto.subtle.digest("SHA-256", bytes);
-    if (
-      Array.from(new Uint8Array(hash), (x) =>
-        x.toString(16).padStart(2, "0"),
-      ).join("") !== digest
-    )
-      return;
-    await bucket.put(key, bytes, {
-      onlyIf: new Headers({ "If-None-Match": "*" }),
-      httpMetadata: { contentType: "audio/mpeg" },
-    });
-    object = await bucket.get(key);
+  let missing = false;
+  if (bucket) {
+    try {
+      const object = await bucket.get(key);
+      if (object) return { file: await object.arrayBuffer(), source: "r2" };
+      missing = true;
+    } catch {
+      /* 读取失败时仅使用静态资源，不尝试写入。 */
+    }
   }
-  return object?.arrayBuffer();
+  const bytes = await original(env, url, asset);
+  if (!bytes) return;
+  if (bucket && missing) {
+    const saved = await bucket
+      .put(key, bytes, {
+        onlyIf: new Headers({ "If-None-Match": "*" }),
+        httpMetadata: { contentType: type },
+      })
+      .then(() => bucket.get(key))
+      .catch(() => undefined);
+    if (saved) return { file: await saved.arrayBuffer(), source: "r2" };
+  }
+  return { file: bytes, source: "assets" };
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname !== sample || !env.NANAMI_AUDIO)
+    const asset = assets.get(url.pathname);
+    if (!asset)
       return new Response("Not found", {
         status: 404,
         headers: { "Cache-Control": "no-store" },
@@ -55,17 +95,24 @@ export default {
         status: 405,
         headers: { Allow: "GET, HEAD" },
       });
-    const file = await load(env, url).catch(() => undefined);
-    if (!file)
+    const result = await load(env, url, asset).catch(() => undefined);
+    if (!result)
       return new Response("Audio unavailable", {
         status: 503,
         headers: { "Cache-Control": "no-store" },
       });
+    const { file, source } = result;
     const size = file.byteLength;
     const headers = new Headers({
-      "Content-Type": "audio/mpeg",
+      "Content-Type": asset.type,
+      "X-Audio-Source": source,
       "Content-Length": String(size),
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control":
+        source === "assets"
+          ? "no-store"
+          : url.pathname === sample
+            ? "public, max-age=3600"
+            : "public, max-age=31536000, immutable",
       "Accept-Ranges": "bytes",
     });
     if (request.method === "HEAD") return new Response(null, { headers });

@@ -12,7 +12,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/listen/nanami-n5.mp3"],
+    "run_worker_first": ["/listen/nanami-n5.mp3", "/n54/*"],
     "not_found_handling": "single-page-application"
   },
   // 首次生产部署由 Wrangler 自动创建并绑定私有桶，不启用公开桶域名。
