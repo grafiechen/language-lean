@@ -78,6 +78,34 @@ const assert = require("node:assert/strict");
               path,
             );
           }
+          const bar = p.locator("header.account-bar");
+          await bar.getByText("登录后同步").waitFor();
+          const id = "00000000-0000-4000-8000-000000000001";
+          let online = true;
+          await p.route("**/api/**", r => {
+            const path = new URL(r.request().url()).pathname;
+            const me = path.endsWith("/auth/me");
+            return r.fulfill({
+              headers: {"Access-Control-Allow-Origin":"http://127.0.0.1:4596","Access-Control-Allow-Credentials":"true"},
+              status: me && !online ? 401 : 200,
+              json: me ? {id,username:"test",roles:[]} : path.endsWith("/mobile") ? {owner:id,revision:null,payload:null} : [],
+            });
+          });
+          for (const authenticated of [true, false]) {
+            online = authenticated;
+            await p.goto("http://127.0.0.1:4596/offline");
+            await bar.getByText("去学习").waitFor();
+            assert.equal(await bar.locator('a[href*="login"]').count(),0);
+            await bar.getByText("去学习").click();
+            await p.waitForURL(url => url.pathname === "/study");
+            await p.getByText(/今日已评/).waitFor();
+            if (online) {
+              // 有本地学习数据才允许在会话过期后选择缓存账号。
+              await p.getByText("设置", { exact: true }).click();
+              await p.getByText("保存设置", { exact: true }).click();
+              await p.getByText("已保存", { exact: true }).waitFor();
+            }
+          }
           await p.close();
         }
       } finally {

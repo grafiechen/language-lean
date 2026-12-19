@@ -18,4 +18,4 @@ onMounted(() => {
 })
 onBeforeUnmount(() => { window.removeEventListener(ACCOUNT_CLOSED_EVENT, locallyClosed); channel?.close() })
 </script>
-<template><ion-app><ion-router-outlet /><aside v-if="$route.path !== '/study' && auth.user && (auth.mode === 'CACHED' || !networkOnline)" class="offline-banner" role="status">{{ auth.user.username }} · 使用本地学习缓存 <router-link to="/login?reauth=1">登录后同步</router-link><router-link to="/offline">离线账号与内容</router-link></aside></ion-app></template>
+<template><ion-app><ion-router-outlet /><aside v-if="$route.path !== '/study' && auth.user && (auth.mode === 'CACHED' || !networkOnline)" class="offline-banner" role="status">{{ auth.user.username }} · 使用本地学习缓存 <router-link v-if="!auth.serverAuthenticated && networkOnline" to="/login?reauth=1">登录后同步</router-link><router-link to="/offline">离线账号与内容</router-link></aside></ion-app></template>

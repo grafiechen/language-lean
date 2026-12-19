@@ -102,7 +102,11 @@ onIonViewWillEnter(load)
 </script>
 <template>
   <ion-page><ion-content><main>
-    <header class="account-bar"><router-link to="/">← 学习首页</router-link><router-link to="/login?reauth=1">登录后同步</router-link></header>
+    <header class="account-bar">
+      <router-link to="/">← 学习首页</router-link>
+      <router-link v-if="auth.authenticated" to="/study">去学习</router-link>
+      <router-link v-else to="/login?next=study">登录后同步</router-link>
+    </header>
     <p class="brand">LANGUAGE LEAN · 离线学习</p><h1>离线准备</h1>
     <p class="note">先联网下载单词本，再断网学习。首次访问或未准备内容需要联网。</p>
     <p v-if="error" class="error" role="alert">{{ error }}</p><p v-if="message" class="feedback" role="status">{{ message }}</p>
