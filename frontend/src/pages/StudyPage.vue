@@ -488,6 +488,7 @@ const overview = computed(() =>
     };
   }),
 );
+const roundHelp = ref<HTMLDialogElement>();
 const queue = computed(() => schedules.value.get(mode.value)!);
 const conjugationToday = computed(() =>
   todayWork(state.value, new Date(clock.value)),
@@ -2289,18 +2290,6 @@ async function apply() {
                 <button @click="speak(line)">试听原句</button>
               </section>
             </details>
-            <section v-if="!sentenceScope && recommended.length">
-              <button
-                class="primary"
-                :disabled="busy || !!current"
-                @click="startRecommended"
-              >
-                推荐背词 · {{ recommended.length }} 张
-              </button>
-              <small
-                >先复习到期卡，再练听音和假名辨义，逐步补齐主动表达、读音和词义。下方可单选方向。</small
-              >
-            </section>
             <div class="mode-list study-modes">
               <button
                 v-for="m in shared
@@ -2312,13 +2301,12 @@ async function apply() {
                 :aria-pressed="mode === m"
                 @click="mode = m"
               >
-                <b>{{ modes[m] }}</b><small
-                  >到期 {{ schedules.get(m)?.due.length }} ·
-                  {{
-                    exerciseMode(m)
-                      ? "免额度"
-                      : "新学 " + schedules.get(m)?.newItems.length
-                  }}</small
+                <b>{{ modes[m] }}</b>
+                <small
+                  >到期 {{ schedules.get(m)?.due.length
+                  }}<template v-if="!exerciseMode(m)">
+                    · 新学 {{ schedules.get(m)?.newItems.length }}</template
+                  ></small
                 >
               </button>
             </div>
@@ -2333,30 +2321,104 @@ async function apply() {
                 </option>
               </select></label
             >
-            <label
-              >本轮数量<input
-                type="number"
-                min="1"
-                max="500"
-                v-model.number="amount"
-            /></label>
-            <p>
-              {{ cues[mode] }} · 到期 {{ queue.due.length }} ·
-              {{
-                exerciseMode(mode)
-                  ? "练习免额度"
-                  : "可新学 " + queue.newItems.length
-              }}
-            </p>
-            <button
-              v-if="queue.due.length || queue.newItems.length"
-              class="primary"
-              :disabled="!!current || busy"
-              @click="start()"
-            >
-              开始学习 · 到期优先
-            </button>
-            <section v-else>
+            <section class="round-panel">
+              <div class="round-head">
+                <label
+                  >本轮数量<input
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    max="500"
+                    v-model.number="amount"
+                /></label>
+                <button
+                  class="round-info"
+                  aria-label="学习方式说明"
+                  aria-haspopup="dialog"
+                  @click="roundHelp?.showModal()"
+                >
+                  <span>!</span>
+                </button>
+              </div>
+              <small
+                >{{ cues[mode] }} · 到期 {{ queue.due.length
+                }}<template v-if="!exerciseMode(mode)">
+                  · 可新学 {{ queue.newItems.length }}</template
+                ></small
+              >
+              <div class="grid">
+                <button
+                  v-if="queue.due.length || queue.newItems.length"
+                  class="primary"
+                  :disabled="busy || !!current"
+                  @click="start()"
+                >
+                  开始学习
+                </button>
+                <button
+                  v-if="queue.practiceItems.length"
+                  :disabled="busy || !!current"
+                  @click="practiceRound"
+                >
+                  自由练习
+                </button>
+                <button
+                  v-if="queue.due.length"
+                  :disabled="busy || !!current"
+                  @click="start(queue.due.slice(0, amount))"
+                >
+                  仅复习到期
+                </button>
+                <button
+                  v-if="queue.newItems.length"
+                  :disabled="busy || !!current"
+                  @click="start(queue.newItems.slice(0, amount), true)"
+                >
+                  {{ wordModes.includes(mode) ? "预习新词" : "预习新句" }}
+                </button>
+                <button
+                  v-if="!sentenceScope && recommended.length"
+                  :disabled="busy || !!current"
+                  @click="startRecommended"
+                >
+                  推荐背词
+                </button>
+                <button @click="go(12)">场景复盘与 AI</button>
+              </div>
+              <dialog
+                ref="roundHelp"
+                aria-labelledby="round-help-title"
+                @click.self="roundHelp?.close()"
+              >
+                <div>
+                  <h2 id="round-help-title">学习方式说明</h2>
+                  <p>
+                    <b>开始学习</b
+                    >　按选定方向先复习到期卡，再学新内容。拼接、填空和跟读不占新学额度。
+                  </p>
+                  <p>
+                    <b>自由练习</b
+                    >　随机抽取已学词句。没有已学内容时，从当前词书抽取。不占新学额度，评分会更新本方向的复习时间。
+                  </p>
+                  <p><b>仅复习到期</b>　只练当前方向已到期的卡片。</p>
+                  <p>
+                    <b>预习新词或新句</b>　先看答案，再独立回忆。预习时不评分。
+                  </p>
+                  <p v-if="!sentenceScope">
+                    <b>推荐背词</b
+                    >　自动混合多个方向，到期优先。新词先练听辨和假名辨义，再逐步补齐其他方向。
+                  </p>
+                  <p>
+                    <b>场景复盘与 AI</b>　回顾场景对话或选择 AI
+                    文字练习。普通学习不调用付费 API。
+                  </p>
+                  <button class="primary" @click="roundHelp?.close()">
+                    知道了
+                  </button>
+                </div>
+              </dialog>
+            </section>
+            <section v-if="!queue.due.length && !queue.newItems.length">
               <span v-if="queue.nextDue"
                 >下次复习 {{ when(queue.nextDue) }}（{{
                   state.timezone
@@ -2394,29 +2456,6 @@ async function apply() {
             >
               切换到共用基础常用句
             </button>
-            <template v-if="queue.practiceItems.length">
-              <button :disabled="busy || !!current" @click="practiceRound">
-                自由练习 · 不占额度
-              </button>
-              <small
-                >随机练已学词句，尚未学过时从当前词书抽取。评分更新本方向的复习时间。</small
-              >
-            </template>
-            <button
-              v-if="queue.due.length"
-              @click="start(queue.due.slice(0, amount))"
-            >
-              仅复习到期
-            </button>
-            <button
-              v-if="queue.newItems.length"
-              :disabled="busy || !!current"
-              @click="start(queue.newItems.slice(0, amount), true)"
-            >
-              {{ wordModes.includes(mode) ? "预习新词" : "预习新句" }}
-            </button>
-            <button @click="go(12)">场景复盘与 AI 文字练习</button
-            ><small>普通学习不使用付费 API。</small>
           </template>
           <template v-if="page === 17">
             <button @click="go(2)">返回词库</button>
@@ -3875,7 +3914,64 @@ async function apply() {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
+  .round-panel {
+    padding: 12px;
+    gap: 8px;
+  }
+  .round-head,
+  .round-head label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .round-head {
+    justify-content: space-between;
+  }
+  .round-head input {
+    width: 5em;
+    padding: 6px 10px;
+  }
+  .round-panel button {
+    min-height: 44px;
+    padding: 7px 4px;
+    font-size: 15px;
+  }
+  .round-head .round-info {
+    width: 44px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--blue);
+  }
+  .round-info span {
+    width: 23px;
+    line-height: 20px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+  }
+  .round-panel dialog {
+    margin: auto;
+    padding: 0;
+    width: min(390px, 92vw);
+    max-height: 80dvh;
+    overflow: auto;
+    border: none;
+    border-radius: 18px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  .round-panel dialog::backdrop {
+    background: rgb(8 20 36 / 45%);
+  }
+  .round-panel dialog > div {
+    padding: 18px;
+    display: grid;
+    gap: 12px;
+    font-size: 15px;
+  }
   .study-modes button {
+    min-height: 62px;
+    align-content: center;
     padding: 8px;
     gap: 3px;
   }

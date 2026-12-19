@@ -435,7 +435,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           await p.getByRole("button",{name:/句子训练/}).first().click()
           await p.waitForURL(url=>url.searchParams.get("foundation")==="7")
           await p.getByRole("button",{name:/句子拼接/}).click()
-          await p.getByText("开始学习 · 到期优先").waitFor()
+          await p.getByRole("button",{name:"开始学习",exact:true}).waitFor()
           await click("首页")
           if(width===390){
             await click("设置")
@@ -455,11 +455,23 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           await click("日语基础词单")
           await p.getByText("去重后 "+n5.length+" 词").waitFor()
           await click("使用共用词单")
-          await p.getByText("开始学习 · 到期优先").waitFor()
+          await p.getByRole("button",{name:"开始学习",exact:true}).waitFor()
+          const panel=p.locator(".round-panel")
+          const help=panel.getByRole("dialog")
+          const info=panel.getByRole("button",{name:"学习方式说明"})
+          const buttons=panel.locator(".grid button")
+          assert.ok(await buttons.evaluateAll(bs=>bs.length>=2&&bs[0].offsetTop===bs[1].offsetTop&&bs.every(b=>b.scrollWidth<=b.clientWidth)))
+          await info.click()
+          await help.getByText(/不占新学额度/).first().waitFor()
+          await p.mouse.click(3,3)
+          await help.waitFor({state:"hidden"})
+          await info.click()
+          await help.getByText("知道了").click()
+          await help.waitFor({state:"hidden"})
           assert.equal(await p.locator("select").first().inputValue(),"shared:0")
           assert.equal(remote?.payload?.items?.length??0,0)
           await p.getByLabel("本轮数量").fill("1")
-          await click("开始学习 · 到期优先")
+          await click("开始学习")
           await p.getByText("请听日语",{exact:true}).waitFor()
           const checkAudio=()=>p.evaluate(()=>{
             Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{getVoices:()=>[],speak:u=>{window.sampleText=u.text},cancel:()=>{}}})
@@ -560,7 +572,8 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           assert.equal(remote.payload.items.length,second.items.length)
           assert.deepEqual(remote.payload.reviews,second.reviews)
           await p.reload()
-          await p.getByText(width===390?"今日新学额度已用完":"开始学习 · 到期优先").waitFor()
+          if(width===390) await p.getByText("今日新学额度已用完").waitFor()
+          else await p.getByRole("button",{name:"开始学习",exact:true}).waitFor()
           assert.equal(await p.locator("select").first().inputValue(),"shared:0,1,2,3,4,5,6")
           const bookSelect=p.locator("select").first()
           await bookSelect.selectOption("shared:1")
@@ -577,7 +590,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           assert.equal(await p.evaluate(()=>window.sampleText),first.word)
           await p.getByText(/浏览与试听/).click()
           await p.getByLabel("本轮数量").fill("1")
-          await click("开始学习 · 到期优先")
+          await click("开始学习")
           await p.getByText(first.meaning,{exact:true}).waitFor()
           await click("显示答案")
           await click("朗读 / 重播")
@@ -592,7 +605,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
             await click("继续学习")
             await p.getByText("今日新学额度已用完").waitFor()
             await p.getByRole("button",{name:/句子拼接/}).click()
-            await click("开始学习 · 到期优先")
+            await click("开始学习")
             await p.locator(".pool button").first().waitFor()
             await click("跳过 · 不评分")
             await click("返回首页")
@@ -630,7 +643,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           await p.getByRole("button",{name:/基础常用句/}).first().click()
           await p.getByRole("button",{name:/日译中/}).click()
           await p.getByLabel("本轮数量").fill("1")
-          await click("自由练习 · 不占额度")
+          await click("自由练习")
           await click("显示答案")
           await click("记得")
           await p.getByText(/已评 1 次/).waitFor()
@@ -667,7 +680,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
         await click("保存并加入词书");
         assert((await p.locator("main").innerText()).includes("词条已存在"));
         await click("学习");
-        await click("开始学习 · 到期优先");
+        await click("开始学习");
         if(!process.env.MOBILE_AUDIO_SOURCE){
           await click("显示答案")
           await p.getByLabel("常用例句").selectOption("許可を求める。")
@@ -734,7 +747,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
         await click("确认导入");
         await click("学习");
         await p.getByRole("button", { name: /中译日/ }).click();
-        await click("开始学习 · 到期优先");
+        await click("开始学习");
         assert(
           !(await p.locator("main").innerText()).includes("もう帰ります。"),
         );
@@ -745,7 +758,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
         await click("困难");
         await click("学习");
         await p.getByRole("button", { name: /听辨/ }).click();
-        await click("开始学习 · 到期优先");
+        await click("开始学习");
         await p.evaluate(() =>
           Object.defineProperty(window, "speechSynthesis", {
             value: undefined,
@@ -872,7 +885,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
             stop(){this.onend()}
           }})
         })
-        await click("开始学习 · 到期优先");
+        await click("开始学习");
         const priorRatings=remote.payload.reviews.length
         const transcript=p.getByPlaceholder("识别结果，可修正或用键盘听写")
         const assertVoiceTheme=async(label)=>{
@@ -1269,7 +1282,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
         assert.equal(remote.payload.reviews.length,before)
         assert.equal(await p.getByText("选择学习 · 词义").count(),0)
         await click("选择学习 · 主动表达")
-        await click("开始学习 · 到期优先")
+        await click("开始学习")
         assert(!(await p.locator("main").innerText()).includes("泳いで"))
         await click("显示答案")
         await p.getByText(/泳いで/).first().waitFor()
