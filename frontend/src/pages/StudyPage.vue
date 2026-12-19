@@ -489,6 +489,141 @@ const overview = computed(() =>
   }),
 );
 const roundHelp = ref<HTMLDialogElement>();
+
+// 单词和句子分别保存本机偏好。
+const extra = ref<Mode[]>([]),
+  multiple = ref(false);
+const directions = computed(() => [mode.value, ...extra.value]);
+function prefKey() {
+  return JSON.stringify([
+    "round",
+    accountKey(scope()),
+    shared.value ? wordModes.includes(mode.value) : "personal",
+  ]);
+}
+function remember() {
+  try {
+    localStorage.setItem(
+      prefKey(),
+      JSON.stringify({ multi: multiple.value, list: directions.value }),
+    );
+  } catch {
+    msg.value = "无法保存本机偏好";
+  }
+}
+function pick(m: Mode) {
+  const list = directions.value;
+  const next =
+    !multiple.value || wordModes.includes(m) !== wordModes.includes(mode.value)
+      ? [m]
+      : list.includes(m)
+        ? list.filter((x) => x !== m)
+        : [...list, m];
+  if (!next.length) return;
+  mode.value = next[0]!;
+  extra.value = next.slice(1);
+  remember();
+}
+watch(
+  [ready, page, shared],
+  () => {
+    if (!ready.value || page.value !== 1) return;
+    multiple.value = false;
+    extra.value = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(prefKey()) || "null");
+      if (
+        !Array.isArray(saved?.list) ||
+        !saved.list.length ||
+        !saved.list.every(
+          (m: Mode) =>
+            choices.includes(m) &&
+            wordModes.includes(m) ===
+              wordModes.includes(shared.value ? mode.value : saved.list[0]),
+        )
+      )
+        return;
+      mode.value = saved.list[0];
+      multiple.value = saved.multi === true;
+      if (multiple.value) extra.value = saved.list.slice(1);
+    } catch {
+      /* 保留默认方向 */
+    }
+  },
+  { flush: "post" },
+);
+const plans = computed(() =>
+  directions.value.map((m) => schedules.value.get(m)!),
+);
+const hasDue = computed(() => plans.value.some((p) => p.due.length));
+const hasNew = computed(() => plans.value.some((p) => p.newItems.length));
+// 自由练习取交集，常规学习只取各方向实际可用的卡。
+async function runRound(kind = "normal") {
+  if (!extra.value.length) {
+    if (kind === "practice") return practiceRound();
+    if (kind === "due") return start(queue.value.due.slice(0, amount.value));
+    if (kind === "new")
+      return start(queue.value.newItems.slice(0, amount.value), true);
+    return start();
+  }
+  if (
+    !Number.isInteger(amount.value) ||
+    amount.value < 1 ||
+    amount.value > 500
+  ) {
+    msg.value = "本轮数量应为 1 到 500 的整数";
+    return;
+  }
+  const practice = kind === "practice";
+  const rows = plans.value.map((p) => ({
+    due: kind === "new" ? [] : p.due,
+    fresh: kind === "due" ? [] : p.newItems,
+    all: p.practiceItems,
+  }));
+  const sets = rows.map(
+    (p) =>
+      new Set((practice ? p.all : [...p.due, ...p.fresh]).map((i) => i.id)),
+  );
+  const ordered = [
+    ...rows.flatMap((p) => p.due),
+    ...rows.flatMap((p) => p.fresh),
+  ];
+  let pool = [...new Map(ordered.map((i) => [i.id, i])).values()];
+  if (practice) {
+    pool = rows[0]!.all.filter((i) => sets.every((set) => set.has(i.id)));
+    const known = pool.filter((i) => usage.value.first.has(i.id));
+    if (known.length) pool = known;
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+    }
+  }
+  const group = pool.slice(0, amount.value);
+  if (!group.length) {
+    msg.value = "没有同时支持这些方式的词句，请减少选择";
+    return;
+  }
+  const tasks: typeof dueTasks.value = [];
+  for (let n = 0; n < group.length; n += 10) {
+    directions.value.forEach((m, k) => {
+      for (const item of group.slice(n, n + 10))
+        if (sets[k]!.has(item.id)) tasks.push({ item, mode: m });
+    });
+  }
+  if (
+    await change((s) => {
+      if (shared.value) keepRound(s, group);
+      beginMixed(s, tasks, practice);
+      if (directions.value.includes("puzzle"))
+        s.session!.difficulty = difficulty.value;
+    })
+  ) {
+    reset();
+    prepared.value = "";
+    previewRound.value = kind === "new" ? session.value!.id : "";
+    go(5);
+  }
+}
 const queue = computed(() => schedules.value.get(mode.value)!);
 const conjugationToday = computed(() =>
   todayWork(state.value, new Date(clock.value)),
@@ -1420,13 +1555,38 @@ async function chooseExample(value: string, i?: Item) {
     if (stamp === epoch) msg.value = "未能保存个人朗读设置，请检查本机存储";
   }
 }
+
+// 只覆盖本机此账号、词条和原文的朗读，不改变共享音频。
+const correctionVersion = ref(0);
+function speechKey(i: Item, text: string) {
+  return JSON.stringify(["pronunciation", accountKey(scope()), i.id, text]);
+}
+function corrected(i: Item, text: string) {
+  void correctionVersion.value;
+  try {
+    return localStorage.getItem(speechKey(i, text)) || "";
+  } catch {
+    return "";
+  }
+}
+function correctSpeech(i: Item, text: string, input: string) {
+  if (!ready.value || auth.user?.id !== owner) return;
+  try {
+    const key = speechKey(i, text);
+    if (input.trim()) localStorage.setItem(key, input.trim());
+    else localStorage.removeItem(key);
+    correctionVersion.value++;
+  } catch {
+    msg.value = "本机无法保存发音修正";
+  }
+}
 function exampleAudioLabel(i: Item) {
   const text = preferredExample(i, examplePrefs.value) ?? "";
-  if (source.value !== "auto" || !clipMap.value.has(text))
+  if (corrected(i, text) || source.value !== "auto" || !clipMap.value.has(text))
     return "系统日语朗读";
   return nanami.value.has(text) ? "微软 Nanami" : "导入音频";
 }
-function speak(i: Item, example?: string) {
+function speak(i: Item, example?: string, trial?: string) {
   if (!ready.value || owner !== auth.user?.id) return;
   const text = example ?? spoken(i);
   const observed =
@@ -1452,7 +1612,8 @@ function speak(i: Item, example?: string) {
     observed.audioMs += Math.max(0, elapsed() - at);
     remember();
   }
-  const preference = example ? source.value : "auto";
+  const override = trial?.trim() || corrected(i, text);
+  const preference = override ? "system" : example ? source.value : "auto";
   stop();
   msg.value = "";
   const clip = preference === "auto" ? clipMap.value.get(text) : undefined;
@@ -1502,7 +1663,7 @@ function speak(i: Item, example?: string) {
     }
     if (!voice && (!navigator.onLine || synth.getVoices().length))
       throw Error("请先安装日语语音，或跳过本题");
-    const u = new SpeechSynthesisUtterance(text);
+    const u = new SpeechSynthesisUtterance(override || text);
     u.lang = "ja-JP";
     u.voice = voice ?? null;
     u.rate = state.value.speed;
@@ -2290,6 +2451,16 @@ async function apply() {
                 <button @click="speak(line)">试听原句</button>
               </section>
             </details>
+            <label class="multi-switch"
+              ><input
+                type="checkbox"
+                v-model="multiple"
+                @change="
+                  extra = [];
+                  remember();
+                "
+              />多选 · 按点击顺序练习</label
+            >
             <div class="mode-list study-modes">
               <button
                 v-for="m in shared
@@ -2298,10 +2469,14 @@ async function apply() {
                     )
                   : choices"
                 :key="m"
-                :aria-pressed="mode === m"
-                @click="mode = m"
+                :aria-pressed="directions.includes(m)"
+                @click="pick(m)"
               >
-                <b>{{ modes[m] }}</b>
+                <b
+                  ><span v-if="multiple && directions.includes(m)"
+                    >{{ directions.indexOf(m) + 1 }}·</span
+                  >{{ modes[m] }}</b
+                >
                 <small
                   >到期 {{ schedules.get(m)?.due.length
                   }}<template v-if="!exerciseMode(m)">
@@ -2310,7 +2485,7 @@ async function apply() {
                 >
               </button>
             </div>
-            <label v-if="mode === 'puzzle'"
+            <label v-if="directions.includes('puzzle')"
               >拼接难度<select v-model="difficulty">
                 <option
                   v-for="(title, key) in difficulties"
@@ -2340,7 +2515,9 @@ async function apply() {
                   <span>!</span>
                 </button>
               </div>
-              <small
+              <small v-if="extra.length">{{
+                directions.map((m) => modes[m]).join(" → ")
+              }}</small><small v-else
                 >{{ cues[mode] }} · 到期 {{ queue.due.length
                 }}<template v-if="!exerciseMode(mode)">
                   · 可新学 {{ queue.newItems.length }}</template
@@ -2348,31 +2525,31 @@ async function apply() {
               >
               <div class="grid">
                 <button
-                  v-if="queue.due.length || queue.newItems.length"
+                  v-if="hasDue || hasNew"
                   class="primary"
                   :disabled="busy || !!current"
-                  @click="start()"
+                  @click="runRound('normal')"
                 >
                   开始学习
                 </button>
                 <button
                   v-if="queue.practiceItems.length"
                   :disabled="busy || !!current"
-                  @click="practiceRound"
+                  @click="runRound('practice')"
                 >
                   自由练习
                 </button>
                 <button
-                  v-if="queue.due.length"
+                  v-if="hasDue"
                   :disabled="busy || !!current"
-                  @click="start(queue.due.slice(0, amount))"
+                  @click="runRound('due')"
                 >
                   仅复习到期
                 </button>
                 <button
-                  v-if="queue.newItems.length"
+                  v-if="hasNew"
                   :disabled="busy || !!current"
-                  @click="start(queue.newItems.slice(0, amount), true)"
+                  @click="runRound('new')"
                 >
                   {{ wordModes.includes(mode) ? "预习新词" : "预习新句" }}
                 </button>
@@ -2392,6 +2569,11 @@ async function apply() {
               >
                 <div>
                   <h2 id="round-help-title">学习方式说明</h2>
+                  <p>
+                    多选保留当前方向，再按点击顺序添加。单词和句子分开选，每组最多
+                    10
+                    项。自由练习用同一组词句，正常学习仅安排到期或可新学的方向。
+                  </p>
                   <p>
                     <b>开始学习</b
                     >　按选定方向先复习到期卡，再学新内容。拼接、填空和跟读不占新学额度。
@@ -2418,7 +2600,7 @@ async function apply() {
                 </div>
               </dialog>
             </section>
-            <section v-if="!queue.due.length && !queue.newItems.length">
+            <section v-if="!hasDue && !hasNew">
               <span v-if="queue.nextDue"
                 >下次复习 {{ when(queue.nextDue) }}（{{
                   state.timezone
@@ -3174,6 +3356,57 @@ async function apply() {
                       :audio-label="exampleAudioLabel(current)"
                       @choose="chooseExample($event, current)"
                       @play="speak(current!, $event)" />
+                    <details :key="'speech' + current.id">
+                      <summary>修正发音</summary>
+                      <small
+                        >仅本机当前账号生效。填写完整朗读文本，例如把助词「は」写作「わ」。保存后使用系统日语，恢复后沿用原音源。</small
+                      >
+                      <form
+                        v-for="(t, k) in [
+                          spoken(current),
+                          ...examples(current),
+                        ]"
+                        :key="t + k + correctionVersion"
+                        @submit.prevent="
+                          correctSpeech(
+                            current!,
+                            t,
+                            ($event.target as HTMLFormElement).reading.value,
+                          )
+                        "
+                      >
+                        <label
+                          >{{ k ? "例句" : "原文" }} · {{ t
+                          }}<input
+                            name="reading"
+                            required
+                            maxlength="1000"
+                            :value="corrected(current, t) || t"
+                        /></label>
+                        <div class="grid">
+                          <button
+                            type="button"
+                            @click="
+                              speak(
+                                current!,
+                                k ? t : undefined,
+                                ($event.currentTarget as HTMLButtonElement)
+                                  .form!.reading.value,
+                              )
+                            "
+                          >
+                            试听</button
+                          ><button type="submit">保存发音</button
+                          ><button
+                            v-if="corrected(current, t)"
+                            type="button"
+                            @click="correctSpeech(current!, t, '')"
+                          >
+                            恢复默认
+                          </button>
+                        </div>
+                      </form>
+                    </details>
                     <details :key="current.id">
                       <summary>来源与纠错</summary>
                       <p v-if="current.example?.includes('\n')">
@@ -3909,9 +4142,20 @@ async function apply() {
     font-size: clamp(14px, 4vw, 16px);
     padding-inline: 2px;
   }
+  .multi-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .multi-switch input {
+    width: 20px;
+    min-height: 20px;
+    height: 20px;
+  }
   .study-modes {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
   }
   .round-panel {
@@ -3970,13 +4214,17 @@ async function apply() {
     font-size: 15px;
   }
   .study-modes button {
-    min-height: 62px;
+    min-height: 48px;
     align-content: center;
-    padding: 8px;
-    gap: 3px;
+    padding: 5px 2px;
+    gap: 1px;
+    text-align: center;
+    font-size: 14px;
+    border-radius: 12px;
   }
   .study-modes small {
-    font-size: 12px;
+    font-size: 11px;
+    line-height: 1.25;
   }
   main.studying {
     padding: calc(8px + env(safe-area-inset-top)) 12px 0;
