@@ -2120,13 +2120,19 @@ async function apply() {
                 {{ overdue(state, logs, new Date(clock)) }} 张</small
               >
             </section>
-            <button
-              class="primary"
-              :disabled="busy || !!current || !dueTasks.length"
-              @click="continuous(dueTasks)"
-            >
-              今日复习 · {{ dueTasks.length }} 项到期
-            </button>
+            <div class="grid daily-actions">
+              <button class="primary" @click="go(1)">
+                <b>学习</b>
+                <small>选择词书与模式</small>
+              </button>
+              <button
+                :disabled="busy || !!current || !dueTasks.length"
+                @click="continuous(dueTasks)"
+              >
+                <b>今日复习</b>
+                <small>{{ dueTasks.length }} 项到期</small>
+              </button>
+            </div>
             <button @click="go(19)">
               日语活用<small
                 >今日 {{ conjugationToday.count }} 题 · 到期错题
@@ -3935,6 +3941,18 @@ async function apply() {
     display: grid;
     gap: 8px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .daily-actions button {
+    display: grid;
+    align-content: center;
+    gap: 4px;
+    min-height: 76px;
+    padding: 10px 6px;
+    font-size: 18px;
+    line-height: 1.4;
+  }
+  .daily-actions .primary small {
+    color: inherit;
   }
   .line {
     grid-template-columns: minmax(0, 1fr) auto;

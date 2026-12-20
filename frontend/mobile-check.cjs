@@ -431,6 +431,15 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
         }
         if(process.env.FOUNDATION_ONLY){
           const pack=JSON.parse(fs.readFileSync("src/features/mobile/foundation.json","utf8"))
+          const actions=p.locator(".daily-actions button")
+          await actions.first().waitFor()
+          const [learn,review]=await actions.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()))
+          assert.equal(learn.y,review.y)
+          assert.equal(learn.height,review.height)
+          assert.ok(learn.height>=72 && Math.abs(learn.width-review.width)<=1 && review.right<=width)
+          await actions.getByText("学习",{exact:true}).click()
+          await p.getByRole("heading",{name:"选择学习",exact:true}).waitFor()
+          await click("首页")
           const n5=pack.filter(v=>v.groups.includes(0))
           await p.getByRole("button",{name:/句子训练/}).first().click()
           await p.waitForURL(url=>url.searchParams.get("foundation")==="7")
@@ -872,7 +881,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
             await p.locator("main button:enabled").filter({hasText:"复习到期"}).first().click()
           }else{
             await click("首页")
-            await click("今日复习 · 1 项到期")
+            await p.getByRole("button",{name:"今日复习 1 项到期",exact:true}).click()
           }
           await p.getByText(/读音 · 剩余/).waitFor()
           await click("显示答案");
@@ -1350,7 +1359,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
         const latestDue = Math.max(...remote.payload.reviews.map(r=>Date.parse(r.after.due)))
         await p.clock.setFixedTime(new Date(latestDue+60000))
         await click("首页")
-        await p.getByRole("button",{name:/今日复习 · [1-9]/}).click()
+        await p.getByRole("button",{name:/今日复习 [1-9]/}).click()
         await p.getByText("暂停",{exact:true}).waitFor()
         await p.waitForTimeout(250)
         const mixed = remote.payload.session
