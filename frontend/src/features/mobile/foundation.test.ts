@@ -29,7 +29,7 @@ it("共用词单全量双语例句，旧卡无需重建且个人例句优先", (
 it("常用句有独立进度，按原句复用个人卡，重载后保持状态", () => {
   const s = fresh(),
     seeds = selection([7]).seeds;
-  expect(new Set(commonSentences.map((i) => i.word)).size).toBe(140);
+  expect(new Set(commonSentences.map((i) => i.word)).size).toBe(156);
   for (const i of commonSentences)
     expect(i.reading).toMatch(/^[ぁ-ヿ、。？！ー]+$/);
   const first = {

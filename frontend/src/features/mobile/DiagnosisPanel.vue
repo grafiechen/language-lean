@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from "vue";
+import { computed, ref, shallowRef, watch } from "vue";
 import { modes, day, type Study } from "./study";
 import { diagnose, firstDate, type Diagnosis } from "./diagnosis";
 import { exportDiagnostic } from "./diagnosisExport";
@@ -7,6 +7,10 @@ import { moveDay, percent } from "./assessment";
 import { accountKey } from "../../platform/web/database";
 import { learningDatabase as db } from "../../platform/web/reviewSync";
 import type { AccountScope } from "../../core/reviews";
+import { calendarRange, periods, periodSummary } from "./daily";
+const emit = defineEmits<{
+  summary: [data: ReturnType<typeof periodSummary>, name: string];
+}>();
 const props = defineProps<{
   state: Study;
   today: string;
@@ -36,7 +40,47 @@ const peak = computed(() =>
     ]),
   ),
 );
+
+const period = ref<keyof typeof periods>("seven");
+function selectPeriod() {
+  test.value = "";
+  warning.value = "";
+  report.value = undefined;
+  if (period.value === "custom") return;
+  const dates = calendarRange(props.today, period.value);
+  from.value = dates.from;
+  to.value = dates.to;
+}
+watch(
+  () => props.today,
+  () => {
+    if (!test.value) selectPeriod();
+  },
+);
+watch([from, to, test], () => {
+  warning.value = "";
+  report.value = undefined;
+});
+const summary = computed(() => {
+  if (test.value || props.quick) return;
+  try {
+    return periodSummary(props.state, period.value, new Date(), {
+      from: from.value,
+      to: to.value,
+    });
+  } catch {
+    return;
+  }
+});
 function range(days: number) {
+  period.value =
+    days === 1
+      ? "today"
+      : days === 7
+        ? "seven"
+        : days === 28
+          ? "fourWeeks"
+          : "custom";
   test.value = "";
   from.value = days ? moveDay(props.today, 1 - days) : firstDate(props.state);
   to.value = props.today;
@@ -74,19 +118,27 @@ async function make(download: boolean) {
 <template>
   <section>
     <h2>{{ quick ? "学习报告 · Markdown" : "阶段分析与导出" }}</h2>
-    <div class="line">
+    <div v-if="quick" class="line">
       <button v-for="n in [1, 7, 28]" :key="n" @click="range(n)">
         {{ n === 1 ? "今日" : n + " 天" }}{{ quick ? "报告" : "" }}
       </button>
     </div>
     <small v-if="quick">精简版含薄弱项和作答内容。自行检查后再分享。</small>
-    <template v-else>
+    <template v-else
+      ><label
+        >学习报告<select aria-label="学习报告" v-model="period" @change="selectPeriod">
+          <option v-for="(label, key) in periods" :key="key" :value="key">
+            {{ label }}
+          </option>
+        </select></label
+      >
       <div class="grid">
         <button @click="range(0)">完整学习历史</button
         ><button
           :disabled="!state.assessment"
           @click="
             range(1);
+            period = 'custom';
             from = state.assessment?.start ?? today;
           "
         >
@@ -107,11 +159,48 @@ async function make(download: boolean) {
           >报告起日<input
             type="date"
             v-model="from"
-            @change="report = undefined" /></label
+            :max="today"
+            @input="period = 'custom'" /></label
         ><label
-          >报告截止<input type="date" v-model="to" @change="report = undefined"
+          >报告截止<input
+            type="date"
+            v-model="to"
+            :max="today"
+            @input="period = 'custom'"
         /></label>
       </div>
+      <template v-if="summary">
+        <small
+          >{{ summary.from }} 至 {{ summary.to }} · {{ state.timezone }}</small
+        >
+        <p>
+          学习 {{ summary.days }} 天 · {{ summary.items }} 个词句 ·
+          {{ summary.events }} 次评分 · 答题
+          {{ Math.round(summary.responseMs / 1000) }} 秒
+        </p>
+        <details v-if="summary.events">
+          <summary>分方向自评</summary>
+          <p v-for="row in summary.byMode" :key="row.mode">
+            {{ row.label }} · {{ row.reviews }} 次 · 忘记 {{ row.forgotten }} ·
+            困难 {{ row.difficult }}
+          </p>
+        </details>
+        <button
+          @click="
+            emit('summary', summary, 'study-' + summary.from + '-' + summary.to)
+          "
+        >
+          导出脱敏{{
+            period === "month" || period === "lastMonth"
+              ? "月报"
+              : period === "week" || period === "lastWeek"
+                ? "周报"
+                : "摘要"
+          }}
+        </button> </template
+      ><small v-else-if="!test" role="alert"
+        >请检查起止日期，截止日不能晚于今天。</small
+      >
       <label
         >报告格式<select v-model="format">
           <option value="md">Markdown</option>

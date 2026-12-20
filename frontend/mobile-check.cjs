@@ -486,7 +486,7 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
             const player=mock?class {pause(){} removeAttribute(){}}:Audio
             const play=player.prototype.play
             player.prototype.play=async function(){
-              window.lastMP3=fetch(this.src).then(r=>r.arrayBuffer()).then(async bytes=>{
+              window.actualSpeed=this.playbackRate;window.lastMP3=fetch(this.src).then(r=>r.arrayBuffer()).then(async bytes=>{
                 const digest=await crypto.subtle.digest("SHA-256",bytes)
                 return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,"0")).join("")
               })
@@ -511,7 +511,10 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
             if(!process.env.MOBILE_WEBKIT)await p.waitForFunction(()=>window.decodedDuration>0)
             assert.equal(await p.evaluate(()=>window.lastMP3),require("node:crypto").createHash("sha256").update(file.subarray(offset,offset+b.clips[text])).digest("hex"))
           }
+          const speedSelect=p.locator('.studying select[aria-label="语速"]')
+          for(const v of ["1.5","2","3"])await speedSelect.selectOption(v)
           await checkMP3("朗读 / 重播",n5[0].reading)
+          assert.equal(await p.evaluate(()=>window.actualSpeed),3)
           await checkMP3("朗读句子",example.ja)
           assert.equal(await p.getByText(example.ja,{exact:true}).count(),0)
           assert.equal(await p.locator(".example-kana").count(),0)
@@ -680,6 +683,15 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           const pair=remote.payload.reviews.slice(-2)
           assert.equal(pair[0].wordId,pair[1].wordId)
           assert.deepEqual(pair.map(r=>r.mode),["listening","kana"])
+          await click("统计")
+          const periodSelect=p.getByRole("combobox",{name:"学习报告"})
+          const startDate=p.getByLabel("报告起日"), endDate=p.getByLabel("报告截止")
+          await periodSelect.selectOption("lastWeek")
+          assert.equal(Date.parse(await endDate.inputValue())-Date.parse(await startDate.inputValue()),6*86400000)
+          await periodSelect.selectOption("yesterday")
+          assert.equal(await startDate.inputValue(),await endDate.inputValue())
+          await startDate.fill("2024-01-01")
+          assert.equal(await periodSelect.inputValue(),"custom")
           console.log(width,"foundation passed",pack.length)
           await p.close()
           continue

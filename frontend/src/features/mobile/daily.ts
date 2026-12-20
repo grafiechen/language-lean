@@ -132,21 +132,77 @@ export function filteredSummary(
   };
 }
 
-/** 东京自然周从周一开始。只分享有效自评的聚合值，不含词句和个人作答。 */
+export const periods = {
+  today: "今天",
+  yesterday: "昨天",
+  week: "本周",
+  lastWeek: "上周",
+  month: "本月",
+  lastMonth: "上月",
+  seven: "近 7 天",
+  fourWeeks: "近 28 天",
+  custom: "自定义日期",
+};
+type Period = keyof typeof periods;
+/** 日期已转换到学习时区。按自然日计算，周一为首日。 */
+export function calendarRange(
+  today: string,
+  period: Exclude<Period, "custom">,
+) {
+  const shift = (d: string, n: number) =>
+    new Date(Date.parse(d) + n * 86400000).toISOString().slice(0, 10);
+  const monday = shift(today, -((new Date(today).getUTCDay() + 6) % 7));
+  const first = today.slice(0, 8) + "01";
+  let from = today,
+    to = today;
+  switch (period) {
+    case "yesterday":
+      from = to = shift(today, -1);
+      break;
+    case "week":
+      from = monday;
+      break;
+    case "lastWeek":
+      from = shift(monday, -7);
+      to = shift(monday, -1);
+      break;
+    case "month":
+      from = first;
+      break;
+    case "lastMonth":
+      to = shift(first, -1);
+      from = to.slice(0, 8) + "01";
+      break;
+    case "seven":
+      from = shift(today, -6);
+      break;
+    case "fourWeeks":
+      from = shift(today, -27);
+      break;
+  }
+  return { from, to };
+}
 export function periodSummary(
   s: Study,
-  period: "week" | "month",
+  period: Period,
   now = new Date(),
+  custom?: { from: string; to: string },
 ) {
-  const to = day(now, s.timezone),
-    start = new Date(to);
-  if (period === "month") start.setUTCDate(1);
-  else start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
-  const from = start.toISOString().slice(0, 10);
-  const rows = active(s).filter(
-    (r) =>
-      day(r.reviewedAt, s.timezone) >= from && Date.parse(r.reviewedAt) <= +now,
-  );
+  const today = day(now, s.timezone);
+  const dates = period === "custom" ? custom : calendarRange(today, period);
+  if (
+    !dates ||
+    !z.iso.date().safeParse(dates.from).success ||
+    !z.iso.date().safeParse(dates.to).success ||
+    dates.from > dates.to ||
+    dates.to > today
+  )
+    throw Error("请检查报告日期");
+  const { from, to } = dates;
+  const rows = active(s).filter((r) => {
+    const date = day(r.reviewedAt, s.timezone);
+    return date >= from && date <= to && Date.parse(r.reviewedAt) <= +now;
+  });
   const byMode = choices
     .map((mode) => {
       const records = rows.filter((r) => r.mode === mode);

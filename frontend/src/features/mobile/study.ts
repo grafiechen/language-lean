@@ -10,6 +10,7 @@ import {
   type Grade,
 } from "ts-fsrs";
 import { z } from "zod";
+export const playbackSpeeds = [0.6, 0.8, 1, 1.2, 1.5, 2, 3] as const;
 import { assessmentSchema as stageSchema } from "./assessmentSchema";
 import Papa from "papaparse";
 import { splitSentence, cloze } from "./puzzle";
@@ -211,12 +212,7 @@ const schema = z.object({
     })
     .default(() => ({ ...defaultQuotas })),
   retention: z.number().min(0.7).max(0.97),
-  speed: z.union([
-    z.literal(0.6),
-    z.literal(0.8),
-    z.literal(1),
-    z.literal(1.2),
-  ]),
+  speed: z.literal(playbackSpeeds),
   session: z
     .object({
       retraining: z.literal(true).optional(),

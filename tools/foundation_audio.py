@@ -1,4 +1,4 @@
-"""从已核对的公开 N5、N4 文本制作可单独缓存的微软音频。需 mutagen，联网时另需 edge-tts。"""
+"""从已核对的共用词句 文本制作可单独缓存的微软音频。需 mutagen，联网时另需 edge-tts。"""
 import argparse
 import asyncio
 from hashlib import sha256
@@ -18,24 +18,33 @@ def corpus():
     def read(path):
         return json.loads(path.read_text(encoding="utf-8"))
 
-    examples = read(MOBILE / "foundation-examples.json")["examples"]
-    checked = read(ROOT / "data/foundation/n54-readings.json")
+    data = read(MOBILE / "foundation-examples.json")
+    checked = read(ROOT / "data/foundation/extra-readings.json")
+    checked.update(read(ROOT / "data/foundation/n54-readings.json"))
     entries = {}
+
+    def add(text, spoken, mask):
+        previous, groups = entries.get(text, (spoken, 0))
+        if not text or previous != spoken:
+            raise ValueError("同一文本读音冲突：" + text)
+        entries[text] = (spoken, groups | mask)
+
+    def sentence(text, kana, mask):
+        row = checked.get(text, {"kana": kana})
+        if not kana or row["kana"] != kana:
+            raise ValueError("未核对读音：" + text)
+        add(text, row.get("voice", text), mask)
+
+    pronunciation = {"こんにちは": "こんにちわ", "こんばんは": "こんばんわ",
+                     "では": "でわ", "それでは": "それでわ"}
     for word in read(MOBILE / "foundation.json"):
-        mask = sum(1 << g for g in word["groups"] if g in (0, 1))
-        if not mask:
-            continue
-        example = examples[word["sourceId"]]
-        sentence = example["ja"]
-        row = checked[sentence]
-        if not row["kana"] or row["kana"] != example.get("kana"):
-            raise ValueError("未核对读音：" + sentence)
-        for text, spoken in ((word["reading"], word["reading"]),
-                             (sentence, row.get("voice", sentence))):
-            previous, groups = entries.get(text, (spoken, 0))
-            if not text or previous != spoken:
-                raise ValueError("同一文本读音冲突：" + text)
-            entries[text] = (spoken, groups | mask)
+        mask = sum(1 << g for g in word["groups"])
+        reading = word["reading"]
+        add(reading, pronunciation.get(reading, reading), mask)
+        example = data["examples"][word["sourceId"]]
+        sentence(example["ja"], example.get("kana"), mask)
+    for line in data["sentences"]:
+        sentence(line["word"], line["reading"], 128)
     return entries
 
 
@@ -54,7 +63,7 @@ def build(cache, online):
         raise ValueError(f"仍缺 {len(missing)} 个音频，请先生成")
     blocks = []
     PUBLIC.mkdir(exist_ok=True)
-    for mask in (1, 2, 3):
+    for mask in sorted({group for _, group in entries.values()}):
         texts = [t for t, (_, group) in entries.items() if group == mask]
         for start in range(0, len(texts), 24):
             data = bytearray()

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { playbackSpeeds } from "./study";
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef } from "vue";
 import type { AccountScope } from "../../core/reviews";
 import { learningDatabase as db } from "../../platform/web/reviewSync";
@@ -359,7 +360,7 @@ function revealText() {
             ))
           "
         >
-          <option v-for="n in [0.6, 0.8, 1, 1.2]" :key="n" :value="n">
+          <option v-for="n in playbackSpeeds" :key="n" :value="n">
             {{ n }}
           </option>
         </select></label

@@ -59,12 +59,12 @@ for (const { id, refs, ja, zh: translation, kana } of manual) {
 }
 if (Object.keys(result).length !== rows.length) throw Error("未覆盖全部义项");
 // 读音按完整原文绑定，例句换掉后不能沿用旧假名。
-const readings = require("../data/foundation/n54-readings.json");
+const readings = {...require("../data/foundation/extra-readings.json"),...require("../data/foundation/n54-readings.json")};
 for (const row of rows) {
   const example = result[row.sourceId];
   const reading = readings[example.ja];
   if (reading) example.kana = reading.kana;
-  else if (row.groups.some(g => g === 0 || g === 1))
+  else if (!example.kana)
     throw Error("需核对新例句读音：" + example.ja);
 }
 fs.writeFileSync(

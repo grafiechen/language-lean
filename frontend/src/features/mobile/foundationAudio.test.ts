@@ -8,7 +8,7 @@ import { fresh } from "./study";
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("N5和N4每个词条均有带完整假名的例句，音频块无损且包含两个方向", () => {
+it("各共用词单每个词条均有带完整假名的例句，音频块无损且包含两个方向", () => {
   for (const [n, level] of audioLevels.entries()) {
     const texts = new Set<string>();
     for (const b of level.parts) {
@@ -31,9 +31,10 @@ it("N5和N4每个词条均有带完整假名的例句，音频块无损且包含
       expect(pos).toBe(bytes.length);
     }
     const items = foundationItems(fresh(), selection([n]).seeds);
-    expect(items.length).toBe(n === 0 ? 637 : 597);
+    expect(items.length).toBe([637,597,729,579,506,147,197,156][n]);
     for (const i of items) {
-      const example = sample(i)!;
+      if(n===7){expect(texts.has(i.word)).toBe(true);continue}
+const example = sample(i)!;
       expect(example.kana).toMatch(/^[ぁ-ヿ、。！？!?「」『』・…., ]+$/);
       if (!texts.has(i.reading) || !texts.has(example.ja)) throw Error(i.word);
     }

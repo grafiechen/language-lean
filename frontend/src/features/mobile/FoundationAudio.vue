@@ -27,7 +27,7 @@ async function prepare(level: (typeof audioLevels)[number]) {
       (n) =>
         (message.value = "正在校验 " + n + " / " + level.parts.length + " 包"),
     );
-    message.value = level.label + " 单词与例句已缓存，可离线播放。";
+    message.value = level.label + (level.label==="基础常用句"?" 已缓存，可离线播放。":" 单词与例句已缓存，可离线播放。");
   } catch (e) {
     message.value = e instanceof Error ? e.message : "下载中断，可稍后继续";
   } finally {

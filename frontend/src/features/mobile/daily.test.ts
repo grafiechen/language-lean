@@ -9,6 +9,7 @@ import {
   parsePlan,
   acceptPlan,
   tomorrow,
+  calendarRange,
   periodSummary,
 } from "./daily";
 it("筛选统计只含日期、时长和计数，同一词两次自评分开计数", () => {
@@ -64,7 +65,13 @@ it("东京周一和月初分别划分报告，不泄漏作答", () => {
     from: "2026-12-14",
     events: 0,
   });
-  const month = periodSummary(s, "month", now);
+expect(periodSummary(s,"yesterday",now)).toMatchObject({events:1,to:"2026-12-13"})
+expect(periodSummary(s,"today",now).events).toBe(0)
+expect(periodSummary(s,"lastWeek",now)).toMatchObject({events:1,from:"2026-12-07",to:"2026-12-13"})
+expect(periodSummary(s,"custom",now,{from:"2026-12-01",to:"2026-12-12"}).events).toBe(0)
+expect(calendarRange("2024-03-31","lastMonth")).toEqual({from:"2024-02-01",to:"2024-02-29"})
+expect(calendarRange("2026-01-01","lastMonth")).toEqual({from:"2025-12-01",to:"2025-12-31"})
+const month = periodSummary(s, "month", now);
   expect(month).toMatchObject({ from: "2026-12-01", events: 1 });
   expect(JSON.stringify(month)).not.toMatch(/許可|private/);
   undo(s);

@@ -77,14 +77,15 @@ export async function nanamiClip(text: string) {
   });
 }
 
-export const audioLevels = [1, 2].map((mask) => {
+export const audioLevels = ["N5","N4","N3","生活","纯假名","副词拟态","IT","基础常用句"].map((label,n) => {
+ const mask=1<<n;
   const parts = blocks.filter((b) => b.mask & mask);
   const bytes = parts.reduce(
     (sum, b) => sum + Object.values(b.clips).reduce((a, v) => a + v, 0),
     0,
   );
   return {
-    label: mask === 1 ? "N5" : "N4",
+    label,
     parts,
     mb: (bytes / 1048576).toFixed(1),
   };

@@ -20,13 +20,14 @@ import AssessmentPanel from "../features/mobile/AssessmentPanel.vue";
 import ConjugationPanel from "../features/mobile/ConjugationPanel.vue";
 import { nextSlot, todayWork } from "../features/mobile/conjugation";
 import MemoryPanel from "../features/mobile/MemoryPanel.vue";
+import SceneLinks from "../features/mobile/SceneLinks.vue";
 import DiagnosisPanel from "../features/mobile/DiagnosisPanel.vue";
 import {
   upcoming,
   distance,
   labels as bookLabels,
 } from "../features/mobile/assessment";
-import { filteredSummary, periodSummary } from "../features/mobile/daily";
+import { filteredSummary } from "../features/mobile/daily";
 import {
   dailyUsage,
   zones,
@@ -50,6 +51,7 @@ import {
   choices,
   day,
   eligible,
+  playbackSpeeds,
   exerciseMode,
   fresh,
   forecast,
@@ -298,10 +300,6 @@ const list = computed(() =>
   ),
 );
 const clock = ref(Date.now());
-const period = ref<"week" | "month">("week");
-const summary = computed(() =>
-  periodSummary(state.value, period.value, new Date(clock.value)),
-);
 const trend = computed(() => studyTrend(state.value, new Date(clock.value)));
 /** 所有模式共用重置边界，共享词条在各本中同步从零开始。 */
 async function clearProgress(name: string, items: Item[]) {
@@ -2441,6 +2439,7 @@ async function apply() {
             @podcast="go(14)"
           /><template v-if="page === 1"
             ><button @click="go(11)">语法 · 动词 · 数字 · Podcast</button>
+            <SceneLinks v-if="sentenceScope" />
             <details v-if="sentenceScope">
               <summary>浏览与试听 · {{ commonSentences.length }} 句</summary>
               <section v-for="line in commonSentences" :key="line.id">
@@ -2795,7 +2794,12 @@ async function apply() {
             <p v-if="!list.length">没有匹配的词句</p>
           </template>
           <template v-if="page === 3">
-            <DiagnosisPanel :state="state" :today="today" :scope="scope()" />
+            <DiagnosisPanel
+              @summary="download"
+              :state="state"
+              :today="today"
+              :scope="scope()"
+            />
             <section>
               <h2>近七天自评与到期预测</h2>
               <small
@@ -2841,30 +2845,7 @@ async function apply() {
                 分钟</small
               >
             </section>
-            <section>
-              <label
-                >学习报告<select v-model="period">
-                  <option value="week">本周</option>
-                  <option value="month">本月</option>
-                </select></label
-              >
-              <small
-                >{{ summary.from }} 至 {{ summary.to }} ·
-                {{ state.timezone }}</small
-              >
-              <p>
-                学习 {{ summary.days }} 天 · {{ summary.items }} 个词句 ·
-                {{ summary.events }} 次评分 · 答题
-                {{ Math.round(summary.responseMs / 1000) }} 秒
-              </p>
-              <small v-for="row in summary.byMode" :key="row.mode"
-                >{{ row.label }} · {{ row.reviews }} 次 · 忘记
-                {{ row.forgotten }} · 困难 {{ row.difficult }}</small
-              >
-              <button @click="download(summary, 'study-' + period)">
-                导出脱敏{{ period === "week" ? "周报" : "月报" }}
-              </button>
-            </section>
+
             <button
               class="row"
               v-for="m in choices"
@@ -3242,21 +3223,21 @@ async function apply() {
                       :class="{ 'with-example': listeningExample }"
                     >
                       <button
-                        :disabled="!clipReady || recognizing"
+                        :disabled="!clipReady || recognizing || busy"
                         @click="speak(current)"
                       >
                         朗读 / 重播
                       </button>
                       <button
                         v-if="listeningExample"
-                        :disabled="!clipReady || recognizing"
+                        :disabled="!clipReady || recognizing || busy"
                         @click="speak(current, listeningExample)"
                       >
                         朗读句子
                       </button>
                       <select
                         aria-label="语速"
-                        :disabled="recognizing"
+                        :disabled="recognizing || busy"
                         :value="state.speed"
                         @change="
                           change((s) => {
@@ -3266,11 +3247,7 @@ async function apply() {
                           })
                         "
                       >
-                        <option
-                          v-for="v in [0.6, 0.8, 1, 1.2]"
-                          :key="v"
-                          :value="v"
-                        >
+                        <option v-for="v in playbackSpeeds" :key="v" :value="v">
                           {{ v }}×
                         </option>
                       </select>
