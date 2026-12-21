@@ -548,6 +548,21 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           assert.deepEqual(await positions(),baseline)
           assert.ok(await p.locator(".grades button").evaluateAll(btns=>btns.length===4 && btns.every(b=>b.getBoundingClientRect().top===btns[0].getBoundingClientRect().top && b.getBoundingClientRect().bottom<=innerHeight)))
           assert.equal(await p.locator(".example-kana").innerText(),example.kana)
+          for(const target of [p.locator('.studying h2[lang="ja"]').first(),p.locator('.studying p[lang="ja"]').filter({hasText:example.ja}).first(),p.locator(".example-kana")]){
+            await target.scrollIntoViewIfNeeded()
+            const style=await target.evaluate(el=>[getComputedStyle(el).userSelect,getComputedStyle(el).getPropertyValue("-webkit-touch-callout")])
+            assert.equal(style[0],"text")
+            assert.notEqual(style[1],"none")
+            const rect=await target.evaluate(el=>{
+              const range=document.createRange()
+              range.selectNodeContents(el.firstChild)
+              const r=range.getClientRects()[0]
+              return [r.left+6,r.top+r.height/2]
+            })
+            await p.mouse.dblclick(...rect)
+            assert.ok(await p.evaluate(()=>window.getSelection().toString().trim()),"select "+target)
+            await p.evaluate(()=>window.getSelection().removeAllRanges())
+          }
           await checkMP3("朗读例句 1",example.ja)
           await click("记得")
           await p.getByText(/已评 1 次/).waitFor()

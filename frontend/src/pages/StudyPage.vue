@@ -3876,6 +3876,12 @@ async function apply() {
     gap: 12px;
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Ionic globally disables the native iOS long-press menu. */
+  main :is(h1, h2, h3, p, small, b, span, [lang="ja"]):not(button, button *, summary, summary *, a, a *) {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
+  }
   main {
     max-width: 540px;
     padding: calc(20px + env(safe-area-inset-top)) 16px 14px;
