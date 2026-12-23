@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+    "INTEGRATION_BEARER_TOKEN=",
     "spring.datasource.url=jdbc:h2:mem:smoke;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
     "spring.datasource.username=sa", "spring.datasource.password=",
     "spring.flyway.enabled=false",
@@ -32,6 +33,12 @@ class ApplicationSmokeTest {
         assertTrue(response.statusCode() == 401 || response.statusCode() == 403);
         assertEquals(401, get("/api/v1/admin/system-dictionaries").statusCode());
         assertEquals(200, get("/actuator/health").statusCode());
+    }
+
+    @Test void probeFailsClosedWhenUnconfigured() throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/integration/ping"))
+                .header("Authorization", "Bearer unconfigured").GET().build();
+        assertEquals(401, client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode());
     }
 
     private HttpResponse<String> get(String path) throws Exception {

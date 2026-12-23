@@ -22,6 +22,7 @@ services:
       SPRING_PROFILES_ACTIVE: dev
       SPRING_DEVTOOLS_RESTART_POLL_INTERVAL: 1s
       SPRING_DEVTOOLS_RESTART_QUIET_PERIOD: 400ms
+      INTEGRATION_BEARER_TOKEN: "${INTEGRATION_BEARER_TOKEN:-}"
       DB_URL: jdbc:postgresql://db:5432/language_lean
       DB_USER: language_lean
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}

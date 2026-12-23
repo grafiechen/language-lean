@@ -121,12 +121,17 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
         const headers = {
           "Access-Control-Allow-Origin": origin,
           "Access-Control-Allow-Credentials": "true",
-          "Access-Control-Allow-Headers": "content-type,x-csrf",
+          "Access-Control-Allow-Headers": "content-type,x-csrf,x-learning-account",
           "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
         };
         if (r.request().method() === "OPTIONS")
           return r.fulfill({ status: 204, headers });
         if (offline) return r.abort();
+        if (u.includes("/api/v1/bridge/")) {
+          assert.equal(r.request().headers()["x-learning-account"],owner)
+          assert.equal(r.request().method(),"POST")
+          return r.fulfill({headers,json:u.endsWith("/code")?{code:"mock-code",expiresAt:"2030-01-01T01:00:00Z"}:{pending:false}})
+        }
         if(initialDownload && u.endsWith("/mobile") && r.request().method()==="GET"){
           initialDownload=false
           await p.getByText("正在读取云端学习记录…").waitFor()
@@ -430,6 +435,15 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           continue
         }
         if(process.env.FOUNDATION_ONLY){
+          await click("设置")
+          await click("Language Learn Bridge · 只读授权")
+          p.once("dialog",d=>d.accept())
+          await click("生成一次性绑定码")
+          assert.equal(await p.getByLabel("一次性绑定码").inputValue(),"mock-code")
+          await click("撤销授权和绑定码")
+          await p.getByText("当前没有有效授权或绑定码。").waitFor()
+          assert.equal(await p.getByLabel("一次性绑定码").count(),0)
+          await click("首页")
           const pack=JSON.parse(fs.readFileSync("src/features/mobile/foundation.json","utf8"))
           const actions=p.locator(".daily-actions button")
           await actions.first().waitFor()

@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** 通过真实 HTTP 验证权限与公开隔离，并覆盖版本冲突、恢复和封禁。 */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-    "spring.datasource.url=jdbc:h2:mem:dictionary;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
+    "spring.datasource.url=jdbc:h2:mem:dictionary_bridge;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
     "spring.datasource.username=sa", "spring.datasource.password=",
     "spring.flyway.enabled=false", "spring.sql.init.mode=always",
     "spring.sql.init.schema-locations=classpath:db/migration/V1__language_configuration.sql,classpath:db/migration/V2__user_accounts.sql,classpath:db/migration/V3__dictionary.sql,classpath:db/migration/V4__language_edit_version.sql,classpath:db/migration/V5__dictionary_import.sql,classpath:db/migration/V6__system_dictionary.sql,classpath:db/migration/V7__dictionary_source_release.sql,classpath:db/migration/V8__learning_items_and_wordbooks.sql,classpath:db/migration/V9__review_events.sql,classpath:audio/v10-h2.sql,classpath:db/migration/V11__personal_entry_overrides.sql,classpath:db/migration/V12__private_entries.sql,classpath:db/migration/V13__personal_pronunciations_and_examples.sql,classpath:db/migration/V14__dictionary_contributions.sql,classpath:dictionary/v15-h2.sql,classpath:db/migration/V16__native_language.sql,classpath:accounts/v17-h2.sql,classpath:db/migration/V18__account_closure.sql,classpath:db/migration/V19__audio_feedback.sql,classpath:db/migration/V20__password_transport_keys.sql,classpath:db/migration/V21__audio_generation_usage.sql,classpath:db/migration/V22__database_backups.sql,classpath:db/migration/V25__login_session.sql",
@@ -24,6 +24,11 @@ import static org.junit.jupiter.api.Assertions.*;
     "app.bootstrap-admin.password=Editor12!"
 })
 class DictionaryIntegrationTest {
+    private static final String SERVICE = UUID.randomUUID().toString();
+    @org.springframework.test.context.DynamicPropertySource
+    static void bridgeConfig(org.springframework.test.context.DynamicPropertyRegistry registry) {
+        registry.add("INTEGRATION_BEARER_TOKEN", () -> SERVICE);
+    }
     @Value("${local.server.port}") int port;
     @Autowired ObjectMapper json;
     @Autowired UserAccountRepository accounts;
@@ -114,6 +119,7 @@ class DictionaryIntegrationTest {
         assertEquals(200, post(reader, path, request).statusCode());
         assertTrue(get(reader, path).body().contains(version.toString()));
         assertFalse(get(admin, path).body().contains(version.toString()));
+        checkBridge(reader, admin, user.getId());
         request.put("revision", UUID.randomUUID());
         assertEquals(409, post(reader, path, request).statusCode());
         request.put("base", version);
@@ -323,6 +329,64 @@ class DictionaryIntegrationTest {
         return HttpClient.newBuilder().cookieHandler(new CookieManager(null, CookiePolicy.ACCEPT_ALL)).build();
     }
     /** 模拟带 CSRF 的真实表单登录。 */
+    private void checkBridge(HttpClient reader, HttpClient admin, UUID owner) throws Exception {
+        var actor = accounts.saveAndFlush(UserAccountEntity.create("bridge", "bridge@example.com",
+                encoder.encode("Bridge12!"), Set.of(Role.USER)));
+        var initial = login("bridge", "Bridge12!");
+        assertEquals(403,manage(initial,actor.getId(),"code").statusCode());
+        actor.changePassword(encoder.encode("Bridge34!"));
+        accounts.saveAndFlush(actor);
+        var session = login("bridge", "Bridge34!");
+        String path = "/api/v1/learning/mobile";
+        var events = List.of(Map.of("eventId",UUID.randomUUID(),"wordId","a","mode","kana",
+                "rating",3,"durationMs",130,"reviewedAt","2025-01-01T15:00:00Z"),
+                Map.of("eventId",UUID.randomUUID(),"wordId","b"));
+        var payload = Map.of("schemaVersion","mobile-1","timezone","Asia/Tokyo","decks",List.of("A","B"),
+                "items",List.of(Map.of("deck","A","id","a","also",List.of("A","B"),"notes","private-note")),
+                "reviews",events,"undos",List.of(Map.of("eventId",UUID.randomUUID(),"target",events.get(1).get("eventId"))));
+        assertEquals(200, post(session,path,Map.of("owner",actor.getId(),"revision",UUID.randomUUID(),"payload",payload)).statusCode());
+        String before = get(session,path).body();
+        assertEquals(403, manage(admin,owner,"code").statusCode());
+        assertEquals(403, manage(reader,actor.getId(),"code").statusCode());
+        var issued = manage(session,actor.getId(),"code");
+        assertEquals(200, issued.statusCode());
+        String code = json.readTree(issued.body()).path("code").asString();
+        var bind = HttpRequest.newBuilder(uri("/api/integration/v1/bind"))
+                .header("Authorization","Bearer "+SERVICE).header("Content-Type","application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of("code",code)))).build();
+        var http = client();
+        var result = http.send(bind,HttpResponse.BodyHandlers.ofString());
+        assertEquals(200,result.statusCode());
+        assertEquals(403,http.send(bind,HttpResponse.BodyHandlers.discarding()).statusCode());
+        String grant = json.readTree(result.body()).path("accessToken").asString();
+        var books = HttpRequest.newBuilder(uri("/api/integration/v1/books"));
+        assertEquals(401,get(session,"/api/integration/v1/books").statusCode());
+        books.header("Authorization","Bearer "+SERVICE);
+        assertEquals(403,http.send(books.build(),HttpResponse.BodyHandlers.discarding()).statusCode());
+        books.header("X-Learning-Grant",grant);
+        var response = http.send(books.build(),HttpResponse.BodyHandlers.ofString());
+        assertEquals(200,response.statusCode());
+        assertFalse(response.body().contains("private-note"));
+        var rows = json.readTree(response.body()).path("books");
+        assertEquals(2,rows.size());
+        assertEquals(1,rows.get(0).path("total").asInt());
+        assertEquals(1,rows.get(1).path("studied").asInt());
+        var stats = books.copy().uri(uri("/api/integration/v1/stats?from=2025-01-02&to=2025-01-02"));
+        var summary = json.readTree(http.send(stats.build(),HttpResponse.BodyHandlers.ofString()).body());
+        assertEquals(1,summary.path("events").asInt());
+        assertEquals(130,summary.path("responseMs").asInt());
+        assertEquals(200,manage(session,actor.getId(),"revoke").statusCode());
+        assertEquals(403,http.send(books.build(),HttpResponse.BodyHandlers.discarding()).statusCode());
+        assertEquals(before,get(session,path).body());
+    }
+
+    private HttpResponse<String> manage(HttpClient c, UUID id, String action) throws Exception {
+        var csrf = json.readTree(get(c,"/api/v1/auth/csrf").body()).path("token").asString();
+        return c.send(HttpRequest.newBuilder(uri("/api/v1/bridge/"+action))
+                .header("X-XSRF-TOKEN",csrf).header("X-Learning-Account",id.toString())
+                .POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
+    }
+
     private HttpClient login(String name, String password) throws Exception {
         var client = client();
         var token = json.readTree(get(client, "/api/v1/auth/csrf").body()).get("token").asText();

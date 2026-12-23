@@ -21,6 +21,7 @@ import ConjugationPanel from "../features/mobile/ConjugationPanel.vue";
 import { nextSlot, todayWork } from "../features/mobile/conjugation";
 import MemoryPanel from "../features/mobile/MemoryPanel.vue";
 import SceneLinks from "../features/mobile/SceneLinks.vue";
+import BridgePanel from "../features/mobile/BridgePanel.vue";
 import DiagnosisPanel from "../features/mobile/DiagnosisPanel.vue";
 import {
   upcoming,
@@ -2985,6 +2986,7 @@ async function apply() {
               <small>{{ status }}</small>
             </section>
             <router-link to="/">账号与更多功能</router-link>
+            <BridgePanel v-if="owner" :key="owner" :owner="owner" />
             <section>
               <h2>学习设置 · {{ state.timezone }}</h2>
               <label
