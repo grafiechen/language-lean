@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { externalMinutes } from "./bridgeInbox";
 import {
   dailyUsage,
   zoneSchema,
@@ -218,6 +219,7 @@ export function periodSummary(
     .sort((a, b) => b.forgotten - a.forgotten || b.difficult - a.difficult);
   return {
     schemaVersion: "study-period-1",
+    externalPodcastMinutes: externalMinutes(s, from, to),
     timezone: s.timezone,
     period,
     from,

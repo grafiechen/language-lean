@@ -21,6 +21,7 @@ import ConjugationPanel from "../features/mobile/ConjugationPanel.vue";
 import { nextSlot, todayWork } from "../features/mobile/conjugation";
 import MemoryPanel from "../features/mobile/MemoryPanel.vue";
 import SceneLinks from "../features/mobile/SceneLinks.vue";
+import BridgeInbox from "../features/mobile/BridgeInbox.vue";
 import BridgePanel from "../features/mobile/BridgePanel.vue";
 import DiagnosisPanel from "../features/mobile/DiagnosisPanel.vue";
 import {
@@ -2111,6 +2112,7 @@ async function apply() {
             :key="owner"
           />
           <template v-if="page === 0">
+            <BridgeInbox :key="owner" :state="state" :busy="busy || syncing" :save="change" @sync="retry" />
             <button v-if="offline || pendingCount" @click="go(4)">
               离线学习与同步
             </button>

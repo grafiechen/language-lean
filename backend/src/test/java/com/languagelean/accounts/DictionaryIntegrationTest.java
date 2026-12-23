@@ -375,9 +375,42 @@ class DictionaryIntegrationTest {
         var summary = json.readTree(http.send(stats.build(),HttpResponse.BodyHandlers.ofString()).body());
         assertEquals(1,summary.path("events").asInt());
         assertEquals(130,summary.path("responseMs").asInt());
+        var proposal = Map.of("requestId",UUID.randomUUID(),"date","2025-01-02","source","Podcast",
+                "book","通勤","podcastMinutes",30,"items",List.of(Map.of("kind","word","word","聞く","reading","きく","meaning","听")));
+        var inbox = HttpRequest.newBuilder(uri("/api/integration/v1/inbox")).header("Authorization","Bearer "+SERVICE)
+                .header("Content-Type","application/json").header("X-Learning-Grant",grant)
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(proposal)));
+        assertEquals(403,http.send(inbox.build(),HttpResponse.BodyHandlers.discarding()).statusCode());
         assertEquals(200,manage(session,actor.getId(),"revoke").statusCode());
         assertEquals(403,http.send(books.build(),HttpResponse.BodyHandlers.discarding()).statusCode());
         assertEquals(before,get(session,path).body());
+        var nextCode = json.readTree(manage(session,actor.getId(),"code?inbox=true").body()).path("code").asString();
+        var next = HttpRequest.newBuilder(bind,(k,v)->true).POST(HttpRequest.BodyPublishers.ofString(
+                json.writeValueAsString(Map.of("code",nextCode)))).build();
+        var token = json.readTree(http.send(next,HttpResponse.BodyHandlers.ofString()).body()).path("accessToken").asString();
+        inbox.setHeader("X-Learning-Grant",token);
+        for(boolean replay : new boolean[]{false,true}) {
+            var res = http.send(inbox.build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(200,res.statusCode());
+            assertEquals(replay,json.readTree(res.body()).path("replayed").asBoolean());
+        }
+        var conflict = inbox.copy().POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(proposal).replace("通勤","其他")));
+        assertEquals(409,http.send(conflict.build(),HttpResponse.BodyHandlers.discarding()).statusCode());
+        var snapshot = json.readTree(get(session,path).body());
+        var after = snapshot.path("payload");
+        assertEquals(1,after.path("materials").size());
+        stats.setHeader("X-Learning-Grant",token);
+        assertEquals(0,json.readTree(http.send(stats.build(),HttpResponse.BodyHandlers.ofString()).body())
+                .path("externalPodcastMinutes").asInt());
+        for(String field : List.of("reviews","undos","items","decks"))
+            assertEquals(json.readTree(before).path("payload").path(field),after.path(field));
+        ((tools.jackson.databind.node.ArrayNode)after.path("materials")).addObject()
+                .put("eventId",UUID.randomUUID().toString()).put("type","bridge-decision-1")
+                .put("target",proposal.get("requestId").toString()).put("accepted",true);
+        assertEquals(200,post(session,path,Map.of("owner",actor.getId(),"base",snapshot.path("revision").asString(),
+                "revision",UUID.randomUUID(),"payload",after)).statusCode());
+        assertEquals(30,json.readTree(http.send(stats.build(),HttpResponse.BodyHandlers.ofString()).body())
+                .path("externalPodcastMinutes").asInt());
     }
 
     private HttpResponse<String> manage(HttpClient c, UUID id, String action) throws Exception {

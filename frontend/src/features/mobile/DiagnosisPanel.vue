@@ -177,6 +177,7 @@ async function make(download: boolean) {
           学习 {{ summary.days }} 天 · {{ summary.items }} 个词句 ·
           {{ summary.events }} 次评分 · 答题
           {{ Math.round(summary.responseMs / 1000) }} 秒
+          <small>外部 Podcast 听力 {{ summary.externalPodcastMinutes }} 分钟</small>
         </p>
         <details v-if="summary.events">
           <summary>分方向自评</summary>

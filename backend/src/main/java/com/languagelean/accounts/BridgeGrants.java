@@ -10,11 +10,11 @@ import org.springframework.web.server.ResponseStatusException;
 /** Single-instance grants. Restarting the API invalidates all credentials. */
 @RestController
 class BridgeGrants {
-    private record Entry(UUID owner, long version, Instant until, boolean pending) {}
+    private record Entry(UUID owner, long version, Instant until, boolean pending, boolean inbox) {}
     record Code(String code, Instant expiresAt) {}
-    record Grant(String accessToken, Instant expiresAt) {}
+    record Grant(String accessToken, Instant expiresAt, boolean inbox) {}
     record Redemption(String code) {}
-    record Status(Instant expiresAt, boolean pending) {}
+    record Status(Instant expiresAt, boolean pending, boolean inbox) {}
     private final Map<String, Entry> entries = new HashMap<>();
     private final AccountSessionService accounts;
 
@@ -41,6 +41,12 @@ class BridgeGrants {
         return validate(lookup(key, false));
     }
 
+    UserAccountPrincipal resolveInbox(String key) {
+        var entry = lookup(key, false);
+        if (!entry.inbox) throw denied();
+        return validate(entry);
+    }
+
     private void check(UserAccountPrincipal p, UUID owner) {
         if (!p.userId().equals(owner) || p.mustChangePassword()) throw denied();
         Instant now = Instant.now();
@@ -49,10 +55,11 @@ class BridgeGrants {
 
     @PostMapping("/api/v1/bridge/code")
     synchronized Code issue(@AuthenticationPrincipal UserAccountPrincipal p,
+                            @RequestParam(defaultValue="false") boolean inbox,
                             @RequestHeader("X-Learning-Account") UUID owner) {
         revoke(p, owner);
         var code = new Code(AccountSecrets.token(), Instant.now().plusSeconds(300));
-        entries.put(AccountSecrets.digest(code.code), new Entry(owner, p.securityVersion(), code.expiresAt, true));
+        entries.put(AccountSecrets.digest(code.code), new Entry(owner, p.securityVersion(), code.expiresAt, true, inbox));
         return code;
     }
 
@@ -61,7 +68,7 @@ class BridgeGrants {
                               @RequestHeader("X-Learning-Account") UUID owner) {
         check(p, owner);
         entries.values().removeIf(e -> e.owner.equals(owner));
-        return new Status(null, false);
+        return new Status(null, false, false);
     }
 
     @PostMapping("/api/v1/bridge/status")
@@ -69,7 +76,7 @@ class BridgeGrants {
                               @RequestHeader("X-Learning-Account") UUID owner) {
         check(p, owner);
         return entries.values().stream().filter(e -> e.owner.equals(owner))
-                .map(e -> new Status(e.until, e.pending)).findFirst().orElse(new Status(null, false));
+                .map(e -> new Status(e.until, e.pending, e.inbox)).findFirst().orElse(new Status(null, false, false));
     }
 
     @PostMapping("/api/integration/v1/bind")
@@ -79,8 +86,8 @@ class BridgeGrants {
         synchronized (this) {
             if (lookup(request.code, true) != entry) throw denied();
             entries.remove(AccountSecrets.digest(request.code));
-            var grant = new Grant(AccountSecrets.token(), Instant.now().plusSeconds(30 * 86400L));
-            entries.put(AccountSecrets.digest(grant.accessToken), new Entry(entry.owner, entry.version, grant.expiresAt, false));
+            var grant = new Grant(AccountSecrets.token(), Instant.now().plusSeconds(30 * 86400L), entry.inbox);
+            entries.put(AccountSecrets.digest(grant.accessToken), new Entry(entry.owner, entry.version, grant.expiresAt, false, entry.inbox));
             return grant;
         }
     }

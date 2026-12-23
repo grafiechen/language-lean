@@ -94,9 +94,11 @@ class BridgeQueries {
                 ratings[rating-1]++;
                 ms += row.path("durationMs").asLong(0);
             }
-            return Map.of("revision", s.revision(), "timezone", zone.getId(), "from", from, "to", to,
+            Map<String,Object> summary = new LinkedHashMap<>(Map.of("revision", s.revision(), "timezone", zone.getId(), "from", from, "to", to,
                     "days", days.size(), "events", Arrays.stream(ratings).sum(), "items", items.size(),
-                    "responseMs", ms, "ratings", ratings, "byMode", byMode);
+                    "responseMs", ms, "ratings", ratings, "byMode", byMode));
+            summary.put("externalPodcastMinutes", BridgeInbox.minutes(data, from, to));
+            return summary;
         } catch (DateTimeException invalid) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }

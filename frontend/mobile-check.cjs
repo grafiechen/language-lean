@@ -115,6 +115,15 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
         offline = false;
       let assessments=0
       let initialDownload=true
+      if(process.env.BRIDGE_ONLY){
+        const requestId=require("node:crypto").randomUUID()
+        remote={owner,revision:require("node:crypto").randomUUID(),payload:{
+          schemaVersion:"mobile-1",timezone:"Asia/Tokyo",decks:["我的词书"],items:[],reviews:[],undos:[],
+          session:null,limit:20,retention:0.9,speed:1,
+          materials:[{type:"bridge-batch-1",eventId:requestId,batch:{requestId,date:"2025-01-02",
+            source:"Podcast",book:"通勤",podcastMinutes:30,items:[{kind:"word",word:"聞く",meaning:"听",reading:"きく"}]}}]
+        }}
+      }
       let syncGate
       await p.route("**/api/**", async (r) => {
         const u = r.request().url();
@@ -434,9 +443,26 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           await p.close()
           continue
         }
+        if(process.env.BRIDGE_ONLY){
+          await click("AI 学习收件箱 · 1 批待确认")
+          p.once("dialog",d=>d.accept())
+          await click("确认导入")
+          await p.getByText(/新增 1 条/).waitFor()
+          await p.waitForTimeout(1300)
+          assert.equal(remote.payload.items[0].word,"聞く")
+          assert.equal(remote.payload.reviews.length,0)
+          assert.equal(remote.payload.materials.length,2)
+          await click("统计")
+          await p.getByLabel("报告起日").fill("2025-01-02")
+          await p.getByLabel("报告截止").fill("2025-01-02")
+          await p.getByText("外部 Podcast 听力 30 分钟").waitFor()
+          console.log(width,"inbox passed")
+          await p.close()
+          continue
+        }
         if(process.env.FOUNDATION_ONLY){
           await click("设置")
-          await click("Language Learn Bridge · 只读授权")
+          await click("Language Learn Bridge · 授权管理")
           p.once("dialog",d=>d.accept())
           await click("生成一次性绑定码")
           assert.equal(await p.getByLabel("一次性绑定码").inputValue(),"mock-code")

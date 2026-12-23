@@ -21,7 +21,7 @@ class IntegrationSecurity {
     SecurityFilterChain integrationProbe(HttpSecurity http,
             @Value("${INTEGRATION_BEARER_TOKEN:}") String token) throws Exception {
         byte[] expected = token.getBytes(StandardCharsets.UTF_8);
-        return http.securityMatcher("/api/integration/ping", "/api/integration/echo",
+        return http.securityMatcher("/api/integration/ping", "/api/integration/echo", "/api/integration/v1/inbox",
                         "/api/integration/v1/bind", "/api/integration/v1/books", "/api/integration/v1/stats")
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(c -> c.disable())
