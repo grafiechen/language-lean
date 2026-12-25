@@ -12,6 +12,8 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.*;
 import tools.jackson.databind.node.ObjectNode;
 
+import static com.languagelean.accounts.AiLearningFields.*;
+
 /** Auxiliary records only. A new version never replaces an existing learning snapshot. */
 @RestController
 @ConditionalOnProperty(name="app.oauth.enabled",havingValue="true")
@@ -20,7 +22,8 @@ class AiLearningController {
     private final MobileStudyController mobile;
     private final JdbcTemplate db;
     private final ObjectMapper json;
-    private static final Set<String> TYPES=Set.of("podcast","book","video","course","other");
+    private final AiLearningVersions versions;
+    private final AiActivityService activities;
     private static final Map<String,Set<String>> REQUIRED=Map.ofEntries(
         Map.entry("context",Set.of("learning:read")),
         Map.entry("receipt",Set.of("learning:read")),
@@ -39,41 +42,14 @@ class AiLearningController {
     );
     private static final Set<String> WRITES=Set.of("savePlan","task","createResource","activity","assess");
 
-    AiLearningController(AiReadGateway gateway,MobileStudyController mobile,JdbcTemplate db,ObjectMapper json) {
+    AiLearningController(AiReadGateway gateway,MobileStudyController mobile,JdbcTemplate db,ObjectMapper json,
+                         AiLearningVersions versions,AiActivityService activities) {
+        this.versions=versions;
+        this.activities=activities;
         this.gateway=gateway;
         this.mobile=mobile;
         this.db=db;
         this.json=json;
-    }
-
-    private static ResponseStatusException bad() { return new ResponseStatusException(HttpStatus.BAD_REQUEST); }
-    private static ResponseStatusException conflict() { return new ResponseStatusException(HttpStatus.CONFLICT); }
-    private static ResponseStatusException missing() { return new ResponseStatusException(HttpStatus.NOT_FOUND); }
-    private static String text(JsonNode node,int max) {
-        if(!node.isString()) throw bad();
-        String s=node.asString().strip();
-        if(s.isBlank() || s.length()>max || s.chars().anyMatch(Character::isISOControl)) throw bad();
-        return s;
-    }
-    private static UUID id(JsonNode node,String name) {
-        try {return UUID.fromString(text(node.path(name),36));}
-        catch(IllegalArgumentException e){throw bad();}
-    }
-    private static LocalDate day(JsonNode node,String name) {
-        try {return LocalDate.parse(text(node.path(name),10));}
-        catch(DateTimeException e){throw bad();}
-    }
-    private static int number(JsonNode node,int min,int max) {
-        if(!node.isIntegralNumber() || node.asLong()<min || node.asLong()>max) throw bad();
-        return node.asInt();
-    }
-    private static String choice(JsonNode node,Set<String> choices) {
-        String value=text(node,32);
-        if(!choices.contains(value)) throw bad();
-        return value;
-    }
-    private static int offset(JsonNode body) {
-        return body.has("offset")?number(body.path("offset"),0,1000000):0;
     }
 
     @PostMapping("/internal/ai/v1/learning")
@@ -128,8 +104,8 @@ class AiLearningController {
             case "profile" -> profile(access.owner());
             case "plans" -> list(owner,"plan",body);
             case "resources" -> list(owner,"resource",body);
-            case "resource" -> current(owner,"resource",id(body,"resourceId"));
-            case "progress" -> progress(current(owner,"plan",id(body,"planId")));
+            case "resource" -> versions.current(owner,"resource",id(body,"resourceId"));
+            case "progress" -> progress(versions.current(owner,"plan",id(body,"planId")));
             case "history" -> history(owner,body,access.scopes().contains("resources:read"));
             case "assessments" -> assessments(owner,body);
             default -> throw bad();
@@ -153,7 +129,7 @@ class AiLearningController {
             case "savePlan" -> create(owner,"plan",body);
             case "createResource" -> create(owner,"resource",body);
             case "task" -> task(owner,body);
-            case "activity" -> activity(access.owner(),body);
+            case "activity" -> activities.record(owner,ZoneId.of(profile(access.owner()).path("timezone").asString()),body);
             case "assess" -> assess(owner,access.id(),body);
             default -> throw bad();
         };
@@ -239,18 +215,9 @@ class AiLearningController {
         return result;
     }
 
-    private ObjectNode current(UUID owner,String kind,UUID id) {
-        var rows=db.query("""
-            select payload from ai_learning_version where owner_id=? and kind=? and object_id=?
-            order by version desc limit 1
-            """,(r,i)->(ObjectNode)json.readTree(r.getString(1)),owner,kind,id);
-        if(rows.isEmpty()) throw missing();
-        return rows.getFirst();
-    }
-
     private Object list(UUID owner,String kind,ObjectNode body) {
         if(kind.equals("plan") && body.has("planId"))
-            return Map.of("items",List.of(current(owner,kind,id(body,"planId"))),"hasMore",false);
+            return Map.of("items",List.of(versions.current(owner,kind,id(body,"planId"))),"hasMore",false);
         var rows=db.query("""
             select v.payload from ai_learning_version v where v.owner_id=? and v.kind=?
             and not exists (select 1 from ai_learning_version w where w.owner_id=v.owner_id and w.kind=v.kind
@@ -258,15 +225,6 @@ class AiLearningController {
             order by v.recorded_at desc,v.object_id limit 11 offset ?
             """,(r,i)->json.readTree(r.getString(1)),owner,kind,offset(body));
         return Map.of("items",rows.stream().limit(10).toList(),"hasMore",rows.size()>10);
-    }
-
-    private ObjectNode append(UUID owner,String kind,ObjectNode data) {
-        int version=data.path("version").asInt(0)+1;
-        var ref=id(data,"id");
-        data.put("version",version);
-        db.update("insert into ai_learning_version(owner_id,kind,object_id,version,payload) values(?,?,?,?,?)",
-            owner,kind,ref,version,json.writeValueAsString(data));
-        return json.createObjectNode().put("id",ref.toString()).put("version",version);
     }
 
     private ObjectNode create(UUID owner,String kind,ObjectNode body) {
@@ -280,18 +238,18 @@ class AiLearningController {
         var items=data.putArray(key);
         for(var value:values) items.addObject().put("id",UUID.randomUUID().toString())
             .put("title",text(value,160)).put("state","PENDING");
-        return append(owner,kind,data);
+        return versions.append(owner,kind,data);
     }
 
     private ObjectNode task(UUID owner,ObjectNode body) {
-        var plan=current(owner,"plan",id(body,"planId"));
+        var plan=versions.current(owner,"plan",id(body,"planId"));
         if(number(body.path("version"),1,Integer.MAX_VALUE)!=plan.path("version").asInt()) throw conflict();
         String target=id(body,"taskId").toString();
         String state=choice(body.path("state"),Set.of("IN_PROGRESS","PARTIALLY_COMPLETED","COMPLETED","PAUSED","SKIPPED","CANCELLED"));
         for(var task:plan.path("tasks")) if(target.equals(task.path("id").asString())) {
             if(Set.of("COMPLETED","SKIPPED","CANCELLED").contains(task.path("state").asString())) throw conflict();
             ((ObjectNode)task).put("state",state).put("reason",text(body.path("reason"),240));
-            return append(owner,"plan",plan);
+            return versions.append(owner,"plan",plan);
         }
         throw missing();
     }
@@ -300,43 +258,6 @@ class AiLearningController {
         int completed=0;
         for(var task:plan.path("tasks")) if("COMPLETED".equals(task.path("state").asString())) completed++;
         return Map.of("planId",plan.path("id"),"version",plan.path("version"),"total",plan.path("tasks").size(),"completed",completed);
-    }
-
-    private ObjectNode activity(UserAccountPrincipal user,ObjectNode body) {
-        if(body.has("version")!=body.has("completedStages")) throw bad();
-        UUID owner=user.userId(),event=id(body,"eventId");
-        LocalDate date=day(body,"date");
-        ZoneId zone=ZoneId.of(profile(user).path("timezone").asString());
-        if(date.isAfter(LocalDate.now(zone))) throw bad();
-        var data=json.createObjectNode().put("eventId",event.toString()).put("date",date.toString())
-            .put("type",choice(body.path("type"),TYPES));
-        if(body.has("minutes")) data.put("minutes",number(body.path("minutes"),0,1440));
-        if(body.has("note")) data.put("note",text(body.path("note"),500));
-        if(db.queryForObject("select count(*) from ai_activity where owner_id=? and event_id=?",Long.class,owner,event)>0) throw conflict();
-        UUID resource=body.has("resourceId")?id(body,"resourceId"):null;
-        var result=json.createObjectNode().put("id",event.toString());
-        if(resource!=null) {
-            var book=current(owner,"resource",resource);
-            if(!book.path("type").equals(data.path("type"))) throw bad();
-            data.put("resourceId",resource.toString());
-            if(body.has("completedStages")) {
-                if(number(body.path("version"),1,Integer.MAX_VALUE)!=book.path("version").asInt()) throw conflict();
-                var stages=body.path("completedStages");
-                if(!stages.isArray() || stages.isEmpty() || stages.size()>30) throw bad();
-                var requested=new HashSet<String>();
-                for(var stage:stages) if(!requested.add(text(stage,36))) throw bad();
-                for(var stage:book.path("stages")) if(requested.remove(stage.path("id").asString())) {
-                    if(!"PENDING".equals(stage.path("state").asString())) throw conflict();
-                    ((ObjectNode)stage).put("state","COMPLETED");
-                }
-                if(!requested.isEmpty()) throw bad();
-                data.set("completedStages",stages);
-                result.put("version",append(owner,"resource",book).path("version").asInt());
-            }
-        } else if(body.has("completedStages")) throw bad();
-        db.update("insert into ai_activity(owner_id,event_id,study_day,resource_id,payload) values(?,?,?,?,?)",
-            owner,event,date,resource,json.writeValueAsString(data));
-        return result;
     }
 
     private Object history(UUID owner,ObjectNode body,boolean includeResources) {

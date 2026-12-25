@@ -1,6 +1,6 @@
 # MCP 本地验收记录
 
-按 [验收计划](08-test-plan.md) 分项跟踪。环境为临时 PostgreSQL 17、Flyway V1–V30、Spring 随机端口、Node MCP 服务 0.1.0、SDK server 2.6.0。复现命令见 [MCP 服务说明](../../mcp-server/README.md)。测试使用合成数据与本机回环地址，OAuth 登录会话由测试夹具初始化。没有使用生产账户。
+按 [验收计划](08-test-plan.md) 分项跟踪。环境为临时 PostgreSQL 17、Flyway V1–V31、Spring 随机端口、Node MCP 服务 0.1.0、SDK server 2.6.0。复现命令见 [MCP 服务说明](../../mcp-server/README.md)。测试使用合成数据与本机回环地址，OAuth 登录会话由测试夹具初始化。没有使用生产账户。
 
 ## 已验证范围
 
@@ -20,6 +20,10 @@ Node 工具测试、临时 PostgreSQL 17 全迁移联调及 H2 回归均已通�
 - 真实授权连接直接请求 Spring learning，活动命令分别夹带 ownerId、rating、due、interval、stability 和 difficulty 时返回 400。创建计划时将评分对象塞进任务列表也返回 400。活动、计划版本和学习回执表均未增加记录。
 - practice 的 weak、context、history、resume、candidates、status 携带 rating 时返回 400。该测试绕过 Node，验证 Spring 自己拒绝额外字段。
 - 仅在临时 PostgreSQL 中建立个人词条、带稳定度和难度的旧版学习卡及一条 GOOD 事件。按账户序列化 user_learning_item 和 learning_review_event 的完整行，断言基线两行。执行 MCP 联调和网页练习管理后比较一次，网页确认词句后再比较一次，两个检查点均与基线相同。尚未逐工具检查中间状态，也未实测旧版调度器重算。
+
+## P0-A 活动事件登记
+
+PostgreSQL 17 从空库应用 31 个迁移。联调三次有效活动，按 owner_id、event_id 联查 ai_event 与 ai_activity，三条学习日、时区和实体引用符合预期，三条成功审计。重复事件和阶段冲突无额外登记。H2 测试在 V30 后放入一条旧活动再应用 V31，原始接收时间和日期保留，旧时区和指纹为空。原事件换请求号重发返回 409，未新增活动或回执。尚未在带历史数据的 PostgreSQL 副本上验证升级。
 
 ## 剩余验收
 

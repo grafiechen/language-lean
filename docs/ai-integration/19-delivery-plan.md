@@ -23,9 +23,11 @@
 - V29 ai_learning_version、ai_activity、ai_reading_assessment、ai_learning_receipt。计划和教材按 owner_id、kind、object_id、version 追加版本，payload 为文本 JSON。不要对旧表直接使用 JSONB 运算符。活动主键为 owner_id、event_id。
 - V30 ai_inbox_batch、ai_inbox_item。确认清除 proposal，保留决定。与 Sites 存储隔离。
 
+- V31 已创建 ai_event 和 ai_action_audit，先覆盖 activity。AiActivityService 复用 AiLearningVersions，AiEventService 要求外层事务。事件以 owner_id、kind、event_id 为复合主键。旧数据只回填可核验的标识、日期和接收时间。审计目前只登记成功保存，不含业务内容。后续需补其他模块、失败审计、清理策略和密钥版本轮换，不能重复建 A 表。
+
 ## 2. 增量迁移设计
 
-以下编号为当前建议，开工前检查最新 Flyway 历史。只新增迁移，已执行脚本不可改。主库使用 PostgreSQL，H2 快速测试需同步更新资源加载。现有 AiOAuthIntegrationTest 在 H2 显式加载 V28–V30，PG 运行完整 Flyway。新增表需要兼顾测试数据、账户删除和撤销后保留语义。
+以下编号为当前建议，开工前检查最新 Flyway 历史。只新增迁移，已执行脚本不可改。主库使用 PostgreSQL，H2 快速测试需同步更新资源加载。现有 AiOAuthIntegrationTest 在 H2 显式加载 V28–V30，再写入历史活动并运行 V31，PG 运行完整 Flyway。新增表需要兼顾测试数据、账户删除和撤销后保留语义。
 
 约定：新业务实体使用 id UUID、owner_id UUID 外键 user_account(id) ON DELETE CASCADE、created_at TIMESTAMPTZ、UNIQUE(owner_id,id)。外键引用其他业务实体用复合 owner_id、目标 id，避免跨账户串联。可变聚合使用 version BIGINT 正数。所有来源连接均不得携带原始令牌。短名按此表拟定。
 

@@ -254,6 +254,21 @@ class AiOAuthIntegrationTest {
         assertEquals(400,get(start("one").replace("knowledge:read","reviews:write")).statusCode());
         assertTrue(location(get(start("one"))).contains("next=oauth"));
         owner=db.queryForObject("select cast(id as varchar) from user_account where username='owner'",String.class);
+        UUID legacyEvent=UUID.randomUUID();
+        boolean backfill=!Boolean.getBoolean("ai.pg.test");
+        if(backfill) {
+            db.update("insert into ai_activity(owner_id,event_id,study_day,payload) values(?,?,date '2020-01-01',?)",
+                UUID.fromString(owner),legacyEvent,json.writeValueAsString(Map.of(
+                    "date","2020-01-01","eventId",legacyEvent,"type","podcast","minutes",10)));
+            new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
+                new org.springframework.core.io.ClassPathResource("db/migration/V31__ai_events.sql"))
+                .execute(Objects.requireNonNull(db.getDataSource()));
+            assertEquals(1,db.queryForObject("""
+                select count(*) from ai_event e join ai_activity a on e.owner_id=a.owner_id and e.event_id=a.event_id
+                where e.received_at=a.recorded_at and e.study_day=a.study_day and e.zone_id is null
+                and e.fingerprint is null and e.key_version is null and e.event_id=?
+                """,Integer.class,legacyEvent));
+        }
         db.update("update user_account set must_change_password=false");
         String token=AccountSecrets.token();
         db.update("insert into login_session values (?,cast(? as uuid),0,?)",AccountSecrets.digest(token),owner,java.time.OffsetDateTime.now().plusHours(1));
@@ -323,7 +338,12 @@ class AiOAuthIntegrationTest {
         String nested=json.writeValueAsString(Map.of("op","savePlan","requestId",UUID.randomUUID(),
             "date","2025-01-01","title","test","tasks",List.of(Map.of("rating",4))));
         assertEquals(400,send(direct.POST(HttpRequest.BodyPublishers.ofString(nested))).statusCode());
-        assertEquals(0,db.queryForObject("select count(*) from ai_activity",Integer.class));
+        if(backfill) {
+            String replay=json.writeValueAsString(Map.of("op","activity","eventId",legacyEvent,
+                "requestId",UUID.randomUUID(),"date","2020-01-01","type","podcast","minutes",10));
+            assertEquals(409,send(direct.POST(HttpRequest.BodyPublishers.ofString(replay))).statusCode());
+        }
+        assertEquals(backfill?1:0,db.queryForObject("select count(*) from ai_activity",Integer.class));
         assertEquals(0,db.queryForObject("select count(*) from ai_learning_version",Integer.class));
         assertEquals(0,db.queryForObject("select count(*) from ai_learning_receipt",Integer.class));
         for(String op:List.of("weak","context","history","resume","candidates","status")) {
@@ -352,6 +372,13 @@ class AiOAuthIntegrationTest {
                 fail("MCP timed out");
             }
             assertEquals(0,node.exitValue());
+            assertEquals(backfill?4:3,db.queryForObject("select count(*) from ai_event",Integer.class));
+            assertEquals(3,db.queryForObject("select count(*) from ai_action_audit where action='activity' and outcome='SAVED'",Integer.class));
+            assertEquals(3,db.queryForObject("""
+                select count(*) from ai_event e join ai_activity a on e.owner_id=a.owner_id and e.event_id=a.event_id
+                where e.study_day=a.study_day and e.entity_id=a.event_id and e.zone_id='Asia/Tokyo'
+                and length(e.fingerprint)=64 and e.kind='activity'
+                """,Integer.class));
             var history=json.readTree(send(api("/api/v1/oauth/practice")).body());
             assertEquals(1,history.size());
             var session=history.get(0);
