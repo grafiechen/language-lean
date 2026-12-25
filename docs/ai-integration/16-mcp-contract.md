@@ -40,6 +40,12 @@ get_learning_context 需要 learning:read。工具发现仅列出当前令牌有
 
 ## 正式复习和练习
 
+### 网站活用练习的可见范围
+
+网页把活用作答保存在移动学习快照的 `conjugation.events`。现有 Sites 统计与开发版 `get_learning_stats` 共用 `BridgeQueries.statsFor`，只按有效 `reviews` 聚合评分，另计外部播客分钟数。两者均未统计活用作答。网页显示已同步时，客户端仍应将活用题量表述为「当前接口未提供」，不能据此推断用户当天做了零题。
+
+后续建议单独提供按学习时区、日期和形式汇总的只读统计，分别统计正确、错误、不会、跳过和待确认。保持原统计口径和 Sites 响应不变。默认不返回用户原答、题目全文、测试答案或调度参数。验收需覆盖只有活用作答且常规复习为零、跨日、重复同步、撤权及跨账户隔离。
+
 - reviews:read 允许 get_due_reviews、get_review_history。仅查询当前周期未撤销记录，排除已归档条目。到期按每张模式卡最新有效记录的 after.due 排序，不重算 FSRS，不含新卡。填空的实际可用性还需由学习客户端分词确认。历史按 id 查，最新在前。支持 mode、offset、limit，默认 20、最大 50，翻页须回传 revision，到期查询还要回传 asOf。
 - [九项基础练习工具与网站纠错](15-plugin-practice.md)之外，get_weak_points 需 practice:read 和 knowledge:read。聚合有效、未排除的作答，按不一致次数列出至多 20 项。目标 ID、题面及读音必须与现有词库一致。不会推断掌握等级。
 - record_ai_assessment 需 practice:read 和 assessment:write，以已答 attemptId 和 advice 保存单条 kana-v1 复测建议。每客户端每题限一次。get_ai_assessments 需 practice:read 和 assessment:read，每页 20 条。排除证据后停止返回，删除会话级联删除。建议禁止收录用户原答和敏感信息。尚未做跨维度评分。

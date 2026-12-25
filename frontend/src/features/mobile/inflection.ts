@@ -10,6 +10,39 @@ export const kinds = {
 };
 export type Kind = keyof typeof kinds;
 export type Base = { word: string; reading: string; kind: Kind };
+// 只转换显示名称。原始 title 同时用于题目 ID、训练筛选和历史记录。
+const registers = new Map<string, { label: string; style: string; other: string }>();
+function pair(plain: string, polite: string, plainLabel = plain, politeLabel = plainLabel) {
+  registers.set(plain, { label: plainLabel + " · 简体（普通体）", style: "简体", other: polite });
+  registers.set(polite, { label: politeLabel + " · 礼貌体", style: "礼貌体", other: plain });
+}
+for (const tense of ["肯定", "否定", "过去", "过去否定"]) {
+  const label = tense === "过去" ? "过去肯定" : tense;
+  pair(tense, "礼貌" + tense, label);
+  for (const form of ["可能形", "被动形", "使役形", "使役被动形"]) {
+    const suffix = tense === "肯定" ? "" : tense;
+    pair(form + suffix, form + "礼貌" + suffix, form + " · " + label);
+  }
+}
+pair("辞书形", "ます形", "辞书形", "ます形");
+pair("ない形", "ません形", "ない形", "ません形");
+pair("た形", "ました形", "た形", "ました形");
+pair("なかった形", "ませんでした形", "なかった形", "ませんでした形");
+
+export function formLabel(title: string) {
+  return registers.get(title)?.label ?? title;
+}
+
+export function registerFeedback(q: Base & { title: string; user_answer: string; result: string }) {
+  const target = registers.get(q.title);
+  if (!target || q.result !== "错误") return "";
+  const other = table(q).find((f) => f.title === target.other);
+  const alternatives = target.other === "辞书形" ? [q.word, q.reading]
+    : other ? [...other.answers, ...other.short] : [];
+  const input = normalize(q.user_answer);
+  if (!alternatives.some((a) => normalize(a) === input)) return "";
+  return `你写的是${registers.get(target.other)!.style}，本题要求${target.style}。`;
+}
 const tails: Record<string, string[]> = {
   う: ["わ", "い", "え", "お", "って"],
   つ: ["た", "ち", "て", "と", "って"],

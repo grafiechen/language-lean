@@ -20,7 +20,7 @@ import {
   type Training,
   type Attempt,
 } from "./conjugationSchema";
-import { kinds, table, type Kind } from "./inflection";
+import { formLabel, registerFeedback, kinds, table, type Kind } from "./inflection";
 import { display, stats, trainingReport } from "./conjugationReport";
 const props = defineProps<{
   state: Study;
@@ -277,9 +277,9 @@ function answerText(e: Attempt) {
     </div>
     <p class="gloss">{{ current.meaning }}</p>
     <p v-if="current.prompt">{{ current.prompt }}</p>
-    <strong class="target-form">{{ current.title }}</strong>
+    <strong class="target-form">{{ formLabel(current.title) }}</strong>
     <small v-if="current.title === '动词分类'">填写五段、一段、サ变或カ变</small>
-    <small v-else>写完整变化，可用假名。默认普通体。</small>
+    <small v-else>请写完整形式，汉字或假名均可。</small>
     <template v-if="!round.feedback">
       <div class="answer-row" ref="answerRow">
       <input
@@ -329,7 +329,8 @@ function answerText(e: Attempt) {
       >
     </template>
     <template v-else-if="latest">
-      <h3>{{ latest.result }} · {{ latest.variant }}</h3>
+      <h3>{{ latest.result }}<template v-if="latest.variant"> · {{ latest.variant }}</template></h3>
+      <p v-if="registerFeedback(latest)" class="register-feedback">{{ registerFeedback(latest) }}</p>
       <p>你的答案　{{ latest.user_answer || "未填写" }}</p>
       <p>参考　{{ answerText(latest) }}</p>
       <small>{{ current.note }}</small>
@@ -429,7 +430,7 @@ function answerText(e: Attempt) {
         <label
           >活用形式<select v-model="cfg.title">
             <option value="">全部</option>
-            <option v-for="x in titles" :key="x">{{ x }}</option>
+            <option v-for="x in titles" :key="x" :value="x">{{ formLabel(x) }}</option>
           </select></label
         >
         <label><input type="checkbox" v-model="cfg.learned" />已学词汇</label>
@@ -549,8 +550,8 @@ function answerText(e: Attempt) {
             {{ hidden ? "显示答案" : "隐藏答案默写" }}
           </button>
           <article v-for="f in table(selected.entry)" :key="f.title">
-            <small>{{ f.category }}</small><b>{{ f.title }}</b>
-            <input v-if="hidden" :placeholder="f.title" autocomplete="off" />
+            <small>{{ f.category }}</small><b>{{ formLabel(f.title) }}</b>
+            <input v-if="hidden" :placeholder="formLabel(f.title)" autocomplete="off" />
             <details :open="!hidden">
               <summary>参考答案</summary>
               {{ f.answers.join(" / ") }}
@@ -566,7 +567,8 @@ function answerText(e: Attempt) {
       <template v-if="answerRows.length"
         ><p>本轮 {{ display(stats(answerRows).all) }}</p>
         <article v-for="a in answerRows" :key="a.event_id">
-          {{ a.word }} · {{ a.title }} · {{ a.result }}
+          {{ a.word }} · {{ formLabel(a.title) }} · {{ a.result }}
+          <small v-if="registerFeedback(a)">{{ registerFeedback(a) }}</small>
           <p>{{ a.user_answer || "未填写" }} → {{ answerText(a) }}</p>
           <small>{{ a.note }}</small>
         </article>
@@ -586,7 +588,7 @@ function answerText(e: Attempt) {
       <details v-for="[title, group] in groups" :key="title">
         <summary>{{ title }}</summary>
         <p v-for="m in group" :key="m.label">
-          {{ m.label }} · {{ display(m) }}
+          {{ title === "按形式" ? formLabel(m.label) : m.label }} · {{ display(m) }}
           {{ m.errors >= 2 ? " · 反复错误" : "" }}
         </p>
       </details>
@@ -596,7 +598,7 @@ function answerText(e: Attempt) {
           v-for="e in [...c.events].reverse().slice(0, 100)"
           :key="e.event_id"
         >
-          {{ e.word }} · {{ e.title }} · {{ e.result }}
+          {{ e.word }} · {{ formLabel(e.title) }} · {{ e.result }}
           <p>{{ e.user_answer || "未填写" }} → {{ answerText(e) }}</p>
           <small>{{ e.practiced_at }}</small>
         </article>
@@ -615,7 +617,7 @@ function answerText(e: Attempt) {
           :key="r.question_id"
         >
           {{ c.events.find((e) => e.question_id === r.question_id)?.word }} ·
-          {{ c.events.find((e) => e.question_id === r.question_id)?.title
+          {{ formLabel(c.events.find((e) => e.question_id === r.question_id)?.title ?? "")
           }}<small>{{
             new Date(r.next_due_at!).toLocaleString("zh-CN", {
               timeZone: state.timezone,
@@ -694,6 +696,10 @@ function answerText(e: Attempt) {
   color: var(--blue);
   font-size: 19px;
   line-height: 1.35;
+}
+.question .register-feedback {
+  color: var(--blue);
+  font-weight: 600;
 }
 .answer-row {
   display: grid;

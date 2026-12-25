@@ -13,7 +13,25 @@ import {
 import { defaultConfig } from "./conjugationSchema";
 import { diagnose } from "./diagnosis";
 import { markdown } from "./diagnosisExport";
-import { table } from "./inflection";
+import { formLabel, registerFeedback, table } from "./inflection";
+it("区分判断句的简体和礼貌体，保留历史题目名称和判分", () => {
+  const q = { kind: "na" as const, word: "正確", reading: "せいかく", title: "肯定", result: "错误", user_answer: "正確です" };
+  expect(formLabel(q.title)).toBe("肯定 · 简体（普通体）");
+  expect(formLabel("礼貌肯定")).toBe("肯定 · 礼貌体");
+  expect(table(q).find(f => f.title === q.title)?.answers).toEqual(["正確だ","せいかくだ"]);
+  expect(registerFeedback(q)).toBe("你写的是礼貌体，本题要求简体。");
+  expect(registerFeedback({...q, title: "礼貌肯定", user_answer: "せいかくだ"})).toBe("你写的是简体，本题要求礼貌体。");
+  expect(registerFeedback({...q, user_answer: "正確でした"})).toBe("");
+  expect(registerFeedback({...q, result: "待确认"})).toBe("");
+});
+it("派生、动词和形容词按目标语体提示，连接形式不强加语体", () => {
+  expect(formLabel("使役被动形礼貌过去否定")).toBe("使役被动形 · 过去否定 · 礼貌体");
+  expect(formLabel("可能形")).toContain("简体");
+  expect(formLabel("ませんでした形")).toContain("礼貌体");
+  for(const title of ["て形","条件","名词修饰","动词分类"]) expect(formLabel(title)).toBe(title);
+  expect(registerFeedback({kind:"g",word:"書く",reading:"かく",title:"た形",user_answer:"書きました",result:"错误"})).toContain("本题要求简体");
+  expect(registerFeedback({kind:"i",word:"高い",reading:"たかい",title:"礼貌否定",user_answer:"高くない",result:"错误"})).toContain("本题要求礼貌体");
+});
 const t = new Date("2026-12-17T02:00:00Z"),
   d = day(t),
   cfg = { ...defaultConfig, kind: "g", tail: "む", title: "て形", count: 1 };

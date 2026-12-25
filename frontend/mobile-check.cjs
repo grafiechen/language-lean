@@ -442,6 +442,17 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
               assert.equal(file.review_events.length,0)
             }else assert(raw.includes("活用训练")&&raw.includes("まちがい"))
           }
+          await click("首页")
+          await p.getByRole("button",{name:/日语活用/}).click()
+          await p.getByText(/训练范围与目标/).click()
+          await p.getByLabel(/活用类别/).selectOption("na")
+          await p.getByLabel(/活用形式/).selectOption({label:"肯定 · 简体（普通体）"})
+          await click("专项练习")
+          assert.equal(await p.locator(".target-form").innerText(),"肯定 · 简体（普通体）")
+          const word=await p.locator(".verb-line h2").innerText()
+          await p.getByLabel("活用答案").fill(word+"です")
+          await click("提交答案")
+          await p.getByText("你写的是礼貌体，本题要求简体。",{exact:true}).waitFor()
           console.log(width,"conjugation passed")
           await p.close()
           continue
