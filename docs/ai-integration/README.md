@@ -1,5 +1,7 @@
 # Language Learn MCP 开发交接入口
 
+**当前主线是独立运行的通用 MCP 服务和 GPT 插件。** 继续按 [19 实施与验收](19-delivery-plan.md) 推进。服务仍在主仓 `mcp-server/`，插件仓只放客户端材料。第 20、21 篇是后续知识库设计，不排入当前开发或插件首发验收。
+
 给 Claude、Codex 或接手开发者。先读本页，再按任务打开对应设计。可直接复制下面这段作为新会话的第一条消息。
 
 > 在 language-lean 当前工作树继续通用 MCP 开发。先读 docs/ai-integration/README.md、18-implementation-spec.md、19-delivery-plan.md、16-mcp-contract.md 和 17-mcp-local-verification.md。核对 git status、未跟踪文件、迁移号和现有测试，按 19 的首个未通过里程碑实施并实际测试，更新验收记录。保留其他未提交改动。Sites 继续正常使用，不能改其接口或凭证。MCP 服务在主仓，插件包在独立 language-lean-mcp 仓。AI 不能评分写入 FSRS。未经单独授权不要动正式服务器、推送或提交审核。不要在聊天或日志里索要、输出密钥。
@@ -30,6 +32,7 @@ Get-ChildItem mcp-server/src,mcp-server/tests
 |需要确认的内容|资料|
 |---|---|
 |现有学习记录、多学科知识库、设备同步与逐库授权|[20 个人知识库与各类学习记录接入 MCP](20-personal-knowledge.md)|
+|技术笔记、排障案例、版本和跨库面试练习|[21 技术知识库扩展设计（仅规划）](21-technical-knowledge.md)|
 |旧系统、账号和两条学习路径|[00 代码分析](00-current-state-analysis.md) · [01 架构](01-architecture.md)|
 |授权、令牌和网站连接管理|[02 OAuth](02-oauth-design.md) · [12 授权试点](12-phase1-local.md) · [06 安全](06-security.md)|
 |工具、业务流程和模型|[03 初始矩阵](03-mcp-tools.md) · [04 流程](04-learning-workflows.md) · [05 数据库草案](05-database-design.md) · [15 读音练习](15-plugin-practice.md)|
