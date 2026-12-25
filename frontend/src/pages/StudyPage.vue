@@ -409,12 +409,15 @@ function openSentences() {
   mode.value = "compose";
   go(1, "7");
 }
+const manualBook = ref(false);
+watch(page, () => { manualBook.value = false; });
 const chosenBook = computed({
   get: () =>
     shared.value
       ? sharedPrefix.value + shared.value.groups.join(",")
       : deck.value,
   set: (value: string) => {
+    manualBook.value = true;
     if (value.startsWith(sharedPrefix.value)) {
       deck.value = "";
       go(page.value, value.slice(sharedPrefix.value.length));
@@ -547,6 +550,21 @@ function pick(m: Mode) {
   mode.value = next[0]!;
   extra.value = next.slice(1);
   remember();
+  if (m === "puzzle") offerCommonPuzzles();
+}
+// 从通用学习入口进入时，只有个人拼接已无任务才续接共用句子。
+let openingPuzzles = false;
+function openCommonPuzzles() {
+  if (current.value) return go(5);
+  openingPuzzles = true;
+  deck.value = "";
+  go(1, "7");
+}
+function offerCommonPuzzles() {
+  if (manualBook.value || shared.value || deck.value || multiple.value || current.value ||
+      mode.value !== "puzzle" || hasNew.value || hasDue.value) return;
+  const common = scheduleFor("", selection([7])).get("puzzle")!;
+  if (common.newItems.length || common.due.length) openCommonPuzzles();
 }
 watch(
   [ready, page, shared],
@@ -554,6 +572,11 @@ watch(
     if (!ready.value || page.value !== 1) return;
     multiple.value = false;
     extra.value = [];
+    if (openingPuzzles && shared.value?.groups[0] === 7) {
+      openingPuzzles = false;
+      mode.value = "puzzle";
+      return;
+    }
     try {
       const saved = JSON.parse(localStorage.getItem(prefKey()) || "null");
       if (
@@ -581,6 +604,9 @@ const plans = computed(() =>
 );
 const hasDue = computed(() => plans.value.some((p) => p.due.length));
 const hasNew = computed(() => plans.value.some((p) => p.newItems.length));
+watch([ready, page], () => {
+  if (ready.value && page.value === 1) offerCommonPuzzles();
+}, { flush: "post" });
 // 自由练习取交集，常规学习只取各方向实际可用的卡。
 async function runRound(kind = "normal") {
   if (!extra.value.length) {
@@ -649,6 +675,7 @@ async function runRound(kind = "normal") {
   }
 }
 const queue = computed(() => schedules.value.get(mode.value)!);
+const puzzlePlan = computed(() => schedules.value.get("puzzle")!);
 const conjugationToday = computed(() =>
   todayWork(state.value, new Date(clock.value)),
 );
@@ -2352,8 +2379,8 @@ async function apply() {
           </template>
           <label v-if="[1, 2, 7, 13, 16].includes(page)"
             >词书<select v-model="chosenBook">
-              <option value="">全部词书</option>
-              <option v-for="d in state.decks" :key="d">{{ d }}</option>
+              <option value="">全部个人词书</option>
+              <option v-for="d in state.decks" :key="d" :value="d">{{ d === sentenceBook ? "个人 · " + d : d }}</option>
               <optgroup v-if="[1, 13, 16].includes(page)" label="共用词单">
                 <option
                   v-for="b in practiceBooks"
@@ -2540,9 +2567,16 @@ async function apply() {
                   >到期 {{ schedules.get(m)?.due.length
                   }}<template v-if="!exerciseMode(m)">
                     · 新学 {{ schedules.get(m)?.newItems.length }}</template
+                  ><template v-else-if="m === 'puzzle'"> · 未学 {{ schedules.get(m)?.unseen }}</template
                   ></small
                 >
               </button>
+            </div>
+            <div v-if="directions.includes('puzzle')" class="puzzle-progress" role="status">
+              <b>{{ shared?.label || deck || "全部个人词书" }} · 拼接</b>
+              <small>已学 {{ puzzlePlan.practiceItems.length - puzzlePlan.unseen }} / {{ puzzlePlan.practiceItems.length }} 句 · 剩余 {{ puzzlePlan.unseen }} 句 · 到期 {{ puzzlePlan.due.length }} 句</small>
+              <button v-if="!shared && !extra.length && !hasDue && !hasNew"
+                @click="openCommonPuzzles">切换到共用基础常用句 · {{ commonSentences.length }} 句</button>
             </div>
             <label v-if="directions.includes('puzzle')"
               >拼接难度<select v-model="difficulty">
@@ -2584,12 +2618,12 @@ async function apply() {
               >
               <div class="grid">
                 <button
-                  v-if="hasDue || hasNew"
+                  v-if="hasDue || hasNew || mode === 'puzzle'"
                   class="primary"
-                  :disabled="busy || !!current"
+                  :disabled="busy || !!current || (!hasDue && !hasNew)"
                   @click="runRound('normal')"
                 >
-                  开始学习
+                  {{ hasDue || hasNew ? "开始学习" : "暂无待学句子" }}
                 </button>
                 <button
                   v-if="queue.practiceItems.length"
@@ -2687,6 +2721,7 @@ async function apply() {
             <button
               v-if="
                 !queue.practiceItems.length &&
+                mode !== 'puzzle' &&
                 !wordModes.includes(mode) &&
                 !sentenceScope
               "
@@ -4229,6 +4264,13 @@ async function apply() {
     width: 20px;
     min-height: 20px;
     height: 20px;
+  }
+  .puzzle-progress {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    background: var(--soft);
+    border-radius: 12px;
   }
   .study-modes {
     display: grid;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, onUnmounted } from "vue";
+import { computed, ref, watch, onUnmounted, onMounted } from "vue";
 import { day, type Study } from "./study";
 import { names } from "./foundation";
 import {
@@ -221,6 +221,44 @@ async function saveSettings() {
   )
     message.value = "已保存训练范围与目标";
 }
+const question = ref<HTMLElement>();
+const answerRow = ref<HTMLElement>();
+let frame = 0;
+// iOS 键盘通常只缩小 visualViewport，Ionic 的滚动容器仍然占满布局视口。
+function fitQuestion() {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => {
+    const card = question.value;
+    const row = answerRow.value;
+    if (!card) return;
+    if (!row || !row.contains(document.activeElement)) {
+      card.style.removeProperty("margin-bottom");
+      return;
+    }
+    const scroll = card.closest("ion-content")?.shadowRoot?.querySelector(".inner-scroll");
+    if (!scroll) return;
+    const viewport = window.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    const bottom = top + (viewport?.height ?? window.innerHeight);
+    const bounds = scroll.getBoundingClientRect();
+    const visibleTop = Math.max(bounds.top, top) + 8;
+    const visibleBottom = Math.min(bounds.bottom, bottom) - 12;
+    card.style.marginBottom = Math.max(0, bounds.bottom - bottom) + "px";
+    const start = card.getBoundingClientRect().top;
+    const end = row.getBoundingClientRect().bottom;
+    if (start < visibleTop || end > visibleBottom)
+      scroll.scrollTop += Math.max(start - visibleTop, end - visibleBottom);
+  });
+}
+onMounted(() => {
+  window.visualViewport?.addEventListener("resize", fitQuestion);
+  window.visualViewport?.addEventListener("scroll", fitQuestion);
+});
+onUnmounted(() => {
+  cancelAnimationFrame(frame);
+  window.visualViewport?.removeEventListener("resize", fitQuestion);
+  window.visualViewport?.removeEventListener("scroll", fitQuestion);
+});
 function answerText(e: Attempt) {
   return (
     e.answers.join(" / ") +
@@ -229,19 +267,21 @@ function answerText(e: Attempt) {
 }
 </script>
 <template>
-  <section class="flexion" v-if="round && current">
-    <small
-      >{{ round.mode }} · 第 {{ round.index + 1 }} /
-      {{ round.questions.length }} 题</small
-    >
-    <h2>{{ current.word }}</h2>
-    <p>{{ current.reading }} · {{ current.meaning }}</p>
+  <section class="flexion question" v-if="round && current" ref="question">
+    <div class="question-meta">
+      <small>{{ round.mode }} · 第 {{ round.index + 1 }} / {{ round.questions.length }} 题</small>
+      <small v-if="current.title !== '动词分类'">{{ current.category }}</small>
+    </div>
+    <div class="verb-line" lang="ja">
+      <h2>{{ current.word }}</h2><span>{{ current.reading }}</span>
+    </div>
+    <p class="gloss">{{ current.meaning }}</p>
     <p v-if="current.prompt">{{ current.prompt }}</p>
-    <strong>{{ current.title }}</strong>
-    <small v-if="current.title !== '动词分类'">{{ current.category }}</small>
-    <p v-if="current.title === '动词分类'">填写五段、一段、サ变或カ变</p>
-    <small v-else>请写完整变化，汉字或假名均可。未注明礼貌时用普通体。</small>
+    <strong class="target-form">{{ current.title }}</strong>
+    <small v-if="current.title === '动词分类'">填写五段、一段、サ变或カ变</small>
+    <small v-else>写完整变化，可用假名。默认普通体。</small>
     <template v-if="!round.feedback">
+      <div class="answer-row" ref="answerRow">
       <input
         v-model="input"
         aria-label="活用答案"
@@ -249,6 +289,8 @@ function answerText(e: Attempt) {
         autocomplete="off"
         autocorrect="off"
         placeholder="输入答案"
+        enterkeyhint="done"
+        @focus="fitQuestion"
         @keydown.enter.prevent="
           !$event.isComposing && !busy && input.trim() && answer('提交')
         "
@@ -260,6 +302,7 @@ function answerText(e: Attempt) {
       >
         提交答案
       </button>
+      </div>
       <div class="pairs">
         <button :disabled="busy" @click="answer('不会')">不会</button
         ><button :disabled="busy" @click="answer('跳过')">跳过</button>
@@ -621,6 +664,58 @@ function answerText(e: Attempt) {
 }
 .flexion input[type="checkbox"] {
   width: auto;
+}
+.flexion.question {
+  gap: 7px;
+  padding: 12px;
+}
+.question small {
+  margin: 0;
+  font-size: 13px;
+}
+.question-meta, .verb-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+.question-meta {
+  justify-content: space-between;
+}
+.verb-line h2 {
+  font-size: 26px;
+  line-height: 1.25;
+}
+.verb-line span, .question .gloss {
+  color: var(--muted);
+  line-height: 1.35;
+}
+.target-form {
+  color: var(--blue);
+  font-size: 19px;
+  line-height: 1.35;
+}
+.answer-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin: 4px 0;
+}
+.question button {
+  min-height: 44px;
+  padding: 8px 10px;
+}
+.question .pairs {
+  gap: 6px;
+}
+@media (min-width: 374px) {
+  .question .pairs {
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  }
+  .question .pairs button {
+    padding-inline: 2px;
+    font-size: 14px;
+  }
 }
 .flexion article {
   border-top: 1px solid #8394aa55;

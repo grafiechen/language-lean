@@ -341,6 +341,35 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           await p.close()
           continue
         }
+        if(process.env.PUZZLE_UI_ONLY){
+          await p.getByRole("button",{name:/句子训练/}).first().click()
+          await p.getByRole("button",{name:/句子拼接/}).click()
+          const progress=p.locator(".puzzle-progress")
+          const total=JSON.parse(fs.readFileSync("src/features/mobile/foundation-examples.json","utf8")).sentences.length
+          await progress.getByText(new RegExp("剩余 "+total+" 句")).waitFor()
+          await p.getByLabel("本轮数量").fill("1")
+          await click("开始学习")
+          const pool=p.locator(".pool button")
+          await pool.first().waitFor()
+          while(await pool.count())await pool.first().click()
+          await click("提交拼接")
+          await click("简单")
+          await click("返回首页")
+          await p.locator("nav").getByText("学习",{exact:true}).click()
+          await p.getByRole("button",{name:/句子拼接/}).click()
+          await p.waitForURL(url=>url.searchParams.get("foundation")==="7")
+          await progress.getByText(new RegExp("剩余 "+(total-1)+" 句")).waitFor()
+          await p.getByRole("button",{name:"开始学习",exact:true}).waitFor()
+          await p.locator("select").filter({has:p.locator('option[value="基础常用句"]')}).selectOption({label:"个人 · 基础常用句"})
+          await p.getByRole("button",{name:/句子拼接/}).click()
+          await progress.getByText(/剩余 0 句/).waitFor()
+          await p.getByRole("button",{name:/切换到共用基础常用句/}).click()
+          await progress.getByText(new RegExp("剩余 "+(total-1)+" 句")).waitFor()
+          assert.equal(remote.payload.reviews.length,1)
+          console.log(width,"puzzle scope passed")
+          await p.close()
+          continue
+        }
         if(process.env.CONJ_ONLY){
           await p.getByRole("button",{name:/日语活用/}).click()
           await click("规则")
@@ -352,8 +381,35 @@ const dictionary=process.env.LOOKUP_ONLY?lookupFixtures():null;
           await click("保存训练设置")
           await p.getByText("已保存训练范围与目标").waitFor()
           await click("专项练习")
+          await p.getByLabel("活用答案").focus()
+          // iOS 键盘平移并缩短可视区域，布局视口仍保持原高。
+          await p.evaluate(()=>{
+            Object.defineProperties(visualViewport,{
+              offsetTop:{configurable:true,value:125},
+              height:{configurable:true,value:350}
+            })
+            visualViewport.dispatchEvent(new Event("resize"))
+          })
+          await p.waitForTimeout(200)
+          const keyboardVerb=await p.locator(".verb-line").boundingBox()
+          const keyboardRow=await p.locator(".answer-row").boundingBox()
+          assert(keyboardVerb.y>=125 && keyboardRow.y+keyboardRow.height<=475,
+            JSON.stringify({keyboardVerb,keyboardRow}))
+          await p.evaluate(()=>{
+            delete visualViewport.offsetTop
+            delete visualViewport.height
+            visualViewport.dispatchEvent(new Event("resize"))
+          })
+          await p.setViewportSize({width,height:360})
+          await p.waitForTimeout(350)
+          const verb=await p.locator(".verb-line").boundingBox()
+          const row=await p.locator(".answer-row").boundingBox()
+          const form=await p.locator(".target-form").boundingBox()
+          assert(verb.y>=0 && form.y>=verb.y && row.y>form.y && row.y+row.height<=360,
+            JSON.stringify({verb,form,row}))
           await p.getByLabel("活用答案").fill("まちがい")
           await click("提交答案")
+          await p.setViewportSize({width,height:824})
           await p.getByText(/参考\s/).first().waitFor()
           await p.reload()
           await click("下一题")
