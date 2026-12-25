@@ -245,12 +245,21 @@ try {
       taskId:finalPlan.tasks[2].id}},
     {groupId:'listen',kind:'activity',eventId:randomUUID(),data:{type:'podcast',date,minutes:7}},
     {groupId:'denied',kind:'activity',eventId:randomUUID(),data:{type:'podcast',date,resourceId:book.id}},
-    {groupId:'invalid',kind:'activity',eventId:randomUUID(),data:{type:'podcast',date:'2099-01-01',minutes:5}}
+    {groupId:'invalid',kind:'activity',eventId:randomUUID(),data:{type:'podcast',date:'2099-01-01',minutes:5}},
+    {groupId:'answer',kind:'reference',eventId:randomUUID(),data:{attemptId:first.attempt.attemptId}},
+    {groupId:'skipped',kind:'reference',eventId:randomUUID(),data:{attemptId:closed.attempt.attemptId}},
+    {groupId:'noAdvice',kind:'assessment',eventId:randomUUID(),data:{attemptId:match.attempt.attemptId,advice:'再试一次。'}}
   ]};
   const partial=await tool(token,'submit_study_batch',submission);
   assert.equal(partial.status,'PARTIAL');
-  assert.equal(partial.sessionVersion,3);
-  assert.deepEqual(partial.groups.map(g=>g.status),['SAVED','SAVED','FAILED','FAILED']);
+  assert.equal(partial.sessionVersion,4);
+  assert.deepEqual(partial.groups.map(g=>g.status),['SAVED','SAVED','FAILED','FAILED','SAVED','FAILED','FAILED']);
+  assert.equal(partial.groups[4].id,first.attempt.attemptId);
+  assert.equal(partial.groups[5].code,'NOT_FOUND');
+  assert.equal(partial.groups[6].code,'MISSING_SCOPE');
+  const linked=(await tool(reader,'get_study_session',{sessionId:studyBatch.id})).items[0];
+  assert.deepEqual(linked.recentAttempts,[{attemptId:first.attempt.attemptId,practiceSessionId:sessionId,verdict:'MISMATCH'}]);
+  assert.equal(linked.hasMoreAttempts,false);
   assert.equal(partial.groups[2].code,'MISSING_SCOPE');
   assert.equal(partial.groups[3].code,'INVALID_ARGUMENT');
   assert.deepEqual(await tool(token,'submit_study_batch',submission),partial);

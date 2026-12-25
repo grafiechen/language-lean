@@ -196,14 +196,44 @@ class AiOAuthIntegrationTest {
         assertEquals(11,db.queryForObject("select count(*) from ai_inbox_item where proposal is not null",Integer.class));
     }
 
+    private void appendPracticeGroups(tools.jackson.databind.node.ArrayNode groups,String prefix) throws Exception {
+        var items=groups.addObject().put("kind","inbox").put("groupId","words").put("eventId",UUID.randomUUID().toString())
+            .putObject("data").putArray("items");
+        for(int i=0;i<10;i++) items.addObject().put("kind","word").put("word",prefix+i).put("reading","れい").put("meaning","例子");
+        var question=invokeGateway("two","practice",Map.of("op","start","targetId","a","requestId",UUID.randomUUID()));
+        String sid=question.get("sessionId").asString();
+        for(int i=0;i<5;i++) {
+            if(i>0) question=invokeGateway("two","practice",Map.of("op","next","targetId","a","sessionId",sid,
+                "version",2*i,"requestId",UUID.randomUUID()));
+            String attempt=question.at("/attempt/attemptId").asString();
+            invokeGateway("two","practice",Map.of("op","answer","sessionId",sid,"attemptId",attempt,
+                "answer",i==0?"あめ":"てんき","version",2*i+1,"requestId",UUID.randomUUID()));
+            groups.addObject().put("kind","reference").put("groupId","ref"+i).put("eventId",UUID.randomUUID().toString())
+                .putObject("data").put("attemptId",attempt);
+        }
+        invokeGateway("two","practice",Map.of("op","finish","sessionId",sid,"version",question.get("version").asInt()+1,"requestId",UUID.randomUUID()));
+        groups.addObject().put("kind","assessment").put("groupId","feedback").put("eventId",UUID.randomUUID().toString())
+            .putObject("data").put("attemptId",question.at("/attempt/attemptId").asString()).put("advice","读音正确。");
+    }
+
+    private int rowCount(String table) {
+        return db.queryForObject("select count(*) from "+table,Integer.class);
+    }
+
     private void verifyBatchRecovery(boolean crash) throws Exception {
         var session=invokeGateway("two","learning",Map.of("op","studyStart","requestId",UUID.randomUUID(),"scenario",crash?"SPEAKING":"LEARNING_REPORT"));
         UUID first=UUID.randomUUID(),second=UUID.randomUUID(),request=UUID.randomUUID();
         String day=java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(1).toString();
-        var body=Map.of("op","batchSubmit","requestId",request,"sessionId",session.get("id").asString(),"version",1,
-            "groups",List.of(
-                Map.of("groupId","a","kind","activity","eventId",first,"data",Map.of("type","podcast","date",day,"minutes",3)),
-                Map.of("groupId","b","kind","activity","eventId",second,"data",Map.of("type","podcast","date",day,"minutes",4))));
+        var body=json.createObjectNode().put("op","batchSubmit").put("requestId",request.toString())
+            .put("sessionId",session.get("id").asString()).put("version",1);
+        var groups=body.putArray("groups");
+        groups.addObject().put("groupId","a").put("kind","activity").put("eventId",first.toString())
+            .putObject("data").put("type","podcast").put("date",day).put("minutes",3);
+        groups.addObject().put("groupId","b").put("kind","activity").put("eventId",second.toString())
+            .putObject("data").put("type","podcast").put("date",day).put("minutes",4);
+        int inbox=rowCount("ai_inbox_item"), links=rowCount("ai_session_attempt");
+        int feedback=rowCount("ai_reading_assessment"), answers=rowCount("ai_practice_attempt");
+        appendPracticeGroups(groups,crash?"復旧":"再送");
         var lookup=Map.of("op","batchGet","requestId",request);
         // Fail after the activity write, before the second group receipt commits.
         if(crash) {
@@ -236,11 +266,16 @@ class AiOAuthIntegrationTest {
             assertEquals(recovered,right.get(30,java.util.concurrent.TimeUnit.SECONDS));
         }
         assertEquals("SAVED",recovered.get("status").asString());
-        assertEquals(3,recovered.get("sessionVersion").asInt());
+        assertEquals(10,recovered.get("sessionVersion").asInt());
+        assertEquals("SUBMITTED",recovered.at("/groups/2/status").asString());
         assertEquals(recovered,invokeGateway("two","submission",lookup));
         assertEquals(recovered,invokeGateway("two","submission",body));
         verifyEventCounts(first,1);
         verifyEventCounts(second,1);
+        assertEquals(inbox+10,rowCount("ai_inbox_item"));
+        assertEquals(links+5,rowCount("ai_session_attempt"));
+        assertEquals(feedback+1,rowCount("ai_reading_assessment"));
+        assertEquals(answers+5,rowCount("ai_practice_attempt"));
     }
 
     private void verifyEventCounts(UUID event,int expected) {
@@ -366,7 +401,8 @@ class AiOAuthIntegrationTest {
                 new org.springframework.core.io.ClassPathResource("db/migration/V32__ai_study_sessions.sql"),
                 new org.springframework.core.io.ClassPathResource("db/migration/V33__ai_session_links.sql"),
                 new org.springframework.core.io.ClassPathResource("db/migration/V34__ai_submission.sql"),
-                new org.springframework.core.io.ClassPathResource("db/migration/V35__ai_submission_event.sql"))
+                new org.springframework.core.io.ClassPathResource("db/migration/V35__ai_submission_event.sql"),
+                new org.springframework.core.io.ClassPathResource("db/migration/V36__ai_session_attempt.sql"))
                 .execute(Objects.requireNonNull(db.getDataSource()));
             assertEquals(1,db.queryForObject("""
                 select count(*) from ai_event e join ai_activity a on e.owner_id=a.owner_id and e.event_id=a.event_id
@@ -490,6 +526,22 @@ class AiOAuthIntegrationTest {
             var session=history.get(0);
             assertEquals(3,session.get("attempts").size());
             assertFalse(history.toString().contains("てんき"));
+            String studyId=db.queryForObject("select session_id from ai_session_attempt",UUID.class).toString();
+            String answered=session.at("/attempts/1/attemptId").asString();
+            var feedbackBatch=Map.of("op","batchSubmit","requestId",UUID.randomUUID(),"version",4,"sessionId",studyId,
+                "groups",List.of(
+                    Map.of("kind","assessment","groupId","feedback","eventId",UUID.randomUUID(),
+                        "data",Map.of("attemptId",answered,"advice","再练一次。")),
+                    Map.of("kind","reference","groupId","duplicate","eventId",UUID.randomUUID(),
+                        "data",Map.of("attemptId",session.at("/attempts/0/attemptId").asString()))));
+            var feedbackResult=invokeGateway("two","submission",feedbackBatch);
+            assertEquals("SAVED",feedbackResult.at("/groups/0/status").asString());
+            assertEquals("CONFLICT",feedbackResult.at("/groups/1/code").asString());
+            assertEquals(5,feedbackResult.get("sessionVersion").asInt());
+            assertFalse(feedbackResult.toString().contains("再练一次"));
+            assertEquals(feedbackResult,invokeGateway("two","submission",feedbackBatch));
+            assertEquals(2,db.queryForObject("select count(*) from ai_reading_assessment",Integer.class));
+            assertEquals(3,db.queryForObject("select count(*) from ai_practice_attempt",Integer.class));
             String delete="/api/v1/oauth/practice/"+session.get("sessionId").asString()+"/delete?version=";
             String exclude="/api/v1/oauth/practice/"+session.get("sessionId").asString()+"/exclude/";
             String suffix="?version="+session.get("version").asInt();
@@ -501,10 +553,14 @@ class AiOAuthIntegrationTest {
             var updated=json.readTree(send(api("/api/v1/oauth/practice")).body()).get(0);
             assertEquals("EXCLUDED",updated.get("attempts").get(0).get("verdict").asString());
             assertEquals(session.get("version").asInt()+1,updated.get("version").asInt());
+            var visibleAttempts=invokeGateway("two","learning",Map.of("op","studyList","sessionId",studyId))
+                .at("/items/0/recentAttempts");
+            assertTrue(visibleAttempts.isArray() && visibleAttempts.isEmpty());
             assertEquals(409,send(api(delete+"1")).statusCode());
             assertEquals(204,send(api(delete+updated.get("version").asInt())).statusCode());
             assertEquals(0,db.queryForObject("select count(*) from ai_practice_receipt",Integer.class));
             assertEquals(0,db.queryForObject("select count(*) from ai_practice_attempt",Integer.class));
+            assertEquals(0,db.queryForObject("select count(*) from ai_session_attempt",Integer.class));
             assertEquals(0,db.queryForObject("select count(*) from ai_reading_assessment",Integer.class));
         }
         assertEquals(legacyBefore,legacySnapshot());

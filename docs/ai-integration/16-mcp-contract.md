@@ -61,17 +61,21 @@ get_learning_context 需要 learning:read。工具发现仅列出当前令牌有
 
 ## 分组提交试点
 
-submit_study_batch 和 get_study_batch 均需 sessions:read、sessions:write。只查询原连接的 requestId。分组输入示例见 [18 的 5.1 节](18-implementation-spec.md)。每次请求需活动会话的 sessionId、version、全新 requestId 和 1–20 个 groups。每组含唯一 groupId（1–64 个英数字、下划线或连字符）、eventId、kind、data。总计至多 100 条，内部请求上限 128 KiB。当前支持以下三类。
+submit_study_batch 和 get_study_batch 均需 sessions:read、sessions:write。只查询原连接的 requestId。分组输入示例见 [18 的 5.1 节](18-implementation-spec.md)。每次请求需活动会话的 sessionId、version、全新 requestId 和 1–20 个 groups。每组含唯一 groupId（1–64 个英数字、下划线或连字符）、eventId、kind、data。总计至多 100 条，内部请求上限 128 KiB。当前支持以下五类。
 
 |kind|data|额外权限及结果|
 |---|---|---|
 |activity|与 record_learning_activity 相同，去掉 requestId、eventId、sessionId、sessionVersion|沿用活动、教材权限。成功返回 SAVED 和活动 ID|
 |task|与 update_learning_task 相同，去掉 requestId|需 plans:read、plans:write。仅更新会话关联的计划，data.version 是计划版本|
 |inbox|items，沿用 import_learning|需 inbox:write。成功返回 SUBMITTED 和 batchId（字段 id），用户仍需在网页确认|
+|reference|attemptId|需 practice:read。返回作答 ID，同一会话再次用新事件引用同一作答返回 CONFLICT|
+|assessment|attemptId、advice（最多 500 字符）|需 practice:read 和 assessment:write。返回评价 ID，不自动创建引用|
+
+两组均只接受本人已有的 MATCH 或 MISMATCH 读音作答。只关联或评价，不新增作答，不改变 FSRS。具备 practice:read 时，会话详情返回 recentAttempts（最多 5 条，含 attemptId、practiceSessionId、verdict）及 hasMoreAttempts。排除后隐藏，删除练习时级联清理引用。
 
 每批采用账户锁与逐组乐观版本校验。每个首次成功的组推进一次 sessionVersion，同时写入组回执。若另一客户端中途修改会话，后续组可能冲突。不存在占用会话的长期租约。当前实现有别于 18 中建议的整批只推进一次版本。SAVED 表示全部组均已处理成功，不能据此推断收件内容已入库。PARTIAL 或 FAILED 需逐组检查 code，失败组修正后以新 requestId 和当前版本单独补交。原批次同内容重放跳过已有结果；不同内容返回冲突。查询结果 PROCESSING 表示有 PENDING 组，需原连接用原始请求重发。NOT_RECORDED 仅表示本连接查不到。
 
-V35 起，批量提交按账户、kind、eventId 唯一。另一客户端须先读当前会话版本，使用新 requestId，保留原 eventId、会话和完整 data（含业务版本）。对象键顺序可变，数组顺序保留。服务端核验对应写权限后，比对带密钥的内容摘要。同内容返回原成功状态及 reused=true，不推进版本。缺少 inbox:read 时复用收件组省略 id。SUBMITTED 只代表曾投递，最新决定请从原连接回执取得 batchId 后凭读取权限查询。换会话或改内容返回组级 CONFLICT。失败组不占用事件编号。V34 历史组缺少独立摘要，只用原连接和原请求重试。独立投递、Sites 与批量投递之间不承诺去重。活动组写入进程中断后可由另一实例接管，见 17。尚缺评价、作答引用批量提交及混合批次恢复演练。
+V35 起，批量提交按账户、kind、eventId 唯一。另一客户端须先读当前会话版本，使用新 requestId，保留原 eventId、会话和完整 data（含业务版本）。对象键顺序可变，数组顺序保留。服务端核验对应写权限后，比对带密钥的内容摘要。同内容返回原成功状态及 reused=true，不推进版本。缺少 inbox:read 时复用收件组省略 id。SUBMITTED 只代表曾投递，最新决定请从原连接回执取得 batchId 后凭读取权限查询。换会话或改内容返回组级 CONFLICT。失败组不占用事件编号。V34 历史组缺少独立摘要，只用原连接和原请求重试。独立投递、Sites 与批量投递之间不承诺去重。活动组写入进程中断后可由另一实例接管，见 17。V36 已验证混合批次在第二个活动组中断后的接管，收件及评价事务内部的进程中断仍待演练。
 
 ## 辅助学习写入回执
 

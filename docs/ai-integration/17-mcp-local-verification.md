@@ -1,6 +1,6 @@
 # MCP 本地验收记录
 
-按 [验收计划](08-test-plan.md) 分项跟踪。环境为临时 PostgreSQL 17、Flyway V1–V35、Spring 随机端口、Node MCP 服务 0.1.0、SDK server 2.6.0。复现命令见 [MCP 服务说明](../../mcp-server/README.md)。测试使用合成数据与本机回环地址，OAuth 登录会话由测试夹具初始化。没有使用生产账户。
+按 [验收计划](08-test-plan.md) 分项跟踪。环境为临时 PostgreSQL 17、Flyway V1–V36、Spring 随机端口、Node MCP 服务 0.1.0、SDK server 2.6.0。复现命令见 [MCP 服务说明](../../mcp-server/README.md)。测试使用合成数据与本机回环地址，OAuth 登录会话由测试夹具初始化。没有使用生产账户。
 
 ## 已验证范围
 
@@ -58,3 +58,9 @@ AiOAuthIntegrationTest.verifyBatchRecovery 在隔离库给 ai_submission_event �
 测试库的触发器只在指定的第二组插入 ai_submission_event 时等待事务级咨询锁。父进程观察到 pg_locks 中对应锁的等待者才强制终止该子 JVM，确认退出后释放锁，删除触发器和测试函数。未到达等待点或子进程提前退出都会导致测试失败。
 
 仍运行的另一 Spring 实例用同一连接查询回执，得到 PROCESSING、SAVED、PENDING 和版本 2。按前节四表核对第一组均有一条、第二组均为零。两个工作线程在同一屏障释放后同时发送原请求，均得到相同的 SAVED 回执和版本 3，两组在每张表中均各有一行。覆盖单一写入实例异常终止和另一实例接管。整套服务冷启动、数据库停机、真实客户端断网、混合题目和评价的恢复仍待验证。
+
+## V36 作答引用、评价和混合批次
+
+Node SDK 通过 Spring 验证七组部分成功，含有效作答引用、跳过题 NOT_FOUND、缺评价权限 MISSING_SCOPE。另一连接读取会话摘要。内部网关另验评价成功、重复关联 CONFLICT 和同请求重试。网站排除作答后摘要为空，删除练习后关联清除。
+
+verifyBatchRecovery 现有九组。前两组仍为播客活动，后续是一组十个待确认词、五组作答引用和一组评价。测试通过 Spring 练习接口对同一词连续作答五次（一错四对），不直接插入作答。第二组回执写入时中断，首组已提交。两个并发重试都应得到 SAVED、版本 10，收件组为 SUBMITTED。再次回查与重放后，收件增加十条、引用增加五条、评价增加一条，作答总增量仍为五。整份 mobile_study 和旧版学习快照保持不变。中断点位于收件和评价写入之前。 H2 约束失败、临时 PostgreSQL 17 约束失败及写入 JVM 退出均验证通过。

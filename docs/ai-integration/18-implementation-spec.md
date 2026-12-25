@@ -74,7 +74,7 @@ Sites → 已有 Bridge 接口 → 原有网站收件与确认流程
 
 ### 5.1 新合同示例
 
-以下为拟议请求，当前 34 个工具不能直接执行。submit_study_batch 需 sessions:write 和各组权限。单次上限建议 20 组、100 条、128 KiB，取部署传输限制与领域限制中较小值。
+以下为拟议请求，已实现的格式以 [16](16-mcp-contract.md) 为准。submit_study_batch 需 sessions:read、sessions:write 和各组权限。单次上限建议 20 组、100 条、128 KiB，取部署传输限制与领域限制中较小值。
 
 ~~~json
 {

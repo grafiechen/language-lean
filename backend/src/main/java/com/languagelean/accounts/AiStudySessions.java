@@ -97,6 +97,21 @@ class AiStudySessions {
                         .put("title",child.get("title").asString()).put("state",state);
             }
         }
+        if(access.scopes().contains("practice:read")) {
+            var attempts=db.query("""
+                select a.id,a.session_id,a.verdict from ai_session_attempt l
+                join ai_practice_attempt a on a.id=l.attempt_id
+                join ai_practice_session p on p.id=a.session_id and p.owner_id=l.owner_id
+                where l.owner_id=? and l.session_id=? and l.session_version<=?
+                and a.verdict in ('MATCH','MISMATCH')
+                order by l.session_version desc limit 6
+                """,(r,n)->json.createObjectNode().put("attemptId",r.getString("id"))
+                    .put("practiceSessionId",r.getString("session_id")).put("verdict",r.getString("verdict")),
+                    owner,session,item.get("version").asInt());
+            var linked=item.putArray("recentAttempts");
+            attempts.stream().limit(5).forEach(linked::add);
+            item.put("hasMoreAttempts",attempts.size()>5);
+        }
         if(!access.scopes().contains("activities:read")) return;
         var recent=db.query("""
             select a.payload from ai_session_link l join ai_activity a

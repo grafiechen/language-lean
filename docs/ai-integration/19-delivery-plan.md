@@ -25,7 +25,7 @@
 
 - V31 已创建 ai_event 和 ai_action_audit，先覆盖 activity。AiActivityService 复用 AiLearningVersions，AiEventService 要求外层事务。事件以 owner_id、kind、event_id 为复合主键。旧数据只回填可核验的标识、日期和接收时间。审计目前只登记成功保存，不含业务内容。后续需补其他模块、失败审计、清理策略和密钥版本轮换，不能重复建 A 表。
 
-- V32 已创建 ai_study_session。AiStudySessions 处理开始、查看、暂停、继续和终态。V33 已建 ai_session_link，按 owner_id、kind、event_id 引用事件，待办从计划和教材实时派生。尚缺独立待办，V34 已建 ai_submission、ai_submission_group，按组提交并推进会话版本。V35 新增 ai_submission_event，复用同账号跨连接批量事件的成功回执。当前实现细节以 16 为准。保留当前 active_key 唯一约束。
+- V32 已创建 ai_study_session。AiStudySessions 处理开始、查看、暂停、继续和终态。V33 已建 ai_session_link，按 owner_id、kind、event_id 引用事件，待办从计划和教材实时派生。尚缺独立待办，V34 已建 ai_submission、ai_submission_group，按组提交并推进会话版本。V35 新增 ai_submission_event，复用同账号跨连接批量事件的成功回执。V36 新增 ai_session_attempt，批次支持引用有效读音作答和单独提交评价。当前实现细节以 16 为准。保留当前 active_key 唯一约束。
 
 ## 2. 增量迁移设计
 
@@ -128,7 +128,7 @@ git diff --check
 |4|五项计划完成两项，次日截止日查询三项未结|可控时钟跨日后仍未结，无虚构错题|
 |5|多连接和网站确认|同时写不同模块、次日换端一次恢复并按权限裁剪|
 |6|到期、撤销过滤和独立读音答对|混入评分字段的全链拒绝、旧表与正式查询双重比对|
-|7|单项请求幂等、跨连接重复事件和五类回执，活动批次写入 JVM 退出后跨实例恢复|十词五题一评价，断网、混合批次中断与冷启动恢复|
+|7|单项请求幂等、跨连接重复事件和五类回执，十词五次作答一评价混合批次在第二个活动组中断后跨实例恢复|真实断网、收件与评价事务中断、整套服务冷启动恢复|
 |8|同版本竞争一胜一冲突，重读后成功|批次与网页并发、撤权等待锁和大批量压力|
 |9|按错误次数查询|长期错点独立于报表窗口，复测重开|
 |10|模拟连接单独撤销、刷新重放、改密失效|两种真实客户端、旧票据和代理缓存验证|

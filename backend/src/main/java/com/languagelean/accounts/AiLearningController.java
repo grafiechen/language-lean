@@ -46,8 +46,11 @@ class AiLearningController {
     );
     private static final Set<String> WRITES=Set.of("studyStart","studyChange","savePlan","task","createResource","activity","assess");
 
+    private final AiAttemptEvidence evidence;
+
     AiLearningController(AiReadGateway gateway,MobileStudyController mobile,JdbcTemplate db,ObjectMapper json,
-                         AiLearningVersions versions,AiActivityService activities,AiStudySessions study) {
+                         AiLearningVersions versions,AiActivityService activities,AiStudySessions study,AiAttemptEvidence evidence) {
+        this.evidence=evidence;
         this.study=study;
         this.versions=versions;
         this.activities=activities;
@@ -298,11 +301,7 @@ class AiLearningController {
     private ObjectNode assess(UUID owner,String connection,ObjectNode body) {
         UUID attempt=id(body,"attemptId"),assessment=UUID.randomUUID();
         String client=db.queryForObject("select registered_client_id from oauth2_authorization where id=?",String.class,connection);
-        var valid=db.queryForObject("""
-            select count(*) from ai_practice_attempt a join ai_practice_session s on s.id=a.session_id
-            where s.owner_id=? and a.id=? and a.verdict in ('MATCH','MISMATCH')
-            """,Long.class,owner,attempt);
-        if(valid!=1) throw missing();
+        evidence.requireAnswered(owner,attempt);
         if(db.queryForObject("select count(*) from ai_reading_assessment where owner_id=? and attempt_id=? and client_id=?",
                 Long.class,owner,attempt,client)>0) throw conflict();
         db.update("insert into ai_reading_assessment(id,owner_id,attempt_id,client_id,rubric,advice) values(?,?,?,?,?,?)",

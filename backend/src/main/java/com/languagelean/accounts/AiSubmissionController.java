@@ -22,9 +22,11 @@ class AiSubmissionController {
     private final ObjectMapper json;
     private final TransactionTemplate tx;
     private final AiEventService events;
+    private final AiAttemptEvidence evidence;
 
     AiSubmissionController(AiReadGateway gateway,AiLearningController learning,AiInboxController inbox,
-            JdbcTemplate db,ObjectMapper json,TransactionTemplate tx,AiEventService events) {
+            JdbcTemplate db,ObjectMapper json,TransactionTemplate tx,AiEventService events,AiAttemptEvidence evidence) {
+        this.evidence=evidence;
         this.gateway=gateway;
         this.learning=learning;
         this.inbox=inbox;
@@ -77,6 +79,8 @@ class AiSubmissionController {
                 case "activity" -> Set.of("type","date","minutes","note","resourceId","completedStages","version");
                 case "task" -> Set.of("planId","taskId","state","reason","version");
                 case "inbox" -> Set.of("items");
+                case "reference" -> Set.of("attemptId");
+                case "assessment" -> Set.of("attemptId","advice");
                 default -> throw bad();
             };
             if(!fields.containsAll(data.propertyNames())) throw bad();
@@ -197,7 +201,10 @@ class AiSubmissionController {
                     && (!data.has("resourceId") || scopes.contains("resources:read"))
                     && (!data.has("completedStages") || scopes.contains("resources:write"));
                 case "task" -> scopes.containsAll(Set.of("plans:read","plans:write"));
-                default -> scopes.contains("inbox:write");
+                case "reference" -> scopes.contains("practice:read");
+                case "assessment" -> scopes.containsAll(Set.of("practice:read","assessment:write"));
+                case "inbox" -> scopes.contains("inbox:write");
+                default -> false;
             };
             if(!allowed) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
             String digest=events.fingerprint(owner,"batch-"+kind,json.writeValueAsString(canonical(data)));
@@ -206,6 +213,8 @@ class AiSubmissionController {
                 where owner_id=? and kind=? and event_id=?
                 """,owner,kind,event);
             if(!previous.isEmpty()) {
+                if(kind.equals("reference") || kind.equals("assessment"))
+                    evidence.requireAnswered(owner,id(data,"attemptId"));
                 var row=previous.getFirst();
                 if(!batch.session.equals(row.get("session_id")) || !digest.equals(row.get("fingerprint"))) throw conflict();
                 result.put("status",kind.equals("inbox")?"SUBMITTED":"SAVED").put("reused",true);
@@ -229,6 +238,13 @@ class AiSubmissionController {
                 if(kind.equals("inbox")) {
                     var receipt=inbox.submit(req,data);
                     result.put("status","SUBMITTED").put("id",receipt.get("batchId").toString());
+                } else if(kind.equals("reference")) {
+                    UUID attempt=id(data,"attemptId");
+                    evidence.link(owner,batch.session,attempt,batch.version+1);
+                    result.put("status","SAVED").put("id",attempt.toString());
+                } else if(kind.equals("assessment")) {
+                    var saved=(ObjectNode)learning.execute(req,data.put("op","assess"));
+                    result.put("status","SAVED").put("id",saved.get("id").asString());
                 } else {
                     if(db.queryForObject("select count(*) from ai_study_session where id=? and owner_id=? and plan_id=?",
                         Integer.class,batch.session,owner,id(data,"planId"))!=1) throw conflict();

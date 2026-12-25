@@ -68,10 +68,12 @@ export function registerLearning(server:McpServer,allowed:string[],
       status:z.enum(["PENDING","SAVED","FAILED","SUBMITTED"])})).max(20)});
   const batchScopes=["sessions:read","sessions:write"];
   tool("submit_study_batch","batchSubmit",batchScopes,
-    "按用户确认逐组保存活动、关联计划的任务或投递词句。每组独立 eventId。发生冲突或响应丢失时，先用原 requestId 调 get_study_batch，PROCESSING 时原样重发。部分失败先核对回执，SUBMITTED 仍需网站确认。新成功组推进一次会话版本。reused 表示沿用原回执，不重复推进。",
+    "按用户确认逐组保存活动、关联计划的任务、投递词句、引用已判定的读音作答或保存读音建议。reference 仅关联已有 attemptId，assessment 只提交 attemptId 和建议，不含原答。每组独立 eventId。发生冲突或响应丢失时，先用原 requestId 调 get_study_batch，PROCESSING 时原样重发。部分失败先核对回执，SUBMITTED 仍需网站确认。新成功组推进一次会话版本。reused 表示沿用原回执，不重复推进。",
     {sessionId:id,version,groups:z.array(z.discriminatedUnion("kind",[
       group.extend({kind:z.literal("activity"),data:z.strictObject({date:day,type,minutes:event.minutes,note:event.note,...attached,version:version.optional()})}).strict(),
       group.extend({kind:z.literal("task"),data:z.strictObject({planId:id,taskId:id,version,state:changed,reason:field(240)})}).strict(),
+      group.extend({kind:z.literal("reference"),data:z.strictObject({attemptId:id})}).strict(),
+      group.extend({kind:z.literal("assessment"),data:z.strictObject({attemptId:id,advice:field(500)})}).strict(),
       group.extend({kind:z.literal("inbox"),data:z.strictObject({items:z.array(card).min(1).max(100)})}).strict()
     ])).min(1).max(20)},batch,true);
   tool("get_study_batch","batchGet",batchScopes,"按当前连接原 requestId 查询逐组回执。PROCESSING 时用原请求重试，NOT_RECORDED 不代表其他连接未保存。",{requestId:id},batch);
@@ -87,10 +89,13 @@ export function registerLearning(server:McpServer,allowed:string[],
   if(allowed.includes("activities:read"))Object.assign(detail,{
     recentActivities:z.array(z.object({eventId:id,date:day,type,minutes:z.int().optional()})).max(5).optional(),
     hasMoreActivities:z.boolean().optional()});
+  if(allowed.includes("practice:read"))Object.assign(detail,{
+    recentAttempts:z.array(z.object({attemptId:id,practiceSessionId:id,verdict:z.enum(["MATCH","MISMATCH"])})).max(5).optional(),
+    hasMoreAttempts:z.boolean().optional()});
   const studyReceipt=receipt.extend({state:studyState,version});
   tool("start_study_session","studyStart",["sessions:write"],"新建跨客户端学习会话。先查未结束会话，按授权可关联计划和教材。不会创建读音题或完成任务。",
     {scenario,...refs},studyReceipt,true);
-  tool("get_study_session","studyList",["sessions:read"],"查询跨端学习会话，默认显示进行中和暂停的会话，每页10条。按 sessionId 读取时不传状态或分页。详情按授权返回当前未结任务、剩余阶段和最近5次关联活动。",
+  tool("get_study_session","studyList",["sessions:read"],"查询跨端学习会话，默认显示进行中和暂停的会话，每页10条。按 sessionId 读取时不传状态或分页。详情按授权返回当前未结任务、剩余阶段和最近5次关联活动及最近5条作答引用。",
     {sessionId:id.optional(),state:studyState.optional(),...page},
     list(z.object({sessionId:id,scenario,state:studyState,version,updatedAt:z.iso.datetime(),...refs,...detail})));
   tool("change_study_session","studyChange",["sessions:read","sessions:write"],"暂停、恢复、完成或放弃跨端会话。完成与放弃不可撤回，不改变关联任务、教材或单独的读音练习。",
