@@ -1,13 +1,13 @@
 # MCP 本地试点合同
 
-本页记录可执行版本。早期矩阵是目标设计。当前共 34 个工具，含额外的 present_practice_question。实际可见工具取客户端令牌与当前有效授权的交集。逐项权限由 Spring 再次核验。站点登录、MCP、Sites 使用各自的认证通道。主仓提供服务，公开插件仓只依赖 HTTPS 入口和下列工具。
+本页记录可执行版本。早期矩阵是目标设计。当前共 36 个工具，含额外的 present_practice_question。实际可见工具取客户端令牌与当前有效授权的交集。逐项权限由 Spring 再次核验。站点登录、MCP、Sites 使用各自的认证通道。主仓提供服务，公开插件仓只依赖 HTTPS 入口和下列工具。
 
 ## 通用会话
 
 - start_study_session 需 sessions:write，传 requestId、scenario 和可选 planId、resourceId。关联计划需 plans:read，关联教材需 resources:read。场景为 DAILY_PLAN、DAILY_PRACTICE、VOCABULARY、GRAMMAR、LISTENING、SPEAKING、REVIEW 或 LEARNING_REPORT。同账户相同场景与关联 ID 组合只允许一条未结束会话。
 - get_study_session 需 sessions:read。默认列出进行中或暂停的会话，按最近更新时间分页，每页 10 条，offset 从 0 开始。可按 state 筛选或单独指定 sessionId。未授权计划或教材读取时隐藏相应 ID。
 - change_study_session 需 sessions:read、sessions:write，传 requestId、sessionId、version、action。PAUSE 从 ACTIVE 转 PAUSED，RESUME 反向恢复，COMPLETE 和 ABANDON 分别转入 COMPLETED 和 ABANDONED 终态。写入返回 id、version、state、requestId、status。旧版本冲突时重新查详情。相同请求重试返回原回执，不能据此推断最新版本。
-- V32 仅负责会话生命周期和计划、教材引用。完成会话不自动完成任务、阶段或单独的汉字读音练习。V33 支持活动关联与当前待办查询，独立待办和批量保存尚待实现。当前 SESSION_RESUME 仍仅恢复读音练习，通用会话需显式调用 get_study_session。
+- V32 仅负责会话生命周期和计划、教材引用。完成会话不自动完成任务、阶段或单独的汉字读音练习。V33 支持活动关联与当前待办查询，独立待办尚待实现。当前 SESSION_RESUME 仍仅恢复读音练习，通用会话需显式调用 get_study_session。
 
 ### 关联活动与跨端待办
 
@@ -52,6 +52,20 @@ get_learning_context 需要 learning:read。工具发现仅列出当前令牌有
 - create_learning_resource 需 resources:write，创建 title、type 和最多 30 个 stages。type 为 podcast、book、video、course 或 other。list_learning_resources 需 resources:read，按更新时间每页 10 条。get_resource_progress 同权限，按 resourceId 返回阶段 ID 和当前 version。
 - record_learning_activity 需 activities:write。传独立 eventId、date、type，可附 minutes 和 note。未知时长省略。带 resourceId 另需 resources:read，完成阶段另需 resources:write、version 及 completedStages，更新和记录同事务。get_learning_history 需 activities:read，from 至 to 最多 90 天，每页 20 条。只反映用户记录的活动。缺少 resources:read 时省略 resourceId 和 completedStages。不得把 Sites 已计入的同一次听力再次投递。
 - 上述列表用 offset，更新后从首页重读。计划和教材写入新版本。新写操作带独立 requestId，响应丢失时在原授权连接以完全相同的参数重试。get_submission_status 当前仅用于练习回执。不同连接重复 eventId 会被拒绝。终态修订、长期历史清理及网站计划管理界面仍待开发。
+
+## 分组提交试点
+
+submit_study_batch 和 get_study_batch 均需 sessions:read、sessions:write。只查询原连接的 requestId。分组输入示例见 [18 的 5.1 节](18-implementation-spec.md)。每次请求需活动会话的 sessionId、version、全新 requestId 和 1–20 个 groups。每组含唯一 groupId（1–64 个英数字、下划线或连字符）、eventId、kind、data。总计至多 100 条，内部请求上限 128 KiB。当前支持以下三类。
+
+|kind|data|额外权限及结果|
+|---|---|---|
+|activity|与 record_learning_activity 相同，去掉 requestId、eventId、sessionId、sessionVersion|沿用活动、教材权限。成功返回 SAVED 和活动 ID|
+|task|与 update_learning_task 相同，去掉 requestId|需 plans:read、plans:write。仅更新会话关联的计划，data.version 是计划版本|
+|inbox|items，沿用 import_learning|需 inbox:write。成功返回 SUBMITTED 和 batchId（字段 id），用户仍需在网页确认|
+
+每批采用账户锁与逐组乐观版本校验。每个成功组推进一次 sessionVersion，同时写入组回执。若另一客户端中途修改会话，后续组可能冲突。不存在占用会话的长期租约。当前实现有别于 18 中建议的整批只推进一次版本。SAVED 表示全部组均已处理成功，不能据此推断收件内容已入库。PARTIAL 或 FAILED 需逐组检查 code，失败组修正后以新 requestId 和当前版本单独补交。原批次同内容重放跳过已有结果；不同内容返回冲突。查询结果 PROCESSING 表示有 PENDING 组，需原连接用原始请求重发。NOT_RECORDED 仅表示本连接查不到。
+
+当前尚未实现跨连接通用事件复用、评价和作答引用批量提交。活动按账户和事件 ID 去重；任务依赖版本控制，收件组沿用连接内幂等。不要换连接重新投递已成功组。V34 不保留原请求正文。未经真实进程中断演练。
 
 ## 辅助学习写入回执
 

@@ -26,7 +26,7 @@ class AiEventService {
         this.key=key;
     }
 
-    private String fingerprint(UUID owner,String kind,String payload) {
+    String fingerprint(UUID owner,String kind,String payload) {
         try {
             var mac=Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8),"HmacSHA256"));

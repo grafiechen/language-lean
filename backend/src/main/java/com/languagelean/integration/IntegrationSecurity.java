@@ -33,7 +33,7 @@ class IntegrationSecurity {
                     return new AuthorizationDecision(expected.length >= 32 && !serviceKey.isBlank()
                             && (req.getMethod().equals("GET") || (req.getMethod().equals("POST")
                                 && java.util.Set.of("/internal/ai/v1/practice","/internal/ai/v1/inbox",
-                                    "/internal/ai/v1/learning").contains(req.getRequestURI())))
+                                    "/internal/ai/v1/learning","/internal/ai/v1/submission").contains(req.getRequestURI())))
                             && matches(req, expected));
                 })).build();
     }

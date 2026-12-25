@@ -239,4 +239,24 @@ try {
   const feedback=await run('get_ai_assessments');
   assert.equal(feedback.items.length,1);
   assert.equal(feedback.items[0].verdict,'MISMATCH');
+  const studyBatch=await tool(token,'start_study_session',{requestId:randomUUID(),scenario:'DAILY_PLAN',planId:plan.id});
+  const submission={requestId:randomUUID(),sessionId:studyBatch.id,version:1,groups:[
+    {groupId:'task',kind:'task',eventId:randomUUID(),data:{...change,version:finalPlan.version,
+      taskId:finalPlan.tasks[2].id}},
+    {groupId:'listen',kind:'activity',eventId:randomUUID(),data:{type:'podcast',date,minutes:7}},
+    {groupId:'denied',kind:'activity',eventId:randomUUID(),data:{type:'podcast',date,resourceId:book.id}},
+    {groupId:'invalid',kind:'activity',eventId:randomUUID(),data:{type:'podcast',date:'2099-01-01',minutes:5}}
+  ]};
+  const partial=await tool(token,'submit_study_batch',submission);
+  assert.equal(partial.status,'PARTIAL');
+  assert.equal(partial.sessionVersion,3);
+  assert.deepEqual(partial.groups.map(g=>g.status),['SAVED','SAVED','FAILED','FAILED']);
+  assert.equal(partial.groups[2].code,'MISSING_SCOPE');
+  assert.equal(partial.groups[3].code,'INVALID_ARGUMENT');
+  assert.deepEqual(await tool(token,'submit_study_batch',submission),partial);
+  const lookup={requestId:submission.requestId};
+  assert.deepEqual(await tool(token,'get_study_batch',lookup),partial);
+  assert.equal((await run('get_study_batch',lookup)).status,'NOT_RECORDED');
+  await tool(token,'submit_study_batch',{...submission,groups:submission.groups.slice(0,1)},true);
+  assert.equal((await readPlan(token)).version,finalPlan.version+1);
 } finally {server.close();}

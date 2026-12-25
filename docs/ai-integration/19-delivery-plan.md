@@ -25,7 +25,7 @@
 
 - V31 已创建 ai_event 和 ai_action_audit，先覆盖 activity。AiActivityService 复用 AiLearningVersions，AiEventService 要求外层事务。事件以 owner_id、kind、event_id 为复合主键。旧数据只回填可核验的标识、日期和接收时间。审计目前只登记成功保存，不含业务内容。后续需补其他模块、失败审计、清理策略和密钥版本轮换，不能重复建 A 表。
 
-- V32 已创建 ai_study_session。AiStudySessions 处理开始、查看、暂停、继续和终态。V33 已建 ai_session_link，按 owner_id、kind、event_id 引用事件，待办从计划和教材实时派生。尚缺独立待办，C 的批次占位需另加迁移。保留当前 active_key 唯一约束。
+- V32 已创建 ai_study_session。AiStudySessions 处理开始、查看、暂停、继续和终态。V33 已建 ai_session_link，按 owner_id、kind、event_id 引用事件，待办从计划和教材实时派生。尚缺独立待办，V34 已建 ai_submission、ai_submission_group，按组提交并推进会话版本。当前实现细节以 16 为准。保留当前 active_key 唯一约束。
 
 ## 2. 增量迁移设计
 

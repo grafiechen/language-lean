@@ -47,7 +47,7 @@ async function verify(opts: Options, req: Request) {
   z.string().min(1).parse(payload.client_id);
   const granted=z.array(z.string()).parse(typeof payload.scope==="string" ? payload.scope.split(" ") : payload.scope);
   const digest=createHash("sha256").update(token).digest("hex");
-  const read=async (route:"access"|"collections"|"stats"|"knowledge"|"practice"|"inbox"|"detail"|"reviews/due"|"reviews/history"|"learning",query:Record<string,string>={},submission?:unknown)=>{
+  const read=async (route:"access"|"collections"|"stats"|"knowledge"|"practice"|"inbox"|"detail"|"reviews/due"|"reviews/history"|"learning"|"submission",query:Record<string,string>={},submission?:unknown)=>{
     const url=new URL("/internal/ai/v1/"+route,opts.gateway);
     const {query:term,...params}=query;
     const post=route==="practice" || submission!==undefined;
@@ -168,7 +168,7 @@ function tools(allowed:string[],read:Reader) {
   }
   registerPractice(server,allowed,(args,schema)=>result(async()=>schema.parse(await read("practice",args))));
   registerLearning(server,allowed,(args,schema)=>result(async()=>schema.parse(args.op==="context" && args.scenario==="SESSION_RESUME"
-    ?await read("practice",{op:"context",scenario:"SESSION_RESUME"}):await read("learning",{},args))));
+    ?await read("practice",{op:"context",scenario:"SESSION_RESUME"}):await read(String(args.op).startsWith("batch")?"submission":"learning",{},args))));
   return server;
 }
 

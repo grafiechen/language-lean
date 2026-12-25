@@ -59,6 +59,22 @@ export function registerLearning(server:McpServer,allowed:string[],
       inputSchema:z.strictObject(write?{requestId:id,...input}:input),outputSchema:output
     },(args:Record<string,unknown>)=>invoke({op,...args},output));
   }
+  const group=z.object({groupId:z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),eventId:id});
+  const card=z.strictObject({kind:z.enum(["word","sentence"]),word:field(500),reading:field(1000),
+    meaning:field(500),example:field(1000).optional()});
+  const batch=z.object({requestId:id,sessionVersion:version.optional(),
+    status:z.enum(["PROCESSING","SAVED","FAILED","PARTIAL","NOT_RECORDED"]),
+    groups:z.array(z.object({groupId:z.string(),id:id.optional(),code:z.string().optional(),
+      status:z.enum(["PENDING","SAVED","FAILED","SUBMITTED"])})).max(20)});
+  const batchScopes=["sessions:read","sessions:write"];
+  tool("submit_study_batch","batchSubmit",batchScopes,
+    "按用户确认逐组保存活动、关联计划的任务或投递词句。每组独立 eventId。部分失败先核对回执，SUBMITTED 仍需网站确认。每个成功组推进一次会话版本。",
+    {sessionId:id,version,groups:z.array(z.discriminatedUnion("kind",[
+      group.extend({kind:z.literal("activity"),data:z.strictObject({date:day,type,minutes:event.minutes,note:event.note,...attached,version:version.optional()})}).strict(),
+      group.extend({kind:z.literal("task"),data:z.strictObject({planId:id,taskId:id,version,state:changed,reason:field(240)})}).strict(),
+      group.extend({kind:z.literal("inbox"),data:z.strictObject({items:z.array(card).min(1).max(100)})}).strict()
+    ])).min(1).max(20)},batch,true);
+  tool("get_study_batch","batchGet",batchScopes,"按当前连接原 requestId 查询逐组回执。PROCESSING 时用原请求重试，NOT_RECORDED 不代表其他连接未保存。",{requestId:id},batch);
   const studyState=z.enum(["ACTIVE","PAUSED","COMPLETED","ABANDONED"]);
   const scenario=z.enum(["DAILY_PLAN","DAILY_PRACTICE","VOCABULARY","GRAMMAR","LISTENING","SPEAKING","REVIEW","LEARNING_REPORT"]);
   const refs:Record<string,z.ZodType>={};
