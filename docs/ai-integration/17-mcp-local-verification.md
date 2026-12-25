@@ -64,3 +64,13 @@ AiOAuthIntegrationTest.verifyBatchRecovery 在隔离库给 ai_submission_event �
 Node SDK 通过 Spring 验证七组部分成功，含有效作答引用、跳过题 NOT_FOUND、缺评价权限 MISSING_SCOPE。另一连接读取会话摘要。内部网关另验评价成功、重复关联 CONFLICT 和同请求重试。网站排除作答后摘要为空，删除练习后关联清除。
 
 verifyBatchRecovery 现有九组。前两组仍为播客活动，后续是一组十个待确认词、五组作答引用和一组评价。测试通过 Spring 练习接口对同一词连续作答五次（一错四对），不直接插入作答。第二组回执写入时中断，首组已提交。两个并发重试都应得到 SAVED、版本 10，收件组为 SUBMITTED。再次回查与重放后，收件增加十条、引用增加五条、评价增加一条，作答总增量仍为五。整份 mobile_study 和旧版学习快照保持不变。中断点位于收件和评价写入之前。 H2 约束失败、临时 PostgreSQL 17 约束失败及写入 JVM 退出均验证通过。
+
+## 无聊天上下文的跨连接续练
+
+AiOAuthIntegrationTest.verifyColdResume 通过三个全新 Node 进程运行 tests/resume.mjs。进程只从标准输入取得网关端口、服务凭据和本次连接令牌。没有传递会话 ID、题号、版本、历史答案或上一进程输出。每次先调用 get_learning_context 的 SESSION_RESUME。
+
+1. 连接 one 在 START 时从候选开始，连续作答五次后退出，保留会话。
+2. 连接 two 收到 NEXT 和五次判定，重练第一题的词，出第六题后退出。
+3. 连接 one 收到 ANSWER，回答已有 PENDING 题并结束。再次读取返回 START，默认未结束会话列表为空。
+
+H2 与临时 PostgreSQL 17 均通过。数据库只增加一个练习会话，题数增量依次为 5、6、6。正式学习快照和旧表不变。PostgreSQL 联调另验只读工具描述与授权范围一致。以上使用本地 MCP HTTP 和合成账户，真实客户端删除聊天、重新授权及多设备操作仍需验收。

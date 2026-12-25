@@ -172,6 +172,36 @@ class AiOAuthIntegrationTest {
             .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))));
     }
 
+    private void runMcpClient(String script,String... clients) throws Exception {
+        var input=new java.util.ArrayList<Object>(List.of(port,serviceKey));
+        for(String client:clients) input.add(access.get(client));
+        var node=new ProcessBuilder("node","../mcp-server/tests/"+script).inheritIO()
+            .redirectInput(ProcessBuilder.Redirect.PIPE).start();
+        try {
+            try(var stdin=node.getOutputStream()) {
+                stdin.write(json.writeValueAsBytes(input));
+            }
+            assertTrue(node.waitFor(20,java.util.concurrent.TimeUnit.SECONDS),"MCP timed out");
+            assertEquals(0,node.exitValue());
+        } finally {
+            if(node.isAlive()) node.destroyForcibly();
+        }
+    }
+
+    private void verifyColdResume() throws Exception {
+        int count=rowCount("ai_practice_session");
+        int attempts=rowCount("ai_practice_attempt");
+        // Each process receives only its own connection, never prior IDs or conversation state.
+        runMcpClient("resume.mjs","one");
+        assertEquals(attempts+5,rowCount("ai_practice_attempt"));
+        runMcpClient("resume.mjs","two");
+        assertEquals(attempts+6,rowCount("ai_practice_attempt"));
+        runMcpClient("resume.mjs","one");
+        assertEquals(attempts+6,rowCount("ai_practice_attempt"));
+        assertEquals(count+1,rowCount("ai_practice_session"));
+        assertEquals(0,db.queryForObject("select count(*) from ai_practice_session where closed=false",Integer.class));
+    }
+
     private void verifyInboxRetry() throws Exception {
         var session=invokeGateway("two","learning",Map.of("op","studyStart","requestId",UUID.randomUUID(),"scenario","GRAMMAR"));
         var body=json.createObjectNode().put("op","batchSubmit").put("requestId",UUID.randomUUID().toString())
@@ -503,16 +533,7 @@ class AiOAuthIntegrationTest {
             .POST(HttpRequest.BodyPublishers.ofString("{}"))).statusCode());
         assertEquals(0,db.queryForObject("select count(*) from ai_practice_session",Integer.class));
         if (Boolean.getBoolean("ai.mcp.e2e")) {
-            var node = new ProcessBuilder("node","../mcp-server/tests/spring.mjs").inheritIO()
-                    .redirectInput(ProcessBuilder.Redirect.PIPE).start();
-            try (var stdin = node.getOutputStream()) {
-                stdin.write(json.writeValueAsBytes(List.of(port,serviceKey,access.get("one"),access.get("two"),access.get("reader"))));
-            }
-            if (!node.waitFor(20,java.util.concurrent.TimeUnit.SECONDS)) {
-                node.destroyForcibly();
-                fail("MCP timed out");
-            }
-            assertEquals(0,node.exitValue());
+            runMcpClient("spring.mjs","one","two","reader");
             assertEquals(backfill?5:4,db.queryForObject("select count(*) from ai_event",Integer.class));
             assertEquals(2,db.queryForObject("select count(*) from ai_session_link",Integer.class));
             assertEquals(4,db.queryForObject("select count(*) from ai_action_audit where action='activity' and outcome='SAVED'",Integer.class));
@@ -639,6 +660,7 @@ class AiOAuthIntegrationTest {
         verifyInboxRetry();
         verifyBatchRecovery(false);
         if(Boolean.getBoolean("ai.pg.test")) verifyBatchRecovery(true);
+        if(Boolean.getBoolean("ai.mcp.e2e")) verifyColdResume();
         assertEquals(saved,json.readTree(db.queryForObject("select payload from mobile_study where user_id=?",String.class,UUID.fromString(owner))));
         assertEquals(legacyBefore,legacySnapshot());
         verifyOtherAccount(submitted.get("batchId").asString(),requestedIds.getFirst());

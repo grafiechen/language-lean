@@ -231,6 +231,8 @@ try {
   assert.equal(report.source,'PLUGIN_ACTIVITIES');
   await tool(token,'get_learning_context',{scenario:'LEARNING_REPORT'},true);
   const limited=readCatalog.find(t=>t.name==='get_learning_context');
+  assert.match(limited.description,/只能查看练习进度/);
+  assert.doesNotMatch(limited.description,/DAILY_PLAN|LISTENING|LEARNING_REPORT/);
   assert.ok(!JSON.stringify(limited.inputSchema).includes('DAILY_PLAN'));
   const advise={requestId:randomUUID(),attemptId:first.attempt.attemptId,advice:'再练一次长短音。'};
   const assessment=await run('record_ai_assessment',advise);
