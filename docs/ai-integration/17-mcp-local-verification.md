@@ -45,4 +45,8 @@ PostgreSQL 17、H2 回归和 Node 测试通过。混合提交关联计划任务�
 
 AiOAuthIntegrationTest.verifyInboxRetry 使用同一账户的两个 OAuth 连接直接调用 Spring 内部网关。第一端在 GRAMMAR 会话提交 10 词 1 句，第二端以新请求编号、组名和最新会话版本重发同一事件。验证 reused=true、仅投递权限无法取得复用批次 ID、版本保持 2、相同请求重放一致、改译文返回 CONFLICT、待确认明细仍为 11 条。对比 mobile_study 全量快照与旧学习记录，均未变化。H2 回归、临时 PostgreSQL 17 全量迁移与联调通过。Node 测试覆盖协议及编译，以上跨连接用例未经过真实外部客户端。
 
-下一步在隔离测试库使第二组写入失败，核对第一组与回执同事务提交，第二组保持 PENDING。解除故障后以原请求重发，只补第二组。另做真实进程退出演练。历史 V34 收件仍按原连接原请求查询，勿以新事件编号重投。
+历史 V34 收件仍按原连接原请求查询，勿以新事件编号重投。
+
+## V35 批次中途失败恢复
+
+AiOAuthIntegrationTest.verifyBatchRecovery 在隔离库给 ai_submission_event 临时添加只拒绝第二组 UUID 的约束。提交 3 分钟和 4 分钟两组播客活动。第二组已执行活动写入，在保存事件回执时触发约束。ApiExceptionHandler 将数据库完整性异常转换为 HTTP 409。通过 batchGet 核对 PROCESSING、版本 2、第一组 SAVED、第二组 PENDING，逐个事件检查 ai_activity、ai_event、ai_session_link、ai_submission_event 四表，第一组各 1 行，第二组全为 0。finally 解除约束后原样重发，批次 SAVED、版本 3。再次读取和重放结果一致，四表每事件各 1 行。临时 PostgreSQL 17 与 H2 均通过。下一步需单独验证真实服务进程退出后的恢复。

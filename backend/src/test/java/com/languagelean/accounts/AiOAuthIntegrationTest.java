@@ -154,15 +154,19 @@ class AiOAuthIntegrationTest {
                 .header("X-AI-Access-Digest",AccountSecrets.digest(access.get(id))));
     }
     private tools.jackson.databind.JsonNode invokeGateway(String client,String route,Object body) throws Exception {
+        var response=gatewayResponse(client,route,body);
+        assertEquals(200,response.statusCode());
+        return json.readTree(response.body());
+    }
+
+    private HttpResponse<String> gatewayResponse(String client,String route,Object body) throws Exception {
         String token=access.get(client);
         var claims=com.nimbusds.jwt.SignedJWT.parse(token).getJWTClaimsSet();
-        var response=send(HttpRequest.newBuilder(uri("/internal/ai/v1/"+route))
+        return send(HttpRequest.newBuilder(uri("/internal/ai/v1/"+route))
             .header("Authorization","Bearer "+serviceKey).header("Content-Type","application/json")
             .header("X-AI-Connection",claims.getStringClaim("connection_id"))
             .header("X-AI-Access-Digest",AccountSecrets.digest(token))
             .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))));
-        assertEquals(200,response.statusCode());
-        return json.readTree(response.body());
     }
 
     private void verifyInboxRetry() throws Exception {
@@ -187,6 +191,43 @@ class AiOAuthIntegrationTest {
         body.put("requestId",UUID.randomUUID().toString());
         assertEquals("CONFLICT",invokeGateway("two","submission",body).at("/groups/0/code").asString());
         assertEquals(11,db.queryForObject("select count(*) from ai_inbox_item where proposal is not null",Integer.class));
+    }
+
+    private void verifyBatchRecovery() throws Exception {
+        var session=invokeGateway("two","learning",Map.of("op","studyStart","requestId",UUID.randomUUID(),"scenario","LEARNING_REPORT"));
+        UUID first=UUID.randomUUID(),second=UUID.randomUUID(),request=UUID.randomUUID();
+        String day=java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(1).toString();
+        var body=Map.of("op","batchSubmit","requestId",request,"sessionId",session.get("id").asString(),"version",1,
+            "groups",List.of(
+                Map.of("groupId","a","kind","activity","eventId",first,"data",Map.of("type","podcast","date",day,"minutes",3)),
+                Map.of("groupId","b","kind","activity","eventId",second,"data",Map.of("type","podcast","date",day,"minutes",4))));
+        var lookup=Map.of("op","batchGet","requestId",request);
+        // Fail after the activity write, before the second group receipt commits.
+        db.execute("alter table ai_submission_event add constraint test_interrupt check (event_id <> '"+second+"')");
+        try {
+            assertEquals(409,gatewayResponse("two","submission",body).statusCode());
+            var partial=invokeGateway("two","submission",lookup);
+            assertEquals("PROCESSING",partial.get("status").asString());
+            assertEquals(2,partial.get("sessionVersion").asInt());
+            assertEquals("SAVED",partial.at("/groups/0/status").asString());
+            assertEquals("PENDING",partial.at("/groups/1/status").asString());
+            verifyEventCounts(first,1);
+            verifyEventCounts(second,0);
+        } finally {
+            db.execute("alter table ai_submission_event drop constraint test_interrupt");
+        }
+        var recovered=invokeGateway("two","submission",body);
+        assertEquals("SAVED",recovered.get("status").asString());
+        assertEquals(3,recovered.get("sessionVersion").asInt());
+        assertEquals(recovered,invokeGateway("two","submission",lookup));
+        assertEquals(recovered,invokeGateway("two","submission",body));
+        verifyEventCounts(first,1);
+        verifyEventCounts(second,1);
+    }
+
+    private void verifyEventCounts(UUID event,int expected) {
+        for(String table:List.of("ai_activity","ai_event","ai_session_link","ai_submission_event"))
+            assertEquals(expected,db.queryForObject("select count(*) from "+table+" where event_id=?",Integer.class,event),table);
     }
 
     private void verifyOtherAccount(String batchId, String itemId) throws Exception {
@@ -522,6 +563,7 @@ class AiOAuthIntegrationTest {
         assertEquals(stored.get("undos"),saved.get("undos"));
         assertEquals(legacyBefore,legacySnapshot());
         verifyInboxRetry();
+        verifyBatchRecovery();
         assertEquals(saved,json.readTree(db.queryForObject("select payload from mobile_study where user_id=?",String.class,UUID.fromString(owner))));
         assertEquals(legacyBefore,legacySnapshot());
         verifyOtherAccount(submitted.get("batchId").asString(),requestedIds.getFirst());
