@@ -35,7 +35,7 @@ class AiOAuthIntegrationTest {
     @Autowired JdbcTemplate db;
     @Autowired tools.jackson.databind.ObjectMapper json;
     static final String secret = AccountSecrets.token();
-    static final String serviceKey = AccountSecrets.token();
+    static String serviceKey = AccountSecrets.token();
     final Map<String,String> access = new HashMap<>();
     static final String verifier = AccountSecrets.token();
     static final String resource = "https://mcp.example.com/mcp";
@@ -53,8 +53,11 @@ class AiOAuthIntegrationTest {
             properties.add("spring.flyway.enabled",()->true);
             properties.add("spring.sql.init.mode",()->"never");
         }
-        key=Files.createTempFile("test-jwk-", ".json");
-        Files.writeString(key,new com.nimbusds.jose.jwk.gen.RSAKeyGenerator(2048).keyID("test").generate().toJSONString());
+        properties.add("server.address",()->"127.0.0.1");
+        if(key==null) {
+            key=Files.createTempFile("test-jwk-", ".json");
+            Files.writeString(key,new com.nimbusds.jose.jwk.gen.RSAKeyGenerator(2048).keyID("test").generate().toJSONString());
+        }
         properties.add("app.oauth.key-file",key::toString);
         properties.add("app.mcp.service-key",()->serviceKey);
         int i=0;
@@ -70,7 +73,7 @@ class AiOAuthIntegrationTest {
     @org.junit.jupiter.api.AfterAll static void clean() throws Exception {if (key != null) Files.deleteIfExists(key);}
     HttpClient browser=HttpClient.newBuilder().cookieHandler(new CookieManager(null,CookiePolicy.ACCEPT_ALL)).build();
     String owner;
-    URI uri(String path){return URI.create("http://localhost:"+port+path);}
+    URI uri(String path){return URI.create("http://127.0.0.1:"+port+path);}
     String enc(String value){return URLEncoder.encode(value,StandardCharsets.UTF_8);}
     HttpResponse<String> send(HttpRequest.Builder b)throws Exception{
         return browser.send(b.build(),HttpResponse.BodyHandlers.ofString());
@@ -159,7 +162,7 @@ class AiOAuthIntegrationTest {
         return json.readTree(response.body());
     }
 
-    private HttpResponse<String> gatewayResponse(String client,String route,Object body) throws Exception {
+    HttpResponse<String> gatewayResponse(String client,String route,Object body) throws Exception {
         String token=access.get(client);
         var claims=com.nimbusds.jwt.SignedJWT.parse(token).getJWTClaimsSet();
         return send(HttpRequest.newBuilder(uri("/internal/ai/v1/"+route))
@@ -193,8 +196,8 @@ class AiOAuthIntegrationTest {
         assertEquals(11,db.queryForObject("select count(*) from ai_inbox_item where proposal is not null",Integer.class));
     }
 
-    private void verifyBatchRecovery() throws Exception {
-        var session=invokeGateway("two","learning",Map.of("op","studyStart","requestId",UUID.randomUUID(),"scenario","LEARNING_REPORT"));
+    private void verifyBatchRecovery(boolean crash) throws Exception {
+        var session=invokeGateway("two","learning",Map.of("op","studyStart","requestId",UUID.randomUUID(),"scenario",crash?"SPEAKING":"LEARNING_REPORT"));
         UUID first=UUID.randomUUID(),second=UUID.randomUUID(),request=UUID.randomUUID();
         String day=java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(1).toString();
         var body=Map.of("op","batchSubmit","requestId",request,"sessionId",session.get("id").asString(),"version",1,
@@ -203,20 +206,35 @@ class AiOAuthIntegrationTest {
                 Map.of("groupId","b","kind","activity","eventId",second,"data",Map.of("type","podcast","date",day,"minutes",4))));
         var lookup=Map.of("op","batchGet","requestId",request);
         // Fail after the activity write, before the second group receipt commits.
-        db.execute("alter table ai_submission_event add constraint test_interrupt check (event_id <> '"+second+"')");
-        try {
-            assertEquals(409,gatewayResponse("two","submission",body).statusCode());
-            var partial=invokeGateway("two","submission",lookup);
-            assertEquals("PROCESSING",partial.get("status").asString());
-            assertEquals(2,partial.get("sessionVersion").asInt());
-            assertEquals("SAVED",partial.at("/groups/0/status").asString());
-            assertEquals("PENDING",partial.at("/groups/1/status").asString());
-            verifyEventCounts(first,1);
-            verifyEventCounts(second,0);
-        } finally {
-            db.execute("alter table ai_submission_event drop constraint test_interrupt");
+        if(crash) {
+            BatchCrashWorker.interrupt(db,second,key,serviceKey,access.get("two"),json.writeValueAsString(body));
+        } else {
+            db.execute("alter table ai_submission_event add constraint test_interrupt check (event_id <> '"+second+"')");
+            try {
+                assertEquals(409,gatewayResponse("two","submission",body).statusCode());
+            } finally {
+                db.execute("alter table ai_submission_event drop constraint test_interrupt");
+            }
         }
-        var recovered=invokeGateway("two","submission",body);
+        var partial=invokeGateway("two","submission",lookup);
+        assertEquals("PROCESSING",partial.get("status").asString());
+        assertEquals(2,partial.get("sessionVersion").asInt());
+        assertEquals("SAVED",partial.at("/groups/0/status").asString());
+        assertEquals("PENDING",partial.at("/groups/1/status").asString());
+        verifyEventCounts(first,1);
+        verifyEventCounts(second,0);
+        tools.jackson.databind.JsonNode recovered;
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var start=new java.util.concurrent.CyclicBarrier(2);
+            java.util.concurrent.Callable<tools.jackson.databind.JsonNode> retry=()->{
+                start.await(10,java.util.concurrent.TimeUnit.SECONDS);
+                return invokeGateway("two","submission",body);
+            };
+            var left=pool.submit(retry);
+            var right=pool.submit(retry);
+            recovered=left.get(30,java.util.concurrent.TimeUnit.SECONDS);
+            assertEquals(recovered,right.get(30,java.util.concurrent.TimeUnit.SECONDS));
+        }
         assertEquals("SAVED",recovered.get("status").asString());
         assertEquals(3,recovered.get("sessionVersion").asInt());
         assertEquals(recovered,invokeGateway("two","submission",lookup));
@@ -563,7 +581,8 @@ class AiOAuthIntegrationTest {
         assertEquals(stored.get("undos"),saved.get("undos"));
         assertEquals(legacyBefore,legacySnapshot());
         verifyInboxRetry();
-        verifyBatchRecovery();
+        verifyBatchRecovery(false);
+        if(Boolean.getBoolean("ai.pg.test")) verifyBatchRecovery(true);
         assertEquals(saved,json.readTree(db.queryForObject("select payload from mobile_study where user_id=?",String.class,UUID.fromString(owner))));
         assertEquals(legacyBefore,legacySnapshot());
         verifyOtherAccount(submitted.get("batchId").asString(),requestedIds.getFirst());

@@ -35,11 +35,11 @@ PostgreSQL 17 全部 32 个迁移、Node SDK 测试、H2 回归通过。跨连�
 
 ## V34 分组回执
 
-PostgreSQL 17、H2 回归和 Node 测试通过。混合提交关联计划任务、7 分钟活动、未授权教材关联和未来日期活动，依次得到 SAVED、SAVED、MISSING_SCOPE 和 INVALID_ARGUMENT，批次 PARTIAL，会话版本从 1 到 3。相同请求重放、原连接回查均得到相同结果，跨连接回查 NOT_RECORDED，改组数重放失败。核对计划版本、活动事件、审计和关联数未重复增加。批量收件与真实中断恢复仍需单独验证。
+PostgreSQL 17、H2 回归和 Node 测试通过。混合提交关联计划任务、7 分钟活动、未授权教材关联和未来日期活动，依次得到 SAVED、SAVED、MISSING_SCOPE 和 INVALID_ARGUMENT，批次 PARTIAL，会话版本从 1 到 3。相同请求重放、原连接回查均得到相同结果，跨连接回查 NOT_RECORDED，改组数重放失败。核对计划版本、活动事件、审计和关联数未重复增加。批量收件和中断恢复见下方 V35 验证。
 
 ## 剩余验收
 
-仍需按十二个场景完成跨日、进程中断恢复、长期重测、分维度证据等验证。测试中使用本机 JWKS，真实代理、远程密钥轮换、Inspector、浏览器端授权与手机实测仍待验证。尚未逐工具比较旧版学习表和 FSRS 全部字段。发布条件见[开发路线](09-development-roadmap.md)。
+仍需按十二个场景完成跨日、混合批次中断恢复、长期重测、分维度证据等验证。测试中使用本机 JWKS，真实代理、远程密钥轮换、Inspector、浏览器端授权与手机实测仍待验证。尚未逐工具比较旧版学习表和 FSRS 全部字段。发布条件见[开发路线](09-development-roadmap.md)。
 
 ## V35 跨连接批量收件
 
@@ -49,4 +49,12 @@ AiOAuthIntegrationTest.verifyInboxRetry 使用同一账户的两个 OAuth 连接
 
 ## V35 批次中途失败恢复
 
-AiOAuthIntegrationTest.verifyBatchRecovery 在隔离库给 ai_submission_event 临时添加只拒绝第二组 UUID 的约束。提交 3 分钟和 4 分钟两组播客活动。第二组已执行活动写入，在保存事件回执时触发约束。ApiExceptionHandler 将数据库完整性异常转换为 HTTP 409。通过 batchGet 核对 PROCESSING、版本 2、第一组 SAVED、第二组 PENDING，逐个事件检查 ai_activity、ai_event、ai_session_link、ai_submission_event 四表，第一组各 1 行，第二组全为 0。finally 解除约束后原样重发，批次 SAVED、版本 3。再次读取和重放结果一致，四表每事件各 1 行。临时 PostgreSQL 17 与 H2 均通过。下一步需单独验证真实服务进程退出后的恢复。
+AiOAuthIntegrationTest.verifyBatchRecovery 在隔离库给 ai_submission_event 临时添加只拒绝第二组 UUID 的约束。提交 3 分钟和 4 分钟两组播客活动。第二组已执行活动写入，在保存事件回执时触发约束。ApiExceptionHandler 将数据库完整性异常转换为 HTTP 409。通过 batchGet 核对 PROCESSING、版本 2、第一组 SAVED、第二组 PENDING，逐个事件检查 ai_activity、ai_event、ai_session_link、ai_submission_event 四表，第一组各 1 行，第二组全为 0。finally 解除约束后原样重发，批次 SAVED、版本 3。再次读取和重放结果一致，四表每事件各 1 行。临时 PostgreSQL 17 与 H2 均通过。
+
+## V35 服务进程中断恢复
+
+执行 mcp-server/tests/postgres.ps1 时，AiOAuthIntegrationTest.verifyBatchRecovery(true) 额外启动 BatchCrashWorker 独立 JVM。它启动完整 Spring 测试服务，连接同一临时 PostgreSQL，通过本机 HTTP 提交两组活动。服务密钥、合成账户访问令牌和请求通过标准输入传递。测试进程共享同一个临时签名密钥文件。生产代码没有故障开关。
+
+测试库的触发器只在指定的第二组插入 ai_submission_event 时等待事务级咨询锁。父进程观察到 pg_locks 中对应锁的等待者才强制终止该子 JVM，确认退出后释放锁，删除触发器和测试函数。未到达等待点或子进程提前退出都会导致测试失败。
+
+仍运行的另一 Spring 实例用同一连接查询回执，得到 PROCESSING、SAVED、PENDING 和版本 2。按前节四表核对第一组均有一条、第二组均为零。两个工作线程在同一屏障释放后同时发送原请求，均得到相同的 SAVED 回执和版本 3，两组在每张表中均各有一行。覆盖单一写入实例异常终止和另一实例接管。整套服务冷启动、数据库停机、真实客户端断网、混合题目和评价的恢复仍待验证。
