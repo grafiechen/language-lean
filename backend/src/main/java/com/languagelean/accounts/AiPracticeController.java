@@ -115,6 +115,16 @@ class AiPracticeController {
         UUID owner=access.owner().userId();
         var denied=new ResponseStatusException(HttpStatus.FORBIDDEN);
         if(!access.scopes().contains("practice:read")) throw denied;
+        Set<String> readFields=switch(op) {
+            case "weak" -> Set.of("op");
+            case "candidates" -> Set.of("op","offset","revision");
+            case "context" -> Set.of("op","scenario");
+            case "history","resume" -> Set.of("op","sessionId");
+            case "status" -> Set.of("op","requestId");
+            default -> null;
+        };
+        if(readFields!=null && !readFields.containsAll(command.keySet())) throw invalid();
+        if(op.equals("context") && !"SESSION_RESUME".equals(command.getOrDefault("scenario","SESSION_RESUME"))) throw invalid();
         if(op.equals("weak")) {
             var counts=new HashMap<Target,int[]>();
             db.query("""

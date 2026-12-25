@@ -15,6 +15,12 @@
 
 Node 工具测试、临时 PostgreSQL 17 全迁移联调及 H2 回归均已通过。五项计划有两项完成，按次日截止日查出三项未结并预览前两项，按计划前一天查询为空。EP7 完成泛听后 LISTENING 返回精听。随后分别增加一条未填分钟和一条零分钟的活动，LEARNING_REPORT 返回三次活动、已知 12 分钟、一次时长未知。未授权计划读取的连接不在输入枚举中看到 DAILY_PLAN。未执行真实客户端聊天删除测试。
 
+## P0-A 内部请求与旧版复习隔离
+
+- 真实授权连接直接请求 Spring learning，活动命令分别夹带 ownerId、rating、due、interval、stability 和 difficulty 时返回 400。创建计划时将评分对象塞进任务列表也返回 400。活动、计划版本和学习回执表均未增加记录。
+- practice 的 weak、context、history、resume、candidates、status 携带 rating 时返回 400。该测试绕过 Node，验证 Spring 自己拒绝额外字段。
+- 仅在临时 PostgreSQL 中建立个人词条、带稳定度和难度的旧版学习卡及一条 GOOD 事件。按账户序列化 user_learning_item 和 learning_review_event 的完整行，断言基线两行。执行 MCP 联调和网页练习管理后比较一次，网页确认词句后再比较一次，两个检查点均与基线相同。尚未逐工具检查中间状态，也未实测旧版调度器重算。
+
 ## 剩余验收
 
 仍需按十二个场景完成跨日、进程中断恢复、长期重测、分维度证据等验证。测试中使用本机 JWKS，真实代理、远程密钥轮换、Inspector、浏览器端授权与手机实测仍待验证。尚未逐工具比较旧版学习表和 FSRS 全部字段。发布条件见[开发路线](09-development-roadmap.md)。

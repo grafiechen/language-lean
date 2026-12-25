@@ -86,6 +86,24 @@ class AiLearningController {
         var owner=access.owner().userId();
         var denied=new ResponseStatusException(HttpStatus.FORBIDDEN);
         if(!access.scopes().containsAll(scopes)) throw denied;
+        Set<String> fields=switch(op) {
+            case "profile" -> Set.of("op");
+            case "context" -> Set.of("op","scenario","date","offset");
+            case "receipt" -> Set.of("op","requestId");
+            case "plans" -> Set.of("op","planId","offset");
+            case "resources","assessments" -> Set.of("op","offset");
+            case "resource" -> Set.of("op","resourceId");
+            case "progress" -> Set.of("op","planId");
+            case "history" -> Set.of("op","from","to","offset");
+            case "savePlan" -> Set.of("op","requestId","title","date","tasks");
+            case "createResource" -> Set.of("op","requestId","title","type","stages");
+            case "task" -> Set.of("op","requestId","planId","taskId","version","state","reason");
+            case "activity" -> Set.of("op","requestId","eventId","date","type","minutes","note",
+                "resourceId","completedStages","version");
+            case "assess" -> Set.of("op","requestId","attemptId","advice");
+            default -> throw bad();
+        };
+        if(!fields.containsAll(body.propertyNames())) throw bad();
         if(op.equals("activity") && body.has("resourceId") && !access.scopes().contains("resources:read")) throw denied;
         if(op.equals("activity") && body.has("completedStages") && !access.scopes().contains("resources:write")) throw denied;
         if(!WRITES.contains(op)) return switch(op) {

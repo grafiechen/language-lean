@@ -203,6 +203,39 @@ class AiOAuthIntegrationTest {
         access.clear();
         access.putAll(originalAccess);
     }
+    private void seedLegacyReview() {
+        UUID user=UUID.fromString(owner), entry=UUID.randomUUID(), item=UUID.randomUUID(),
+            epoch=UUID.randomUUID(), event=UUID.randomUUID();
+        String state="{\"stability\":3.25,\"difficulty\":4.5}";
+        db.update("""
+            insert into personal_custom_entry(id,user_id,language_code,script_code,written,normalized_written_key,
+                content_json,created_at,updated_at)
+            values(?,?,'ja','Jpan','空','空','{}',current_timestamp,current_timestamp)
+            """,entry,user);
+        db.update("""
+            insert into user_learning_item(id,user_id,personal_custom_entry_id,progress_epoch,fsrs_state,
+                review_count,last_review_event_id,last_reviewed_at,next_review_at,created_at,updated_at)
+            values(?,?,?,?,?,1,?,current_timestamp,current_timestamp+interval '3 days',current_timestamp,current_timestamp)
+            """,item,user,entry,epoch,state,event);
+        db.update("""
+            insert into learning_review_event(id,user_id,learning_item_id,attempt_id,progress_epoch,base_version,
+                completed_at,received_at,final_rating,submission_json,state_before,state_after,
+                scheduler_configuration,algorithm_version,next_review_at)
+            select ?,user_id,id,?,progress_epoch,'0',last_reviewed_at,current_timestamp,'GOOD','{}','{}',
+                fsrs_state,'{}','fixture',next_review_at from user_learning_item where id=?
+            """,event,UUID.randomUUID(),item);
+    }
+
+    private List<String> legacySnapshot() {
+        if(!Boolean.getBoolean("ai.pg.test")) return List.of();
+        var rows=db.queryForList("""
+            select row_to_json(t)::text from user_learning_item t where user_id=?
+            union all select row_to_json(e)::text from learning_review_event e where user_id=? order by 1
+            """,String.class,UUID.fromString(owner),UUID.fromString(owner));
+        assertEquals(2,rows.size());
+        return rows;
+    }
+
     @Test void flow()throws Exception{
         if (!Boolean.getBoolean("ai.pg.test")) {
             var migrations=new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator();
@@ -247,6 +280,8 @@ class AiOAuthIntegrationTest {
         assertEquals(1,initialData.get("items").size());
         assertEquals("个人生词",initialData.get("items").get(0).get("deck").asString());
         assertEquals(0,initialData.get("reviews").size());
+        if(Boolean.getBoolean("ai.pg.test")) seedLegacyReview();
+        var legacyBefore=legacySnapshot();
         UUID revision=UUID.randomUUID();
         String snapshot="""
             {"schemaVersion":"mobile-1","decks":["受限词单"],"items":[
@@ -275,6 +310,26 @@ class AiOAuthIntegrationTest {
         String reader=connect("reader");
         String practicePath="/internal/ai/v1/practice";
         var claims=com.nimbusds.jwt.SignedJWT.parse(access.get("reader")).getJWTClaimsSet();
+        var writerClaims=com.nimbusds.jwt.SignedJWT.parse(access.get("two")).getJWTClaimsSet();
+        var direct=HttpRequest.newBuilder(uri("/internal/ai/v1/learning"))
+            .header("Authorization","Bearer "+serviceKey).header("Content-Type","application/json")
+            .header("X-AI-Connection",writerClaims.getStringClaim("connection_id"))
+            .header("X-AI-Access-Digest",AccountSecrets.digest(access.get("two")));
+        for(String field:List.of("ownerId","rating","due","interval","stability","difficulty")) {
+            String raw=json.writeValueAsString(Map.of("op","activity","eventId",UUID.randomUUID(),
+                "requestId",UUID.randomUUID(),"date","2025-01-01","type","podcast",field,1));
+            assertEquals(400,send(direct.POST(HttpRequest.BodyPublishers.ofString(raw))).statusCode(),field);
+        }
+        String nested=json.writeValueAsString(Map.of("op","savePlan","requestId",UUID.randomUUID(),
+            "date","2025-01-01","title","test","tasks",List.of(Map.of("rating",4))));
+        assertEquals(400,send(direct.POST(HttpRequest.BodyPublishers.ofString(nested))).statusCode());
+        assertEquals(0,db.queryForObject("select count(*) from ai_activity",Integer.class));
+        assertEquals(0,db.queryForObject("select count(*) from ai_learning_version",Integer.class));
+        assertEquals(0,db.queryForObject("select count(*) from ai_learning_receipt",Integer.class));
+        for(String op:List.of("weak","context","history","resume","candidates","status")) {
+            String raw=json.writeValueAsString(op.equals("status")?Map.of("op",op,"rating","4","requestId",UUID.randomUUID()):Map.of("op",op,"rating","4"));
+            assertEquals(400,send(direct.uri(uri(practicePath)).POST(HttpRequest.BodyPublishers.ofString(raw))).statusCode(),op);
+        }
         var readOnly=HttpRequest.newBuilder(uri(practicePath)).header("Authorization","Bearer "+serviceKey)
                 .header("X-AI-Connection",claims.getStringClaim("connection_id"))
                 .header("X-AI-Access-Digest",AccountSecrets.digest(access.get("reader")))
@@ -319,6 +374,7 @@ class AiOAuthIntegrationTest {
             assertEquals(0,db.queryForObject("select count(*) from ai_practice_attempt",Integer.class));
             assertEquals(0,db.queryForObject("select count(*) from ai_reading_assessment",Integer.class));
         }
+        assertEquals(legacyBefore,legacySnapshot());
         var stored=(tools.jackson.databind.node.ObjectNode)json.readTree(db.queryForObject(
             "select payload from mobile_study where user_id=?",String.class,UUID.fromString(owner)));
         if(Boolean.getBoolean("ai.mcp.e2e")) {
@@ -390,6 +446,7 @@ class AiOAuthIntegrationTest {
         assertEquals(stored.get("items").get(3).get("disabledModes"),original.get("disabledModes"));
         assertEquals(stored.get("reviews"),saved.get("reviews"));
         assertEquals(stored.get("undos"),saved.get("undos"));
+        assertEquals(legacyBefore,legacySnapshot());
         verifyOtherAccount(submitted.get("batchId").asString(),requestedIds.getFirst());
         assertEquals(200,post("/oauth2/revoke","token="+enc(reader),"reader").statusCode());
         String path="/api/v1/oauth/connections";
