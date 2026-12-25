@@ -191,6 +191,12 @@ class AiOAuthIntegrationTest {
                 String body=json.writeValueAsString(Map.of("op",kind.equals("plan")?"plans":"resource",kind+"Id",otherId));
                 assertEquals(404,send(learning.POST(HttpRequest.BodyPublishers.ofString(body))).statusCode());
             }
+            var foreignSession=db.queryForObject("select id from ai_study_session where owner_id=? and state='COMPLETED'",
+                UUID.class,UUID.fromString(originalOwner));
+            for(var cmd:List.of(Map.of("op","studyList","sessionId",foreignSession),
+                    Map.of("op","studyChange","sessionId",foreignSession,"action","RESUME","version",4,"requestId",UUID.randomUUID()))) {
+                assertEquals(404,send(learning.POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(cmd)))).statusCode());
+            }
             var requestId=db.queryForObject("select request_id from ai_learning_receipt limit 1",UUID.class);
             String body=json.writeValueAsString(Map.of("op","receipt","requestId",requestId));
             assertEquals("NOT_RECORDED",json.readTree(send(learning.POST(HttpRequest.BodyPublishers.ofString(body))).body())
@@ -261,7 +267,8 @@ class AiOAuthIntegrationTest {
                 UUID.fromString(owner),legacyEvent,json.writeValueAsString(Map.of(
                     "date","2020-01-01","eventId",legacyEvent,"type","podcast","minutes",10)));
             new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
-                new org.springframework.core.io.ClassPathResource("db/migration/V31__ai_events.sql"))
+                new org.springframework.core.io.ClassPathResource("db/migration/V31__ai_events.sql"),
+                new org.springframework.core.io.ClassPathResource("db/migration/V32__ai_study_sessions.sql"))
                 .execute(Objects.requireNonNull(db.getDataSource()));
             assertEquals(1,db.queryForObject("""
                 select count(*) from ai_event e join ai_activity a on e.owner_id=a.owner_id and e.event_id=a.event_id

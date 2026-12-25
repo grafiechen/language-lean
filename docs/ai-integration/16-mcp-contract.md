@@ -1,6 +1,13 @@
 # MCP 本地试点合同
 
-本页记录可执行版本。早期矩阵是目标设计。当前共 31 个工具，含额外的 present_practice_question。实际可见工具取客户端令牌与当前有效授权的交集。逐项权限由 Spring 再次核验。站点登录、MCP、Sites 使用各自的认证通道。主仓提供服务，公开插件仓只依赖 HTTPS 入口和下列工具。
+本页记录可执行版本。早期矩阵是目标设计。当前共 34 个工具，含额外的 present_practice_question。实际可见工具取客户端令牌与当前有效授权的交集。逐项权限由 Spring 再次核验。站点登录、MCP、Sites 使用各自的认证通道。主仓提供服务，公开插件仓只依赖 HTTPS 入口和下列工具。
+
+## 通用会话
+
+- start_study_session 需 sessions:write，传 requestId、scenario 和可选 planId、resourceId。关联计划需 plans:read，关联教材需 resources:read。场景为 DAILY_PLAN、DAILY_PRACTICE、VOCABULARY、GRAMMAR、LISTENING、SPEAKING、REVIEW 或 LEARNING_REPORT。同账户相同场景与关联 ID 组合只允许一条未结束会话。
+- get_study_session 需 sessions:read。默认列出进行中或暂停的会话，按最近更新时间分页，每页 10 条，offset 从 0 开始。可按 state 筛选或单独指定 sessionId。未授权计划或教材读取时隐藏相应 ID。
+- change_study_session 需 sessions:read、sessions:write，传 requestId、sessionId、version、action。PAUSE 从 ACTIVE 转 PAUSED，RESUME 反向恢复，COMPLETE 和 ABANDON 分别转入 COMPLETED 和 ABANDONED 终态。写入返回 id、version、state、requestId、status。旧版本冲突时重新查详情。相同请求重试返回原回执，不能据此推断最新版本。
+- V32 仅负责会话生命周期和计划、教材引用。完成会话不自动完成任务、阶段或单独的汉字读音练习。关联活动、待办和批量保存尚待实现。当前 SESSION_RESUME 仍仅恢复读音练习，通用会话需显式调用 get_study_session。
 
 ## 跨会话恢复
 
@@ -42,7 +49,7 @@ get_learning_context 需要 learning:read。工具发现仅列出当前令牌有
 
 ## 辅助学习写入回执
 
-get_learning_receipt 使用 learning:read，输入原 requestId。查询仅限原授权连接，并检查原操作所需权限。SAVED 返回 operation、id 和适用时的 version，仅代表提交时的结果。后续状态以对应查询工具为准。operation 取 savePlan、task、createResource、activity 或 assess。
+get_learning_receipt 使用 learning:read，输入原 requestId。查询仅限原授权连接，并检查原操作所需权限。SAVED 返回 operation、id 和适用时的 version，仅代表提交时的结果。后续状态以对应查询工具为准。operation 取 studyStart、studyChange、savePlan、task、createResource、activity 或 assess。
 
 NOT_RECORDED 表示当前连接查不到该回执。切换客户端、删除练习或并发写入尚未提交时都可能出现。UNAVAILABLE 表示旧回执缺少可核验的操作类型。两者均应先查对应列表或历史，避免换编号重复写入。活动重试同时保留 eventId 和 requestId。收件箱继续按 batchId 调用 get_inbox_status。
 

@@ -16,14 +16,14 @@ Get-ChildItem backend/src/main/java/com/languagelean/accounts/Ai*.java
 Get-ChildItem mcp-server/src,mcp-server/tests
 ~~~
 
-至少应有 AiOAuthConfiguration、AiOAuthFilter、AiAuthorizations、AiConnectionController、AiReadGateway、AiReviewController、AiInboxController、AiPracticeController、AiLearningController，V26–V31，AiOAuthIntegrationTest，mcp-server，compose.oauth.yml，compose.mcp.yml，AiConnections.vue 和 PluginInbox.vue。检查修改过的 pom、登录、StudyPage、nginx 和安全配置。若缺失，先定位正确工作树。不要按旧文档从零生成第二套服务。
+至少应有 AiOAuthConfiguration、AiOAuthFilter、AiAuthorizations、AiConnectionController、AiReadGateway、AiReviewController、AiInboxController、AiPracticeController、AiLearningController，V26–V32，AiOAuthIntegrationTest，mcp-server，compose.oauth.yml，compose.mcp.yml，AiConnections.vue 和 PluginInbox.vue。检查修改过的 pom、登录、StudyPage、nginx 和安全配置。若缺失，先定位正确工作树。不要按旧文档从零生成第二套服务。
 
 ## 信息优先级
 
 1. 用户最新明确决定和仓库 AGENTS 指令。当前先完成交接设计，后续开发优先 MCP。原任务书最后一章的 Phase 0 是当时的阶段要求，后续已开展本地开发。部署、审核和公开发布另行授权。
 2. [原始任务书](original-brief.md)保留目标、六个闭环、原始验收场景和提交材料。第八章有 26 项逻辑能力，另含会话补充需求。工具数量不能证明闭环完成。
 3. 实际代码、迁移和测试决定现状。[16 当前合同](16-mcp-contract.md)、[17 验收记录](17-mcp-local-verification.md)说明已落地边界。[18 详细设计](18-implementation-spec.md)、[19 实施与验收](19-delivery-plan.md)描述接下来的工作。发生偏差时先实测并修订文档。
-4. 早期方案是设计参考。尤其不要照旧表名重复创建 V26–V31 已实现的表，也不要把原型发布为正式版。
+4. 早期方案是设计参考。尤其不要照旧表名重复创建 V26–V32 已实现的表，也不要把原型发布为正式版。
 
 ## 资料索引
 

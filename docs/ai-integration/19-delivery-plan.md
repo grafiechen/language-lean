@@ -25,6 +25,8 @@
 
 - V31 已创建 ai_event 和 ai_action_audit，先覆盖 activity。AiActivityService 复用 AiLearningVersions，AiEventService 要求外层事务。事件以 owner_id、kind、event_id 为复合主键。旧数据只回填可核验的标识、日期和接收时间。审计目前只登记成功保存，不含业务内容。后续需补其他模块、失败审计、清理策略和密钥版本轮换，不能重复建 A 表。
 
+- V32 已创建 ai_study_session。AiStudySessions 处理开始、查看、暂停、继续和终态。后续继续实现 B 的事件关联与待办，C 的批次占位需另加迁移。保留当前 active_key 唯一约束。
+
 ## 2. 增量迁移设计
 
 以下编号为当前建议，开工前检查最新 Flyway 历史。只新增迁移，已执行脚本不可改。主库使用 PostgreSQL，H2 快速测试需同步更新资源加载。现有 AiOAuthIntegrationTest 在 H2 显式加载 V28–V30，再写入历史活动并运行 V31，PG 运行完整 Flyway。新增表需要兼顾测试数据、账户删除和撤销后保留语义。

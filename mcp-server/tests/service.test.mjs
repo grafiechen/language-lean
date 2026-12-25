@@ -99,7 +99,7 @@ test('OAuth and MCP over HTTP',async t=>{
   const current=[...users.values()].at(-1);
   current.scopes=granted;
   const catalog=(await list(full)).body.result.tools;
-  assert.equal(new Set(catalog.map(t=>t.name)).size,31);
+  assert.equal(new Set(catalog.map(t=>t.name)).size,34);
   const fullClient=new Client({name:'plugin-full-contract',version:'1.0.0'});
   try {
     await fullClient.connect(new StreamableHTTPClientTransport(new URL('http://127.0.0.1:'+server.address().port+'/mcp'),

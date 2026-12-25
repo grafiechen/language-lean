@@ -59,10 +59,23 @@ export function registerLearning(server:McpServer,allowed:string[],
       inputSchema:z.strictObject(write?{requestId:id,...input}:input),outputSchema:output
     },(args:Record<string,unknown>)=>invoke({op,...args},output));
   }
+  const studyState=z.enum(["ACTIVE","PAUSED","COMPLETED","ABANDONED"]);
+  const scenario=z.enum(["DAILY_PLAN","DAILY_PRACTICE","VOCABULARY","GRAMMAR","LISTENING","SPEAKING","REVIEW","LEARNING_REPORT"]);
+  const refs:Record<string,z.ZodType>={};
+  if(allowed.includes("plans:read"))refs.planId=id.optional();
+  if(allowed.includes("resources:read"))refs.resourceId=id.optional();
+  const studyReceipt=receipt.extend({state:studyState,version});
+  tool("start_study_session","studyStart",["sessions:write"],"新建跨客户端学习会话。先查未结束会话，按授权可关联计划和教材。不会创建读音题或完成任务。",
+    {scenario,...refs},studyReceipt,true);
+  tool("get_study_session","studyList",["sessions:read"],"查询跨端学习会话，默认显示进行中和暂停的会话，每页10条。按 sessionId 读取时不传状态或分页。按授权返回计划与教材引用。",
+    {sessionId:id.optional(),state:studyState.optional(),...page},
+    list(z.object({sessionId:id,scenario,state:studyState,version,updatedAt:z.iso.datetime(),...refs})));
+  tool("change_study_session","studyChange",["sessions:read","sessions:write"],"暂停、恢复、完成或放弃跨端会话。完成与放弃不可撤回，不改变关联任务、教材或单独的读音练习。",
+    {sessionId:id,version,action:z.enum(["PAUSE","RESUME","COMPLETE","ABANDON"])},studyReceipt,true);
   tool("get_learning_receipt","receipt",["learning:read"],
     "按原 requestId 查询当前连接的计划、任务、教材、活动或评价回执。NOT_RECORDED 仅限本连接，UNAVAILABLE 表示旧回执无法核验。请核对历史，勿换编号重复提交。",
     {requestId:id},z.object({requestId:id,status:z.enum(["SAVED","NOT_RECORDED","UNAVAILABLE"]),
-      operation:z.enum(["savePlan","task","createResource","activity","assess"]).optional(),id:id.optional(),version:version.optional()}));
+      operation:z.enum(["studyStart","studyChange","savePlan","task","createResource","activity","assess"]).optional(),id:id.optional(),version:version.optional()}));
   tool("get_learning_profile","profile",["profile:read"],"查询已同步的日语学习时区和已配置的每日额度。",{},
     z.object({language:z.literal("ja"),timezone:z.string(),quotas:z.object({
       words:z.int().optional(),sentences:z.int().optional(),wordCards:z.int().optional(),sentenceCards:z.int().optional()

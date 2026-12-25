@@ -23,8 +23,12 @@ class AiLearningController {
     private final JdbcTemplate db;
     private final ObjectMapper json;
     private final AiLearningVersions versions;
+    private final AiStudySessions study;
     private final AiActivityService activities;
     private static final Map<String,Set<String>> REQUIRED=Map.ofEntries(
+        Map.entry("studyList",Set.of("sessions:read")),
+        Map.entry("studyStart",Set.of("sessions:write")),
+        Map.entry("studyChange",Set.of("sessions:read","sessions:write")),
         Map.entry("context",Set.of("learning:read")),
         Map.entry("receipt",Set.of("learning:read")),
         Map.entry("profile",Set.of("profile:read")),
@@ -40,10 +44,11 @@ class AiLearningController {
         Map.entry("assess",Set.of("assessment:write","practice:read")),
         Map.entry("assessments",Set.of("assessment:read","practice:read"))
     );
-    private static final Set<String> WRITES=Set.of("savePlan","task","createResource","activity","assess");
+    private static final Set<String> WRITES=Set.of("studyStart","studyChange","savePlan","task","createResource","activity","assess");
 
     AiLearningController(AiReadGateway gateway,MobileStudyController mobile,JdbcTemplate db,ObjectMapper json,
-                         AiLearningVersions versions,AiActivityService activities) {
+                         AiLearningVersions versions,AiActivityService activities,AiStudySessions study) {
+        this.study=study;
         this.versions=versions;
         this.activities=activities;
         this.gateway=gateway;
@@ -63,6 +68,9 @@ class AiLearningController {
         var denied=new ResponseStatusException(HttpStatus.FORBIDDEN);
         if(!access.scopes().containsAll(scopes)) throw denied;
         Set<String> fields=switch(op) {
+            case "studyList" -> Set.of("op","sessionId","state","offset");
+            case "studyStart" -> Set.of("op","requestId","scenario","planId","resourceId");
+            case "studyChange" -> Set.of("op","requestId","sessionId","version","action");
             case "profile" -> Set.of("op");
             case "context" -> Set.of("op","scenario","date","offset");
             case "receipt" -> Set.of("op","requestId");
@@ -83,6 +91,7 @@ class AiLearningController {
         if(op.equals("activity") && body.has("resourceId") && !access.scopes().contains("resources:read")) throw denied;
         if(op.equals("activity") && body.has("completedStages") && !access.scopes().contains("resources:write")) throw denied;
         if(!WRITES.contains(op)) return switch(op) {
+            case "studyList" -> study.list(access,body);
             case "context" -> context(access,body);
             case "receipt" -> {
                 UUID requestId=id(body,"requestId");
@@ -126,6 +135,8 @@ class AiLearningController {
             },access.id(),requestId);
         if(!saved.isEmpty()) return saved.getFirst();
         var result=switch(op) {
+            case "studyStart" -> study.start(access,body);
+            case "studyChange" -> study.change(owner,body);
             case "savePlan" -> create(owner,"plan",body);
             case "createResource" -> create(owner,"resource",body);
             case "task" -> task(owner,body);
