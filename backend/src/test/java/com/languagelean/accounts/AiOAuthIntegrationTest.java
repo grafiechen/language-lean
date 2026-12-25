@@ -114,7 +114,7 @@ class AiOAuthIntegrationTest {
         String body="client_id="+id+"&state="+enc(state.group(1))+(allow?"&scope=knowledge:read":"");
         if (allow) body+="&scope=practice:read&scope=sessions:read&scope=learning:read";
         if (allow && !id.equals("reader")) body+="&scope=practice:write&scope=sessions:write";
-        if (allow && id.equals("two")) body+="&scope=statistics:read&scope=reviews:read";
+        if (allow && id.equals("two")) body+="&scope=statistics:read&scope=reviews:read&scope=inbox:write";
         if (allow && id.equals("two")) body+="&scope="+String.join("&scope=",learningScopes);
         if (allow && id.equals("one")) body+="&scope=inbox:write&scope=activities:write&scope=activities:read&scope=plans:read&scope=plans:write";
         if (allow && id.equals("reader")) body+="&scope=inbox:read";
@@ -136,7 +136,7 @@ class AiOAuthIntegrationTest {
         assertEquals(id,jwt.getStringClaim("client_id"));
         var expected=new HashSet<>(Set.of("knowledge:read","practice:read","sessions:read","learning:read"));
         if(!id.equals("reader")) expected.addAll(Set.of("practice:write","sessions:write"));
-        if(id.equals("two")) expected.addAll(Set.of("statistics:read","reviews:read"));
+        if(id.equals("two")) expected.addAll(Set.of("statistics:read","reviews:read","inbox:write"));
         if(id.equals("two")) expected.addAll(learningScopes);
         if(id.equals("one")) expected.addAll(Set.of("inbox:write","activities:write","activities:read","plans:read","plans:write"));
         if(id.equals("reader")) expected.add("inbox:read");
@@ -153,6 +153,42 @@ class AiOAuthIntegrationTest {
                 .header("X-AI-Connection",jwt.getStringClaim("connection_id"))
                 .header("X-AI-Access-Digest",AccountSecrets.digest(access.get(id))));
     }
+    private tools.jackson.databind.JsonNode invokeGateway(String client,String route,Object body) throws Exception {
+        String token=access.get(client);
+        var claims=com.nimbusds.jwt.SignedJWT.parse(token).getJWTClaimsSet();
+        var response=send(HttpRequest.newBuilder(uri("/internal/ai/v1/"+route))
+            .header("Authorization","Bearer "+serviceKey).header("Content-Type","application/json")
+            .header("X-AI-Connection",claims.getStringClaim("connection_id"))
+            .header("X-AI-Access-Digest",AccountSecrets.digest(token))
+            .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))));
+        assertEquals(200,response.statusCode());
+        return json.readTree(response.body());
+    }
+
+    private void verifyInboxRetry() throws Exception {
+        var session=invokeGateway("two","learning",Map.of("op","studyStart","requestId",UUID.randomUUID(),"scenario","GRAMMAR"));
+        var body=json.createObjectNode().put("op","batchSubmit").put("requestId",UUID.randomUUID().toString())
+            .put("sessionId",session.get("id").asString()).put("version",1);
+        var group=body.putArray("groups").addObject().put("kind","inbox").put("groupId","first").put("eventId",UUID.randomUUID().toString());
+        var items=group.putObject("data").putArray("items");
+        for(int i=0;i<10;i++) items.addObject().put("kind","word").put("word","例"+i).put("reading","れい"+i).put("meaning","例子");
+        var sentence=items.addObject().put("kind","sentence").put("word","帰ります。").put("reading","かえります。").put("meaning","回家。");
+        var first=invokeGateway("one","submission",body);
+        assertEquals("SUBMITTED",first.at("/groups/0/status").asString());
+        assertEquals(2,first.get("sessionVersion").asInt());
+        body.put("requestId",UUID.randomUUID().toString()).put("version",2);
+        group.put("groupId","second");
+        var retry=invokeGateway("two","submission",body);
+        assertTrue(retry.at("/groups/0/reused").asBoolean());
+        assertFalse(retry.at("/groups/0").has("id"));
+        assertEquals(2,retry.get("sessionVersion").asInt());
+        assertEquals(retry,invokeGateway("two","submission",body));
+        sentence.put("meaning","更改");
+        body.put("requestId",UUID.randomUUID().toString());
+        assertEquals("CONFLICT",invokeGateway("two","submission",body).at("/groups/0/code").asString());
+        assertEquals(11,db.queryForObject("select count(*) from ai_inbox_item where proposal is not null",Integer.class));
+    }
+
     private void verifyOtherAccount(String batchId, String itemId) throws Exception {
         String originalOwner=owner;
         owner=UUID.randomUUID().toString();
@@ -270,7 +306,8 @@ class AiOAuthIntegrationTest {
                 new org.springframework.core.io.ClassPathResource("db/migration/V31__ai_events.sql"),
                 new org.springframework.core.io.ClassPathResource("db/migration/V32__ai_study_sessions.sql"),
                 new org.springframework.core.io.ClassPathResource("db/migration/V33__ai_session_links.sql"),
-                new org.springframework.core.io.ClassPathResource("db/migration/V34__ai_submission.sql"))
+                new org.springframework.core.io.ClassPathResource("db/migration/V34__ai_submission.sql"),
+                new org.springframework.core.io.ClassPathResource("db/migration/V35__ai_submission_event.sql"))
                 .execute(Objects.requireNonNull(db.getDataSource()));
             assertEquals(1,db.queryForObject("""
                 select count(*) from ai_event e join ai_activity a on e.owner_id=a.owner_id and e.event_id=a.event_id
@@ -483,6 +520,9 @@ class AiOAuthIntegrationTest {
         assertEquals(stored.get("items").get(3).get("disabledModes"),original.get("disabledModes"));
         assertEquals(stored.get("reviews"),saved.get("reviews"));
         assertEquals(stored.get("undos"),saved.get("undos"));
+        assertEquals(legacyBefore,legacySnapshot());
+        verifyInboxRetry();
+        assertEquals(saved,json.readTree(db.queryForObject("select payload from mobile_study where user_id=?",String.class,UUID.fromString(owner))));
         assertEquals(legacyBefore,legacySnapshot());
         verifyOtherAccount(submitted.get("batchId").asString(),requestedIds.getFirst());
         assertEquals(200,post("/oauth2/revoke","token="+enc(reader),"reader").statusCode());

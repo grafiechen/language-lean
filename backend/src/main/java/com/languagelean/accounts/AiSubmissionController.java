@@ -191,9 +191,32 @@ class AiSubmissionController {
             String kind=group.get("kind").asString();
             var data=(ObjectNode)group.get("data").deepCopy();
             UUID event=id(group,"eventId");
-            data.put("requestId",event.toString());
+            var scopes=auth.scopes();
+            boolean allowed=switch(kind) {
+                case "activity" -> scopes.contains("activities:write")
+                    && (!data.has("resourceId") || scopes.contains("resources:read"))
+                    && (!data.has("completedStages") || scopes.contains("resources:write"));
+                case "task" -> scopes.containsAll(Set.of("plans:read","plans:write"));
+                default -> scopes.contains("inbox:write");
+            };
+            if(!allowed) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+            String digest=events.fingerprint(owner,"batch-"+kind,json.writeValueAsString(canonical(data)));
+            var previous=db.queryForList("""
+                select session_id,fingerprint,result_id from ai_submission_event
+                where owner_id=? and kind=? and event_id=?
+                """,owner,kind,event);
+            if(!previous.isEmpty()) {
+                var row=previous.getFirst();
+                if(!batch.session.equals(row.get("session_id")) || !digest.equals(row.get("fingerprint"))) throw conflict();
+                result.put("status",kind.equals("inbox")?"SUBMITTED":"SAVED").put("reused",true);
+                if(!kind.equals("inbox") || scopes.contains("inbox:read"))
+                    result.put("id",row.get("result_id").toString());
+                db.update("update ai_submission_group set result_json=? where id=?",json.writeValueAsString(result),ids.getFirst());
+                return;
+            }
+            data.put("requestId",ids.getFirst().toString());
             if(kind.equals("activity")) {
-                data.put("requestId",ids.getFirst().toString()).put("op",kind).put("eventId",event.toString()).put("sessionId",batch.session.toString())
+                data.put("op",kind).put("eventId",event.toString()).put("sessionId",batch.session.toString())
                     .put("sessionVersion",batch.version);
                 var saved=(ObjectNode)learning.execute(req,data);
                 if(saved.path("sessionVersion").asInt()!=batch.version+1) throw conflict();
@@ -213,6 +236,10 @@ class AiSubmissionController {
                     result.put("status","SAVED").put("id",saved.get("id").asString());
                 }
             }
+            db.update("""
+                insert into ai_submission_event(owner_id,session_id,kind,event_id,fingerprint,result_id)
+                values(?,?,?,?,?,?)
+                """,owner,batch.session,kind,event,digest,id(result,"id"));
             db.update("update ai_submission set session_version=session_version+1 where id=?",batch.id);
         }
         db.update("update ai_submission_group set result_json=? where id=?",json.writeValueAsString(result),ids.getFirst());

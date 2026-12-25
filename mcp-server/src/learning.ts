@@ -64,11 +64,11 @@ export function registerLearning(server:McpServer,allowed:string[],
     meaning:field(500),example:field(1000).optional()});
   const batch=z.object({requestId:id,sessionVersion:version.optional(),
     status:z.enum(["PROCESSING","SAVED","FAILED","PARTIAL","NOT_RECORDED"]),
-    groups:z.array(z.object({groupId:z.string(),id:id.optional(),code:z.string().optional(),
+    groups:z.array(z.object({groupId:z.string(),reused:z.boolean().optional(),id:id.optional(),code:z.string().optional(),
       status:z.enum(["PENDING","SAVED","FAILED","SUBMITTED"])})).max(20)});
   const batchScopes=["sessions:read","sessions:write"];
   tool("submit_study_batch","batchSubmit",batchScopes,
-    "按用户确认逐组保存活动、关联计划的任务或投递词句。每组独立 eventId。部分失败先核对回执，SUBMITTED 仍需网站确认。每个成功组推进一次会话版本。",
+    "按用户确认逐组保存活动、关联计划的任务或投递词句。每组独立 eventId。部分失败先核对回执，SUBMITTED 仍需网站确认。新成功组推进一次会话版本。reused 表示沿用原回执，不重复推进。",
     {sessionId:id,version,groups:z.array(z.discriminatedUnion("kind",[
       group.extend({kind:z.literal("activity"),data:z.strictObject({date:day,type,minutes:event.minutes,note:event.note,...attached,version:version.optional()})}).strict(),
       group.extend({kind:z.literal("task"),data:z.strictObject({planId:id,taskId:id,version,state:changed,reason:field(240)})}).strict(),

@@ -63,9 +63,9 @@ submit_study_batch 和 get_study_batch 均需 sessions:read、sessions:write。�
 |task|与 update_learning_task 相同，去掉 requestId|需 plans:read、plans:write。仅更新会话关联的计划，data.version 是计划版本|
 |inbox|items，沿用 import_learning|需 inbox:write。成功返回 SUBMITTED 和 batchId（字段 id），用户仍需在网页确认|
 
-每批采用账户锁与逐组乐观版本校验。每个成功组推进一次 sessionVersion，同时写入组回执。若另一客户端中途修改会话，后续组可能冲突。不存在占用会话的长期租约。当前实现有别于 18 中建议的整批只推进一次版本。SAVED 表示全部组均已处理成功，不能据此推断收件内容已入库。PARTIAL 或 FAILED 需逐组检查 code，失败组修正后以新 requestId 和当前版本单独补交。原批次同内容重放跳过已有结果；不同内容返回冲突。查询结果 PROCESSING 表示有 PENDING 组，需原连接用原始请求重发。NOT_RECORDED 仅表示本连接查不到。
+每批采用账户锁与逐组乐观版本校验。每个首次成功的组推进一次 sessionVersion，同时写入组回执。若另一客户端中途修改会话，后续组可能冲突。不存在占用会话的长期租约。当前实现有别于 18 中建议的整批只推进一次版本。SAVED 表示全部组均已处理成功，不能据此推断收件内容已入库。PARTIAL 或 FAILED 需逐组检查 code，失败组修正后以新 requestId 和当前版本单独补交。原批次同内容重放跳过已有结果；不同内容返回冲突。查询结果 PROCESSING 表示有 PENDING 组，需原连接用原始请求重发。NOT_RECORDED 仅表示本连接查不到。
 
-当前尚未实现跨连接通用事件复用、评价和作答引用批量提交。活动按账户和事件 ID 去重；任务依赖版本控制，收件组沿用连接内幂等。不要换连接重新投递已成功组。V34 不保留原请求正文。未经真实进程中断演练。
+V35 起，批量提交按账户、kind、eventId 唯一。另一客户端须先读当前会话版本，使用新 requestId，保留原 eventId、会话和完整 data（含业务版本）。对象键顺序可变，数组顺序保留。服务端核验对应写权限后，比对带密钥的内容摘要。同内容返回原成功状态及 reused=true，不推进版本。缺少 inbox:read 时复用收件组省略 id。SUBMITTED 只代表曾投递，最新决定请从原连接回执取得 batchId 后凭读取权限查询。换会话或改内容返回组级 CONFLICT。失败组不占用事件编号。V34 历史组缺少独立摘要，只用原连接和原请求重试。独立投递、Sites 与批量投递之间不承诺去重。尚缺评价、作答引用批量提交及真实进程中断演练。
 
 ## 辅助学习写入回执
 

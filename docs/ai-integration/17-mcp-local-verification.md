@@ -1,6 +1,6 @@
 # MCP 本地验收记录
 
-按 [验收计划](08-test-plan.md) 分项跟踪。环境为临时 PostgreSQL 17、Flyway V1–V34、Spring 随机端口、Node MCP 服务 0.1.0、SDK server 2.6.0。复现命令见 [MCP 服务说明](../../mcp-server/README.md)。测试使用合成数据与本机回环地址，OAuth 登录会话由测试夹具初始化。没有使用生产账户。
+按 [验收计划](08-test-plan.md) 分项跟踪。环境为临时 PostgreSQL 17、Flyway V1–V35、Spring 随机端口、Node MCP 服务 0.1.0、SDK server 2.6.0。复现命令见 [MCP 服务说明](../../mcp-server/README.md)。测试使用合成数据与本机回环地址，OAuth 登录会话由测试夹具初始化。没有使用生产账户。
 
 ## 已验证范围
 
@@ -40,3 +40,9 @@ PostgreSQL 17、H2 回归和 Node 测试通过。混合提交关联计划任务�
 ## 剩余验收
 
 仍需按十二个场景完成跨日、进程中断恢复、长期重测、分维度证据等验证。测试中使用本机 JWKS，真实代理、远程密钥轮换、Inspector、浏览器端授权与手机实测仍待验证。尚未逐工具比较旧版学习表和 FSRS 全部字段。发布条件见[开发路线](09-development-roadmap.md)。
+
+## V35 跨连接批量收件
+
+AiOAuthIntegrationTest.verifyInboxRetry 使用同一账户的两个 OAuth 连接直接调用 Spring 内部网关。第一端在 GRAMMAR 会话提交 10 词 1 句，第二端以新请求编号、组名和最新会话版本重发同一事件。验证 reused=true、仅投递权限无法取得复用批次 ID、版本保持 2、相同请求重放一致、改译文返回 CONFLICT、待确认明细仍为 11 条。对比 mobile_study 全量快照与旧学习记录，均未变化。H2 回归、临时 PostgreSQL 17 全量迁移与联调通过。Node 测试覆盖协议及编译，以上跨连接用例未经过真实外部客户端。
+
+下一步在隔离测试库使第二组写入失败，核对第一组与回执同事务提交，第二组保持 PENDING。解除故障后以原请求重发，只补第二组。另做真实进程退出演练。历史 V34 收件仍按原连接原请求查询，勿以新事件编号重投。
