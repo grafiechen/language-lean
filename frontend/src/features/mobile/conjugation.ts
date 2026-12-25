@@ -22,7 +22,7 @@ import {
   type Attempt,
   type TrainingState,
 } from "./conjugationSchema";
-const pos: Record<string, string[]> = JSON.parse(raw);
+export const pos: Record<string, string[]> = JSON.parse(raw);
 export const sources = [
   ...rows,
   ...(JSON.parse(extra) as Pick<

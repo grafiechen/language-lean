@@ -39,6 +39,48 @@ class DictionaryIntegrationTest {
 
     /** 真实迁移与预算流水，外部模型完全由测试替身代替。 */
     @Test
+    @org.springframework.test.context.jdbc.Sql("/db/migration/V27__shared_generation.sql")
+    void sharedSets(@Autowired org.springframework.jdbc.core.JdbcTemplate db,
+                    @Autowired org.springframework.transaction.support.TransactionTemplate tx) throws Exception {
+        String path="/api/v1/practice/sentence-sets";
+        assertEquals(401,get(client(),path).statusCode());
+        assertEquals("{\"enabled\":false}",get(login("editor","Editor12!"),path).body());
+        var user=UserAccountPrincipal.from(accounts.saveAndFlush(UserAccountEntity.create("sets","sets@example.com",
+            encoder.encode("Practice12!"),Set.of(Role.USER))));
+        var calls=new java.util.concurrent.atomic.AtomicInteger();
+        var provider=new PracticeProvider(){
+            public boolean ready(){return true;}
+            public tools.jackson.databind.JsonNode call(String model,String input,String action){
+                assertEquals("向同事汇报工作进度",input);
+                assertEquals("publicSet",action);
+                int n=calls.incrementAndGet();
+                if(n==3) throw new IllegalStateException();
+                var lines=List.of("雨","雪","晴れ").stream().map(w->Map.of("word",w+"です。","reading","かな",
+                    "meaning","天气","notes","礼貌","chunks",List.of(w,n==2?"错误":"です。"))).toList();
+                return json.valueToTree(Map.of("status","completed","usage",Map.of("input_tokens",90,"output_tokens",10),
+                    "output",List.of(Map.of("content",List.of(Map.of("type","output_text","text",json.writeValueAsString(Map.of("lines",lines))))))));
+            }
+        };
+        var api=new SentenceSetController(db,tx,json,provider,java.time.Clock.fixed(java.time.Instant.parse("2026-01-01T16:00:00Z"),java.time.ZoneOffset.UTC));
+        api.enabled=true; api.allowed=user.userId().toString(); api.dayCount=10; api.limit=10500;
+        api.model="gpt-4.1-mini-2025-04-14";
+        var task=new SentenceSetController.Request(UUID.randomUUID(),"work",true);
+        assertEquals(400,assertThrows(ResponseStatusException.class,()->api.generate(user,
+            new SentenceSetController.Request(UUID.randomUUID(),"private text",true))).getStatusCode().value());
+        assertTrue(api.generate(user,task).get("lines").toString().contains("雨｜です。"));
+        assertEquals(409,assertThrows(ResponseStatusException.class,()->api.generate(user,task)).getStatusCode().value());
+        api.model="gpt-5-mini-2025-08-07";
+        assertEquals(100L,api.info(user).get("used"));
+        for(int code:List.of(502,502,429))
+            assertEquals(code,assertThrows(ResponseStatusException.class,()->api.generate(user,
+                new SentenceSetController.Request(UUID.randomUUID(),"work",true))).getStatusCode().value());
+        assertEquals(10440L,api.info(user).get("used"));
+        assertEquals(3,calls.get());
+        api.model="gpt-5-2025-08-07";
+        assertEquals(0L,api.info(user).get("used"));
+    }
+
+    @Test
     @org.springframework.test.context.jdbc.Sql("/db/migration/V24__practice_usage.sql")
     void practiceBudget(@Autowired org.springframework.jdbc.core.JdbcTemplate db,
                         @Autowired org.springframework.transaction.support.TransactionTemplate tx) throws Exception {

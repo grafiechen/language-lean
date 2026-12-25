@@ -1,0 +1,51 @@
+# MCP 本地试点合同
+
+本页记录可执行版本。早期矩阵是目标设计。当前共 31 个工具，含额外的 present_practice_question。实际可见工具取客户端令牌与当前有效授权的交集。逐项权限由 Spring 再次核验。站点登录、MCP、Sites 使用各自的认证通道。主仓提供服务，公开插件仓只依赖 HTTPS 入口和下列工具。
+
+## 跨会话恢复
+
+get_learning_context 需要 learning:read。工具发现仅列出当前令牌有权使用的场景。场景名大小写敏感。无可用场景时不注册此工具。
+
+|scenario|额外权限|入参与现有响应|
+|---|---|---|
+|SESSION_RESUME|knowledge:read、practice:read、sessions:read|仅传 scenario。返回最近的 sessions 和 next。没有活动会话时 next 为 START，即使包含最近关闭的会话也不能继续往其中写|
+|DAILY_PLAN|plans:read|可选 date 截止日及 offset。按最近更新扫描计划，排除晚于截止日的计划和已终结任务。不传日期时不筛选日期。取当前版本，不能用来还原历史某日状态|
+|LISTENING|resources:read|可选 offset，仅列 podcast 和 video 中未完成阶段。返回的阶段顺序不代表用户已经听到某处|
+|LEARNING_REPORT|activities:read|必传 date，禁止 offset。source 为 PLUGIN_ACTIVITIES。groups 按 type 汇总 events、knownMinutes 与 unknownDuration。空日返回空数组，未合并网站或 Sites 时长|
+
+后两类列表 DAILY_PLAN、LISTENING 按原始计划或教材每页扫描 5 项，再过滤。因此 entries 为空时仍要查看 hasMore。继续查询使用 nextOffset。每项含 id、version、title、updatedAt、openCount 和最多两条 pending 预览。详情通过 get_learning_plan 或 get_resource_progress 读取。分页期间若数据变更需重读首页。除了 SESSION_RESUME，其他三类均带 generatedAt。当前未实现多模块 include 和一致性水位。
+
+## 词库及投递
+
+- knowledge:read 允许 list_dictionaries、search_knowledge 和 get_knowledge_detail。详情参数 id 为词句 UUID，返回词句、假名、释义、例句及快照版本，不返回个人备注。
+- inbox:write 允许 import_learning。参数 requestId 为新的 UUID，items 是 1 至 100 个条目，输入总大小还受 256 KiB 限制。kind 为 word 或 sentence，word、reading、meaning 必填，example 可选。服务器生成 batchId 和依次对应的 itemIds。SUBMITTED 表示等待网站确认。超时后在原连接用原请求号、原内容重试，禁止换号重复投递。
+- inbox:read 允许 get_inbox_status，按 batchId 返回待处理或已决定以及逐条结果。另有 knowledge:read 才返回可用的 knowledgeId。不同授权连接可按同一站内账号核对决定。
+- 在首页插件收件箱同步后勾选接收，未选项会忽略。新增词句分别进入个人生词和句子收藏，不生成复习事件。按类型、原文、读音、释义进行 NFKC 规范化去重，同一词不同义项可共存。已有卡只关联，归档卡不恢复。确认事务提交后即可从插件读取结果。
+- V30 用 ai_inbox_batch 和 ai_inbox_item 独立保存建议。每账户最多 50 批待处理。投递和整批忽略均不更新学习快照。相同连接重试相同 requestId 与内容返回原回执，内容不同返回冲突。
+- 网页通过登录会话、CSRF 和 X-Learning-Account 调用 POST /api/v1/oauth/inbox，读取待处理总数、最早一批及快照版本。POST /api/v1/oauth/inbox/{batch}/decide 接受 revision 和 selected 条目 ID 数组。空数组忽略整批。有选中项时校验快照版本，过期返回 409。相同选择可重试，已决定后更改选择返回 409。
+- 确认时按类型、文本、读音和释义做 NFKC 规范化匹配。新词加入个人生词，新句加入句子收藏。已有卡只补缺少的词单关联，保留原学习进度。归档卡跳过。决定与快照更新在同一事务中完成，清除建议原文，保留回执。插件无法调用网页确认操作。待处理内容和回执的保留期限仍需确定。
+
+## 正式复习和练习
+
+- reviews:read 允许 get_due_reviews、get_review_history。仅查询当前周期未撤销记录，排除已归档条目。到期按每张模式卡最新有效记录的 after.due 排序，不重算 FSRS，不含新卡。填空的实际可用性还需由学习客户端分词确认。历史按 id 查，最新在前。支持 mode、offset、limit，默认 20、最大 50，翻页须回传 revision，到期查询还要回传 asOf。
+- [九项基础练习工具与网站纠错](15-plugin-practice.md)之外，get_weak_points 需 practice:read 和 knowledge:read。聚合有效、未排除的作答，按不一致次数列出至多 20 项。目标 ID、题面及读音必须与现有词库一致。不会推断掌握等级。
+- record_ai_assessment 需 practice:read 和 assessment:write，以已答 attemptId 和 advice 保存单条 kana-v1 复测建议。每客户端每题限一次。get_ai_assessments 需 practice:read 和 assessment:read，每页 20 条。排除证据后停止返回，删除会话级联删除。建议禁止收录用户原答和敏感信息。尚未做跨维度评分。
+- get_learning_stats 需 statistics:read，使用同步自评和已确认外部听力。插件单独记录的学习活动经 get_learning_history 查询，避免与已有统计重复相加。
+
+## 学习计划与教材
+
+- get_learning_profile 需 profile:read，返回日语、快照时区及已配置的每日额度。不猜测用户水平与目标。
+- save_learning_plan 需 plans:write，创建 title、date 与 1 至 30 个 tasks 标题组成的日计划。get_learning_plan 需 plans:read，可指定 planId，或每页查询最近 10 个计划。update_learning_task 需 plans:read/write，提交 planId、taskId、version、state 及用户提供的 reason。完成、取消、跳过是终态。get_learning_progress 需 learning:read 与 plans:read，以 planId 查完成数与总数。
+- create_learning_resource 需 resources:write，创建 title、type 和最多 30 个 stages。type 为 podcast、book、video、course 或 other。list_learning_resources 需 resources:read，按更新时间每页 10 条。get_resource_progress 同权限，按 resourceId 返回阶段 ID 和当前 version。
+- record_learning_activity 需 activities:write。传独立 eventId、date、type，可附 minutes 和 note。未知时长省略。带 resourceId 另需 resources:read，完成阶段另需 resources:write、version 及 completedStages，更新和记录同事务。get_learning_history 需 activities:read，from 至 to 最多 90 天，每页 20 条。只反映用户记录的活动。缺少 resources:read 时省略 resourceId 和 completedStages。不得把 Sites 已计入的同一次听力再次投递。
+- 上述列表用 offset，更新后从首页重读。计划和教材写入新版本。新写操作带独立 requestId，响应丢失时在原授权连接以完全相同的参数重试。get_submission_status 当前仅用于练习回执。不同连接重复 eventId 会被拒绝。终态修订、长期历史清理及网站计划管理界面仍待开发。
+
+## 辅助学习写入回执
+
+get_learning_receipt 使用 learning:read，输入原 requestId。查询仅限原授权连接，并检查原操作所需权限。SAVED 返回 operation、id 和适用时的 version，仅代表提交时的结果。后续状态以对应查询工具为准。operation 取 savePlan、task、createResource、activity 或 assess。
+
+NOT_RECORDED 表示当前连接查不到该回执。切换客户端、删除练习或并发写入尚未提交时都可能出现。UNAVAILABLE 表示旧回执缺少可核验的操作类型。两者均应先查对应列表或历史，避免换编号重复写入。活动重试同时保留 eventId 和 requestId。收件箱继续按 batchId 调用 get_inbox_status。
+
+## 验收边界
+
+V29 增加独立辅助记录表，V28 存练习。插件工具默认依赖 OAuth 配置，原有 Docker 部署不会自动开启 OAuth，但 Flyway 正常升级会运行新增迁移。测试方法见[服务说明](../../mcp-server/README.md)。本地 HTTP、H2 与临时 PostgreSQL 17 联调不代表真实 ChatGPT 插件、生产 PostgreSQL、代理或目录审核通过。

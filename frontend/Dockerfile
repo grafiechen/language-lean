@@ -3,6 +3,7 @@ WORKDIR /workspace
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+ARG VITE_OAUTH_ENABLED=false
 RUN npm test && npm run build
 
 FROM nginx:stable-alpine

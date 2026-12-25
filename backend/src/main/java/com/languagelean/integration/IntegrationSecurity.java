@@ -16,6 +16,28 @@ import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
 class IntegrationSecurity {
+    /** 仅开放显式列出的内部 POST 入口，网关逐次核验用户授权。 */
+    @Bean
+    @Order(0)
+    SecurityFilterChain aiInternal(HttpSecurity http,
+            @Value("${app.mcp.service-key:}") String serviceKey) throws Exception {
+        byte[] expected = serviceKey.getBytes(StandardCharsets.UTF_8);
+        return http.securityMatcher("/internal/ai/**")
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .requestCache(c -> c.disable())
+                .csrf(c -> c.disable()).logout(c -> c.disable())
+                .exceptionHandling(e -> e.authenticationEntryPoint((req,res,ex) -> reject(res))
+                        .accessDeniedHandler((req,res,ex) -> reject(res)))
+                .authorizeHttpRequests(a -> a.anyRequest().access((auth,ctx) -> {
+                    var req = ctx.getRequest();
+                    return new AuthorizationDecision(expected.length >= 32 && !serviceKey.isBlank()
+                            && (req.getMethod().equals("GET") || (req.getMethod().equals("POST")
+                                && java.util.Set.of("/internal/ai/v1/practice","/internal/ai/v1/inbox",
+                                    "/internal/ai/v1/learning").contains(req.getRequestURI())))
+                            && matches(req, expected));
+                })).build();
+    }
+
     @Bean
     @Order(1)
     SecurityFilterChain integrationProbe(HttpSecurity http,

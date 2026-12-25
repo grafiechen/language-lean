@@ -1,0 +1,6887 @@
+[
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "仕様書はもう読みましたか。",
+    "reading": "しようしょはもうよみましたか。",
+    "meaning": "规格说明书你已经读过了吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "読む（よむ）五段｜ます よみます　ない よまない　て よんで　た よんだ",
+    "id": "9581a51b-119f-4db0-8b41-adc437c7967d",
+    "basicSplit": "仕様書は｜もう｜読みましたか。",
+    "segmentation": "仕様書は｜もう｜読みましたか。",
+    "advancedSplit": "仕様書｜は｜もう｜読みましたか。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "読む",
+    "reading": "よむ",
+    "meaning": "读",
+    "modes": [
+      "reading"
+    ],
+    "example": "仕様書はもう読みましたか。 · 规格说明书你已经读过了吗？",
+    "notes": "読む（よむ）五段｜ます よみます　ない よまない　て よんで　た よんだ",
+    "id": "6abc3e7d-b16a-4355-96d9-18d128116cde",
+    "verbKind": "g"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "ここに名前を書いてください。",
+    "reading": "ここになまえをかいてください。",
+    "meaning": "请在这里写上名字。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "書く（かく）五段｜ます かきます　ない かかない　て かいて　た かいた",
+    "id": "eac1e817-c707-496e-bf1c-9568e60b7a6c",
+    "basicSplit": "ここに｜名前を｜書いてください。",
+    "segmentation": "ここに｜名前を｜書いてください。",
+    "advancedSplit": "ここ｜に｜名前｜を｜書いてください。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "書く",
+    "reading": "かく",
+    "meaning": "写",
+    "modes": [
+      "reading"
+    ],
+    "example": "ここに名前を書いてください。 · 请在这里写上名字。",
+    "notes": "書く（かく）五段｜ます かきます　ない かかない　て かいて　た かいた",
+    "id": "84896f64-d095-44e9-94bd-0ff3cdd8d816",
+    "verbKind": "g"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "詳しいことは田中さんに聞いてみます。",
+    "reading": "くわしいことはたなかさんにきいてみます。",
+    "meaning": "具体情况我去问问田中。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "聞く（きく）五段｜ます ききます　ない きかない　て きいて　た きいた",
+    "id": "36189290-46a0-4f78-832d-999287daff08",
+    "basicSplit": "詳しいことは｜田中さんに｜聞いてみます。",
+    "segmentation": "詳しいことは｜田中さんに｜聞いてみます。",
+    "advancedSplit": "詳しいこと｜は｜田中さん｜に｜聞いてみます。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "聞く",
+    "reading": "きく",
+    "meaning": "问",
+    "modes": [
+      "reading"
+    ],
+    "example": "詳しいことは田中さんに聞いてみます。 · 具体情况我去问问田中。",
+    "notes": "聞く（きく）五段｜ます ききます　ない きかない　て きいて　た きいた",
+    "id": "6998cf9c-a549-4982-bd04-fc9028b6d4c1",
+    "verbKind": "g"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "この件は明日話しましょう。",
+    "reading": "このけんはあしたはなしましょう。",
+    "meaning": "这件事明天再谈吧。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "話す（はなす）五段｜ます はなします　ない はなさない　て はなして　た はなした",
+    "id": "11dd2cd9-f983-46fd-90b5-5bf2b63cff49",
+    "basicSplit": "この件は｜明日｜話しましょう。",
+    "segmentation": "この｜件は｜明日｜話しましょう。",
+    "advancedSplit": "この｜件｜は｜明日｜話しましょう。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "話す",
+    "reading": "はなす",
+    "meaning": "谈",
+    "modes": [
+      "reading"
+    ],
+    "example": "この件は明日話しましょう。 · 这件事明天再谈吧。",
+    "notes": "話す（はなす）五段｜ます はなします　ない はなさない　て はなして　た はなした",
+    "id": "1e78641a-1616-4304-93c5-a65400ebc1c1",
+    "verbKind": "g"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "ちょっと画面を見てもらえますか。",
+    "reading": "ちょっとがめんをみてもらえますか。",
+    "meaning": "能帮我看一下屏幕吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "見る（みる）一段｜ます みます　ない みない　て みて　た みた",
+    "id": "b5a87088-cbe5-4f30-b1aa-22dba25d810d",
+    "basicSplit": "ちょっと｜画面を｜見てもらえますか。",
+    "segmentation": "ちょっと｜画面を｜見てもらえますか。",
+    "advancedSplit": "ちょっと｜画面｜を｜見てもらえますか。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "見る",
+    "reading": "みる",
+    "meaning": "看",
+    "modes": [
+      "reading"
+    ],
+    "example": "ちょっと画面を見てもらえますか。 · 能帮我看一下屏幕吗？",
+    "notes": "見る（みる）一段｜ます みます　ない みない　て みて　た みた",
+    "id": "7f21366d-08ca-44e7-8dfe-4bd1bb1219f4",
+    "verbKind": "v"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "まだ昼ご飯を食べていません。",
+    "reading": "まだひるごはんをたべていません。",
+    "meaning": "我还没吃午饭。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "食べる（たべる）一段｜ます たべます　ない たべない　て たべて　た たべた",
+    "id": "5c576f42-d5cd-40e8-bc17-9489ee665605",
+    "basicSplit": "まだ｜昼ご飯を｜食べていません。",
+    "segmentation": "まだ｜昼ご飯を｜食べていません。",
+    "advancedSplit": "まだ｜昼ご飯｜を｜食べていません。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "食べる",
+    "reading": "たべる",
+    "meaning": "吃",
+    "modes": [
+      "reading"
+    ],
+    "example": "まだ昼ご飯を食べていません。 · 我还没吃午饭。",
+    "notes": "食べる（たべる）一段｜ます たべます　ない たべない　て たべて　た たべた",
+    "id": "fd44195c-bccd-49e8-b8a5-b6aa5c2ed1b7",
+    "verbKind": "v"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "少し水を飲んでもいいですか。",
+    "reading": "すこしみずをのんでもいいですか。",
+    "meaning": "我可以喝点水吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "飲む（のむ）五段｜ます のみます　ない のまない　て のんで　た のんだ",
+    "id": "04ca4ace-efb7-48eb-a339-c2779299f805",
+    "basicSplit": "少し｜水を｜飲んでもいいですか。",
+    "segmentation": "少し｜水を｜飲んでもいいですか。",
+    "advancedSplit": "少し｜水｜を｜飲んでもいいですか。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "飲む",
+    "reading": "のむ",
+    "meaning": "喝",
+    "modes": [
+      "reading"
+    ],
+    "example": "少し水を飲んでもいいですか。 · 我可以喝点水吗？",
+    "notes": "飲む（のむ）五段｜ます のみます　ない のまない　て のんで　た のんだ",
+    "id": "9e35c34d-ab80-4775-b023-d550dd50d4c8",
+    "verbKind": "g"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "帰りにパンを買って帰ります。",
+    "reading": "かえりにぱんをかってかえります。",
+    "meaning": "我回去时顺路买点面包带回家。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "買う（かう）五段｜ます かいます　ない かわない　て かって　た かった",
+    "id": "88c391ec-e615-4cad-a66a-000cc1393ef8",
+    "basicSplit": "帰りに｜パンを｜買って｜帰ります。",
+    "segmentation": "帰りに｜パンを｜買って｜帰ります。",
+    "advancedSplit": "帰り｜に｜パン｜を｜買って｜帰ります。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "買う",
+    "reading": "かう",
+    "meaning": "买",
+    "modes": [
+      "reading"
+    ],
+    "example": "帰りにパンを買って帰ります。 · 我回去时顺路买点面包带回家。",
+    "notes": "買う（かう）五段｜ます かいます　ない かわない　て かって　た かった",
+    "id": "d0c18f9a-0884-45ba-8260-a566f57cd602",
+    "verbKind": "g"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "午後は会社に行きません。",
+    "reading": "ごごはかいしゃにいきません。",
+    "meaning": "下午我不去公司。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "行く（いく）五段｜ます いきます　ない いかない　て いって　た いった",
+    "id": "ee5a0054-06a4-4de2-b57d-4d0a90e8944f",
+    "basicSplit": "午後は｜会社に｜行きません。",
+    "segmentation": "午後は｜会社に｜行きません。",
+    "advancedSplit": "午後｜は｜会社｜に｜行きません。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "行く",
+    "reading": "いく",
+    "meaning": "去",
+    "modes": [
+      "reading"
+    ],
+    "example": "午後は会社に行きません。 · 下午我不去公司。",
+    "notes": "行く（いく）五段｜ます いきます　ない いかない　て いって　た いった",
+    "id": "4e701b0b-5680-4c87-86ad-8604017983a1",
+    "verbKind": "g"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "明日は何時に来られますか。",
+    "reading": "あしたはなんじにこられますか。",
+    "meaning": "明天你几点能来？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "来る（くる）カ変｜ます きます　ない こない　て きて　た きた",
+    "id": "a8532d2e-e5ed-4c20-b520-40c11b3ae3e4",
+    "basicSplit": "明日は｜何時に｜来られますか。",
+    "segmentation": "明日は｜何時に｜来られますか。",
+    "advancedSplit": "明日｜は｜何時｜に｜来られますか。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "来る",
+    "reading": "くる",
+    "meaning": "来",
+    "modes": [
+      "reading"
+    ],
+    "example": "明日は何時に来られますか。 · 明天你几点能来？",
+    "notes": "来る（くる）カ変｜ます きます　ない こない　て きて　た きた",
+    "id": "8d86914c-e7d6-4b5c-9963-40dd2f7938ff",
+    "verbKind": "k"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "次は何をすればいいですか。",
+    "reading": "つぎはなにをすればいいですか。",
+    "meaning": "接下来我该做什么？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "する（する）サ変｜ます します　ない しない　て して　た した",
+    "id": "d0645815-8306-4a7a-887c-a2fb75adac41",
+    "basicSplit": "次は｜何を｜すればいいですか。",
+    "segmentation": "次は｜何を｜すればいいですか。",
+    "advancedSplit": "次｜は｜何｜を｜すればいいですか。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "する",
+    "reading": "する",
+    "meaning": "做",
+    "modes": [
+      "reading"
+    ],
+    "example": "次は何をすればいいですか。 · 接下来我该做什么？",
+    "notes": "する（する）サ変｜ます します　ない しない　て して　た した",
+    "id": "b7cd773d-d10d-4d3f-9d1c-b3178dcea03e",
+    "verbKind": "s"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "今朝は六時に起きました。",
+    "reading": "けさはろくじにおきました。",
+    "meaning": "我今天早上六点起的床。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "起きる（おきる）一段｜ます おきます　ない おきない　て おきて　た おきた",
+    "id": "2552cc94-5061-496c-9110-d344be170376",
+    "basicSplit": "今朝は｜六時に｜起きました。",
+    "segmentation": "今朝は｜六時に｜起きました。",
+    "advancedSplit": "今朝｜は｜六時｜に｜起きました。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "起きる",
+    "reading": "おきる",
+    "meaning": "起床",
+    "modes": [
+      "reading"
+    ],
+    "example": "今朝は六時に起きました。 · 我今天早上六点起的床。",
+    "notes": "起きる（おきる）一段｜ます おきます　ない おきない　て おきて　た おきた",
+    "id": "5041e4e2-063d-4cb2-acc0-9fa20a726c06",
+    "verbKind": "v"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "今日は早く寝たいです。",
+    "reading": "きょうははやくねたいです。",
+    "meaning": "今天想早点睡。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "寝る（ねる）一段｜ます ねます　ない ねない　て ねて　た ねた",
+    "id": "b968f896-4f7b-4de0-b44f-7e8004964365",
+    "basicSplit": "今日は｜早く｜寝たいです。",
+    "segmentation": "今日は｜早く｜寝たいです。",
+    "advancedSplit": "今日｜は｜早く｜寝たいです。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "寝る",
+    "reading": "ねる",
+    "meaning": "睡觉",
+    "modes": [
+      "reading"
+    ],
+    "example": "今日は早く寝たいです。 · 今天想早点睡。",
+    "notes": "寝る（ねる）一段｜ます ねます　ない ねない　て ねて　た ねた",
+    "id": "2e3a49a2-9f3c-4fb8-aace-40bb059b7a56",
+    "verbKind": "v"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "今日は先に帰ってもいいですか。",
+    "reading": "きょうはさきにかえってもいいですか。",
+    "meaning": "今天我可以先回去吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "帰る（かえる）五段｜ます かえります　ない かえらない　て かえって　た かえった",
+    "id": "1e1c7246-e0a8-4948-87f9-aaf521a08b64",
+    "basicSplit": "今日は｜先に｜帰ってもいいですか。",
+    "segmentation": "今日は｜先に｜帰ってもいいですか。",
+    "advancedSplit": "今日｜は｜先に｜帰ってもいいですか。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "帰る",
+    "reading": "かえる",
+    "meaning": "回去",
+    "modes": [
+      "reading"
+    ],
+    "example": "今日は先に帰ってもいいですか。 · 今天我可以先回去吗？",
+    "notes": "帰る（かえる）五段｜ます かえります　ない かえらない　て かえって　た かえった",
+    "id": "faff335b-bed7-4507-82a5-e897ac33e81a",
+    "verbKind": "g"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "もう会議室に入ってもいいですか。",
+    "reading": "もうかいぎしつにはいってもいいですか。",
+    "meaning": "现在可以进会议室了吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "入る（はいる）五段｜ます はいります　ない はいらない　て はいって　た はいった",
+    "id": "52e0724b-2b92-4faf-b547-6963084edfd9",
+    "basicSplit": "もう｜会議室に｜入ってもいいですか。",
+    "segmentation": "もう｜会議室に｜入ってもいいですか。",
+    "advancedSplit": "もう｜会議室｜に｜入ってもいいですか。"
+  },
+  {
+    "deck": "动词与短句·第1周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "入る",
+    "reading": "はいる",
+    "meaning": "进入",
+    "modes": [
+      "reading"
+    ],
+    "example": "もう会議室に入ってもいいですか。 · 现在可以进会议室了吗？",
+    "notes": "入る（はいる）五段｜ます はいります　ない はいらない　て はいって　た はいった",
+    "id": "d19d4882-bb01-4148-aeb6-0039599e650f",
+    "verbKind": "g"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "野菜を小さく切ってください。",
+    "reading": "やさいをちいさくきってください。",
+    "meaning": "请把蔬菜切小一点。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "切る（きる）五段｜ます きります　ない きらない　て きって　た きった",
+    "id": "1e82a231-5b45-44ae-a97e-1d135925c5ba",
+    "basicSplit": "野菜を｜小さく｜切ってください。",
+    "segmentation": "野菜を｜小さく｜切ってください。",
+    "advancedSplit": "野菜｜を｜小さく｜切ってください。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "切る",
+    "reading": "きる",
+    "meaning": "切",
+    "modes": [
+      "reading"
+    ],
+    "example": "野菜を小さく切ってください。 · 请把蔬菜切小一点。",
+    "notes": "切る（きる）五段｜ます きります　ない きらない　て きって　た きった",
+    "id": "350f2d01-9c0a-465b-b2fc-d503e4a00994"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "明日は何を着て行くの？",
+    "reading": "あしたはなにをきていくの？",
+    "meaning": "明天你穿什么去？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "着る（きる）一段｜ます きます　ない きない　て きて　た きた",
+    "id": "b742e005-9ad0-49cc-b171-a58bf1367963",
+    "basicSplit": "明日は｜何を｜着て｜行くの？",
+    "segmentation": "明日は｜何を｜着て｜行くの？",
+    "advancedSplit": "明日｜は｜何｜を｜着て｜行くの？"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "着る",
+    "reading": "きる",
+    "meaning": "穿",
+    "modes": [
+      "reading"
+    ],
+    "example": "明日は何を着て行くの？ · 明天你穿什么去？",
+    "notes": "着る（きる）一段｜ます きます　ない きない　て きて　た きた",
+    "id": "5e986778-8615-411f-bdb6-f07abde72fd9"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "袋は要りません。",
+    "reading": "ふくろはいりません。",
+    "meaning": "我不需要袋子。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "要る（いる）五段｜ます いります　ない いらない　て いって　た いった",
+    "id": "b57c196e-13b5-4ff4-ab33-631bf12112f1",
+    "basicSplit": "袋は｜要りません。",
+    "segmentation": "袋は｜要りません。",
+    "advancedSplit": "袋｜は｜要りません。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "要る",
+    "reading": "いる",
+    "meaning": "需要",
+    "modes": [
+      "reading"
+    ],
+    "example": "袋は要りません。 · 我不需要袋子。",
+    "notes": "要る（いる）五段｜ます いります　ない いらない　て いって　た いった",
+    "id": "f1eb1ed3-ee05-422b-b43b-acf451826577"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "今、会社にいますか。",
+    "reading": "いま、かいしゃにいますか。",
+    "meaning": "你现在在公司吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "居る（いる）一段｜ます います　ない いない　て いて　た いた",
+    "id": "0463f8cb-1c38-4baa-b9b4-504d473e160a",
+    "basicSplit": "今、｜会社に｜いますか。",
+    "segmentation": "今、｜会社に｜いますか。",
+    "advancedSplit": "今、｜会社｜に｜いますか。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "居る",
+    "reading": "いる",
+    "meaning": "在",
+    "modes": [
+      "reading"
+    ],
+    "example": "今、会社にいますか。 · 你现在在公司吗？",
+    "notes": "居る（いる）一段｜ます います　ない いない　て いて　た いた",
+    "id": "a94947ab-82d0-484e-a078-68b2de5a1373"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "会議の時間を変えてもいいですか。",
+    "reading": "かいぎのじかんをかえてもいいですか。",
+    "meaning": "可以改一下开会时间吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "変える（かえる）一段｜ます かえます　ない かえない　て かえて　た かえた",
+    "id": "b2ad5891-37f7-48c2-a5cc-1cf62cf1e3de",
+    "basicSplit": "会議の｜時間を｜変えてもいいですか。",
+    "segmentation": "会議｜の｜時間を｜変えてもいいですか。",
+    "advancedSplit": "会議｜の｜時間｜を｜変えてもいいですか。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "変える",
+    "reading": "かえる",
+    "meaning": "更改",
+    "modes": [
+      "reading"
+    ],
+    "example": "会議の時間を変えてもいいですか。 · 可以改一下开会时间吗？",
+    "notes": "変える（かえる）一段｜ます かえます　ない かえない　て かえて　た かえた",
+    "id": "326f2b2b-d387-4282-9067-a316fee1bb45"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "駅まで走ったけど、間に合わなかった。",
+    "reading": "えきまではしったけど、まにあわなかった。",
+    "meaning": "我一路跑到车站还是没赶上。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "走る（はしる）五段｜ます はしります　ない はしらない　て はしって　た はしった",
+    "id": "b7623c90-8f75-410a-a423-66c9fa3eb106",
+    "basicSplit": "駅まで｜走ったけど、｜間に合わなかった。",
+    "segmentation": "駅まで｜走ったけど、｜間に合わなかった。",
+    "advancedSplit": "駅｜まで｜走ったけど、｜間に合わなかった。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "走る",
+    "reading": "はしる",
+    "meaning": "跑",
+    "modes": [
+      "reading"
+    ],
+    "example": "駅まで走ったけど、間に合わなかった。 · 我一路跑到车站还是没赶上。",
+    "notes": "走る（はしる）五段｜ます はしります　ない はしらない　て はしって　た はしった",
+    "id": "0a3961f0-dd8b-41c0-899f-6e5619708aee"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "久しぶりにプールで泳ぎました。",
+    "reading": "ひさしぶりにぷーるでおよぎました。",
+    "meaning": "好久没游泳了，今天去泳池游了一回。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "泳ぐ（およぐ）五段｜ます およぎます　ない およがない　て およいで　た およいだ",
+    "id": "a678180a-fdf3-4611-ac3f-6e2c25b8efeb",
+    "basicSplit": "久しぶりに｜プールで｜泳ぎました。",
+    "segmentation": "久しぶりに｜プールで｜泳ぎました。",
+    "advancedSplit": "久しぶりに｜プール｜で｜泳ぎました。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "泳ぐ",
+    "reading": "およぐ",
+    "meaning": "游泳",
+    "modes": [
+      "reading"
+    ],
+    "example": "久しぶりにプールで泳ぎました。 · 好久没游泳了，今天去泳池游了一回。",
+    "notes": "泳ぐ（およぐ）五段｜ます およぎます　ない およがない　て およいで　た およいだ",
+    "id": "5b6004f8-bdba-4e94-8522-f75a9613c48b"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "今度また遊びに来てね。",
+    "reading": "こんどまたあそびにきてね。",
+    "meaning": "下次再来玩啊。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "遊ぶ（あそぶ）五段｜ます あそびます　ない あそばない　て あそんで　た あそんだ",
+    "id": "99154d17-c35d-426c-818a-94df483fe687",
+    "basicSplit": "今度｜また｜遊びに｜来てね。",
+    "segmentation": "今度｜また｜遊びに｜来てね。",
+    "advancedSplit": "今度｜また｜遊びに｜来てね。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "遊ぶ",
+    "reading": "あそぶ",
+    "meaning": "玩",
+    "modes": [
+      "reading"
+    ],
+    "example": "今度また遊びに来てね。 · 下次再来玩啊。",
+    "notes": "遊ぶ（あそぶ）五段｜ます あそびます　ない あそばない　て あそんで　た あそんだ",
+    "id": "60998908-bf64-454f-aebb-5168f007c1eb"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "少し待っていただけますか。",
+    "reading": "すこしまっていただけますか。",
+    "meaning": "能请您稍等一下吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "待つ（まつ）五段｜ます まちます　ない またない　て まって　た まった",
+    "id": "15b4feeb-cde9-43f8-aeab-bf5dc2305202",
+    "basicSplit": "少し｜待っていただけますか。",
+    "segmentation": "少し｜待っていただけますか。",
+    "advancedSplit": "少し｜待っていただけますか。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "待つ",
+    "reading": "まつ",
+    "meaning": "等",
+    "modes": [
+      "reading"
+    ],
+    "example": "少し待っていただけますか。 · 能请您稍等一下吗？",
+    "notes": "待つ（まつ）五段｜ます まちます　ない またない　て まって　た まった",
+    "id": "73af2fc9-441f-4d6c-8a30-25fdb16bcd98"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "この荷物、私が持ちますよ。",
+    "reading": "このにもつ、わたしがもちますよ。",
+    "meaning": "这件行李我来拿吧。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "持つ（もつ）五段｜ます もちます　ない もたない　て もって　た もった",
+    "id": "38131e01-3a5e-4207-9ad2-ccc377d9c8c7",
+    "basicSplit": "この荷物、｜私が｜持ちますよ。",
+    "segmentation": "この｜荷物、｜私が｜持ちますよ。",
+    "advancedSplit": "この｜荷物、｜私｜が｜持ちますよ。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "持つ",
+    "reading": "もつ",
+    "meaning": "拿",
+    "modes": [
+      "reading"
+    ],
+    "example": "この荷物、私が持ちますよ。 · 这件行李我来拿吧。",
+    "notes": "持つ（もつ）五段｜ます もちます　ない もたない　て もって　た もった",
+    "id": "f5820a4c-2116-4fe2-b663-0e65b59230dc"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "この席、使ってもいいですか。",
+    "reading": "このせき、つかってもいいですか。",
+    "meaning": "我可以用这个座位吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "使う（つかう）五段｜ます つかいます　ない つかわない　て つかって　た つかった",
+    "id": "e8ade956-6210-4c57-b81e-cf6d6f3a93bb",
+    "basicSplit": "この席、｜使ってもいいですか。",
+    "segmentation": "この席、｜使ってもいいですか。",
+    "advancedSplit": "この｜席、｜使ってもいいですか。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "使う",
+    "reading": "つかう",
+    "meaning": "使用",
+    "modes": [
+      "reading"
+    ],
+    "example": "この席、使ってもいいですか。 · 我可以用这个座位吗？",
+    "notes": "使う（つかう）五段｜ます つかいます　ない つかわない　て つかって　た つかった",
+    "id": "f25a17e3-8aee-41dc-a412-0d69fd8d62a7"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "駅の改札で会いましょう。",
+    "reading": "えきのかいさつであいましょう。",
+    "meaning": "我们在车站检票口见吧。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "会う（あう）五段｜ます あいます　ない あわない　て あって　た あった",
+    "id": "8564aed6-4fbe-4458-a4e2-605d3a2d01b9",
+    "basicSplit": "駅の｜改札で｜会いましょう。",
+    "segmentation": "駅｜の｜改札で｜会いましょう。",
+    "advancedSplit": "駅｜の｜改札｜で｜会いましょう。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "会う",
+    "reading": "あう",
+    "meaning": "见面",
+    "modes": [
+      "reading"
+    ],
+    "example": "駅の改札で会いましょう。 · 我们在车站检票口见吧。",
+    "notes": "会う（あう）五段｜ます あいます　ない あわない　て あって　た あった",
+    "id": "cea1322c-8501-44f7-ab7d-21819a56bce5"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "どこが違うのか分かりません。",
+    "reading": "どこがちがうのかわかりません。",
+    "meaning": "我不明白区别在哪儿。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "分かる（わかる）五段｜ます わかります　ない わからない　て わかって　た わかった",
+    "id": "f6e6552b-0a76-4b04-9183-ff00f79a53c5",
+    "basicSplit": "どこが｜違うのか｜分かりません。",
+    "segmentation": "どこが｜違うのか｜分かりません。",
+    "advancedSplit": "どこ｜が｜違うのか｜分かりません。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "分かる",
+    "reading": "わかる",
+    "meaning": "明白",
+    "modes": [
+      "reading"
+    ],
+    "example": "どこが違うのか分かりません。 · 我不明白区别在哪儿。",
+    "notes": "分かる（わかる）五段｜ます わかります　ない わからない　て わかって　た わかった",
+    "id": "a9f895db-a74d-4c29-9c42-8e72e17b6e06"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "この件、知っていましたか。",
+    "reading": "このけん、しっていましたか。",
+    "meaning": "这件事你之前知道吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "知る（しる）五段｜ます しります　ない しらない　て しって　た しった",
+    "id": "44f1e5fd-030c-4fca-9e47-e306bc85bb9b",
+    "basicSplit": "この件、｜知っていましたか。",
+    "segmentation": "この｜件、｜知っていましたか。",
+    "advancedSplit": "この｜件、｜知っていましたか。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "知る",
+    "reading": "しる",
+    "meaning": "知道",
+    "modes": [
+      "reading"
+    ],
+    "example": "この件、知っていましたか。 · 这件事你之前知道吗？",
+    "notes": "知る（しる）五段｜ます しります　ない しらない　て しって　た しった",
+    "id": "d800cf6a-6ad8-4c32-8cfb-fb3e291a21a5"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "駅の近くで部屋を探しています。",
+    "reading": "えきのちかくでへやをさがしています。",
+    "meaning": "我在车站附近找房子。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "探す（さがす）五段｜ます さがします　ない さがさない　て さがして　た さがした",
+    "id": "ccf26f1f-3c94-42bd-b5f9-61d656456a78",
+    "basicSplit": "駅の近くで｜部屋を｜探しています。",
+    "segmentation": "駅｜の近くで｜部屋を｜探しています。",
+    "advancedSplit": "駅｜の｜近く｜で｜部屋｜を｜探しています。"
+  },
+  {
+    "deck": "动词与短句·第2周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "探す",
+    "reading": "さがす",
+    "meaning": "寻找",
+    "modes": [
+      "reading"
+    ],
+    "example": "駅の近くで部屋を探しています。 · 我在车站附近找房子。",
+    "notes": "探す（さがす）五段｜ます さがします　ない さがさない　て さがして　た さがした",
+    "id": "e0d3da24-a9f4-402f-9508-08b78f3100b0"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "名前は覚えているんですが。",
+    "reading": "なまえはおぼえているんですが。",
+    "meaning": "名字我倒是记得……",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "覚える（おぼえる）一段｜ます おぼえます　ない おぼえない　て おぼえて　た おぼえた",
+    "id": "93bc9ad5-7aa5-49d9-a490-efdb1213f49a",
+    "basicSplit": "名前は｜覚えているんですが。",
+    "segmentation": "名前は｜覚えているんですが。",
+    "advancedSplit": "名前｜は｜覚えているんですが。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "覚える",
+    "reading": "おぼえる",
+    "meaning": "记住",
+    "modes": [
+      "reading"
+    ],
+    "example": "名前は覚えているんですが。 · 名字我倒是记得……",
+    "notes": "覚える（おぼえる）一段｜ます おぼえます　ない おぼえない　て おぼえて　た おぼえた",
+    "id": "5bdd46ad-0fd3-46fc-b5e7-14289ffd386b"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "添付するのを忘れました。",
+    "reading": "てんぷするのをわすれました。",
+    "meaning": "我忘了加附件。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "忘れる（わすれる）一段｜ます わすれます　ない わすれない　て わすれて　た わすれた",
+    "id": "c755f020-4d03-4da7-affd-b624db125a7c",
+    "basicSplit": "添付するのを｜忘れました。",
+    "segmentation": "添付するのを｜忘れました。",
+    "advancedSplit": "添付するの｜を｜忘れました。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "忘れる",
+    "reading": "わすれる",
+    "meaning": "忘记",
+    "modes": [
+      "reading"
+    ],
+    "example": "添付するのを忘れました。 · 我忘了加附件。",
+    "notes": "忘れる（わすれる）一段｜ます わすれます　ない わすれない　て わすれて　た わすれた",
+    "id": "deaae335-1323-4800-9f8c-e1e8a473aeaa"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "設定の仕方を教えてください。",
+    "reading": "せっていのしかたをおしえてください。",
+    "meaning": "请告诉我怎么设置。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "教える（おしえる）一段｜ます おしえます　ない おしえない　て おしえて　た おしえた",
+    "id": "9fba2851-6163-4100-b576-d2e398358d90",
+    "basicSplit": "設定の｜仕方を｜教えてください。",
+    "segmentation": "設定｜の｜仕方を｜教えてください。",
+    "advancedSplit": "設定｜の｜仕方｜を｜教えてください。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "教える",
+    "reading": "おしえる",
+    "meaning": "告诉",
+    "modes": [
+      "reading"
+    ],
+    "example": "設定の仕方を教えてください。 · 请告诉我怎么设置。",
+    "notes": "教える（おしえる）一段｜ます おしえます　ない おしえない　て おしえて　た おしえた",
+    "id": "8933cedd-84ab-4c48-a31b-057f915151fb"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "子どもの頃、ピアノを習っていました。",
+    "reading": "こどものころ、ぴあのをならっていました。",
+    "meaning": "我小时候学过钢琴。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "習う（ならう）五段｜ます ならいます　ない ならわない　て ならって　た ならった",
+    "id": "03550ddc-2386-476f-8b3c-14307d9f8873",
+    "basicSplit": "子どもの頃、｜ピアノを｜習っていました。",
+    "segmentation": "子ども｜の頃、｜ピアノを｜習っていました。",
+    "advancedSplit": "子ども｜の｜頃、｜ピアノ｜を｜習っていました。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "習う",
+    "reading": "ならう",
+    "meaning": "学习",
+    "modes": [
+      "reading"
+    ],
+    "example": "子どもの頃、ピアノを習っていました。 · 我小时候学过钢琴。",
+    "notes": "習う（ならう）五段｜ます ならいます　ない ならわない　て ならって　た ならった",
+    "id": "1990efb0-7f62-4516-aeb2-2ad2c562f4a2"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "もう少し考えさせてください。",
+    "reading": "もうすこしかんがえさせてください。",
+    "meaning": "请让我再考虑一下。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "考える（かんがえる）一段｜ます かんがえます　ない かんがえない　て かんがえて　た かんがえた",
+    "id": "52b6ac7c-9282-42f2-a468-9dc324c21bdb",
+    "basicSplit": "もう少し｜考えさせてください。",
+    "segmentation": "もう少し｜考えさせてください。",
+    "advancedSplit": "もう少し｜考えさせてください。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "考える",
+    "reading": "かんがえる",
+    "meaning": "考虑",
+    "modes": [
+      "reading"
+    ],
+    "example": "もう少し考えさせてください。 · 请让我再考虑一下。",
+    "notes": "考える（かんがえる）一段｜ます かんがえます　ない かんがえない　て かんがえて　た かんがえた",
+    "id": "dfaac97b-0a71-464e-b9f2-69ed2a199f3c"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "ペンを借りてもいいですか。",
+    "reading": "ぺんをかりてもいいですか。",
+    "meaning": "能借支笔用一下吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "借りる（かりる）一段｜ます かります　ない かりない　て かりて　た かりた",
+    "id": "ceb1d72a-1416-4fe2-b50a-33d9b7f2c112",
+    "basicSplit": "ペンを｜借りてもいいですか。",
+    "segmentation": "ペンを｜借りてもいいですか。",
+    "advancedSplit": "ペン｜を｜借りてもいいですか。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "借りる",
+    "reading": "かりる",
+    "meaning": "借入",
+    "modes": [
+      "reading"
+    ],
+    "example": "ペンを借りてもいいですか。 · 能借支笔用一下吗？",
+    "notes": "借りる（かりる）一段｜ます かります　ない かりない　て かりて　た かりた",
+    "id": "1d7882a8-d796-46a8-aac2-a72e4ef2d241"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "充電器を貸してくれない？",
+    "reading": "じゅうでんきをかしてくれない？",
+    "meaning": "能把充电器借给我吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "貸す（かす）五段｜ます かします　ない かさない　て かして　た かした",
+    "id": "2899e2dd-b847-48e9-821d-c3ffa7347edb",
+    "basicSplit": "充電器を｜貸してくれない？",
+    "segmentation": "充電器を｜貸してくれない？",
+    "advancedSplit": "充電器｜を｜貸してくれない？"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "貸す",
+    "reading": "かす",
+    "meaning": "借出",
+    "modes": [
+      "reading"
+    ],
+    "example": "充電器を貸してくれない？ · 能把充电器借给我吗？",
+    "notes": "貸す（かす）五段｜ます かします　ない かさない　て かして　た かした",
+    "id": "3e99fe9a-9abe-4f74-ae1e-0b53b9fe4004"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "明日、必ず返します。",
+    "reading": "あした、かならずかえします。",
+    "meaning": "明天我一定还。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "返す（かえす）五段｜ます かえします　ない かえさない　て かえして　た かえした",
+    "id": "d931b0f2-b0b8-4f37-8768-486e1ae1efe2",
+    "basicSplit": "明日、｜必ず｜返します。",
+    "segmentation": "明日、｜必ず｜返します。",
+    "advancedSplit": "明日、｜必ず｜返します。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "返す",
+    "reading": "かえす",
+    "meaning": "归还",
+    "modes": [
+      "reading"
+    ],
+    "example": "明日、必ず返します。 · 明天我一定还。",
+    "notes": "返す（かえす）五段｜ます かえします　ない かえさない　て かえして　た かえした",
+    "id": "cb5a7be4-e85c-47c1-a43e-66b05f04b0ea"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "どの電車に乗ればいいですか。",
+    "reading": "どのでんしゃにのればいいですか。",
+    "meaning": "我该坐哪趟电车？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "乗る（のる）五段｜ます のります　ない のらない　て のって　た のった",
+    "id": "4abc9d3b-424a-459a-b3e1-3c4cb9f72d27",
+    "basicSplit": "どの電車に｜乗ればいいですか。",
+    "segmentation": "どの｜電車に｜乗ればいいですか。",
+    "advancedSplit": "どの｜電車｜に｜乗ればいいですか。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "乗る",
+    "reading": "のる",
+    "meaning": "乘坐",
+    "modes": [
+      "reading"
+    ],
+    "example": "どの電車に乗ればいいですか。 · 我该坐哪趟电车？",
+    "notes": "乗る（のる）五段｜ます のります　ない のらない　て のって　た のった",
+    "id": "5133cdfa-5f04-42fb-aef3-bb53de0f8997"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "次の駅で降ります。",
+    "reading": "つぎのえきでおります。",
+    "meaning": "我下一站下车。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "降りる（おりる）一段｜ます おります　ない おりない　て おりて　た おりた",
+    "id": "ae38ae97-9630-4247-a4c9-6d534da31104",
+    "basicSplit": "次の駅で｜降ります。",
+    "segmentation": "次｜の駅で｜降ります。",
+    "advancedSplit": "次｜の｜駅｜で｜降ります。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "降りる",
+    "reading": "おりる",
+    "meaning": "下车",
+    "modes": [
+      "reading"
+    ],
+    "example": "次の駅で降ります。 · 我下一站下车。",
+    "notes": "降りる（おりる）一段｜ます おります　ない おりない　て おりて　た おりた",
+    "id": "c9a259a9-7cab-4c47-a495-e0715a0a3ce5"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "ここから歩いて行けますか。",
+    "reading": "ここからあるいていけますか。",
+    "meaning": "从这里能走过去吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "歩く（あるく）五段｜ます あるきます　ない あるかない　て あるいて　た あるいた",
+    "id": "241c190b-88ae-49d3-91be-24b22bdd6849",
+    "basicSplit": "ここから｜歩いて｜行けますか。",
+    "segmentation": "ここから｜歩いて｜行けますか。",
+    "advancedSplit": "ここ｜から｜歩いて｜行けますか。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "歩く",
+    "reading": "あるく",
+    "meaning": "步行",
+    "modes": [
+      "reading"
+    ],
+    "example": "ここから歩いて行けますか。 · 从这里能走过去吗？",
+    "notes": "歩く（あるく）五段｜ます あるきます　ない あるかない　て あるいて　た あるいた",
+    "id": "55d563cc-5877-4d1d-a33f-dfd0cb093ef8"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "午後の会議に出られますか。",
+    "reading": "ごごのかいぎにでられますか。",
+    "meaning": "你能参加下午的会议吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "出る（でる）一段｜ます でます　ない でない　て でて　た でた",
+    "id": "7f9c4b5a-c184-4b75-bc47-49d81193b5c7",
+    "basicSplit": "午後の｜会議に｜出られますか。",
+    "segmentation": "午後｜の｜会議に｜出られますか。",
+    "advancedSplit": "午後｜の｜会議｜に｜出られますか。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "出る",
+    "reading": "でる",
+    "meaning": "参加",
+    "modes": [
+      "reading"
+    ],
+    "example": "午後の会議に出られますか。 · 你能参加下午的会议吗？",
+    "notes": "出る（でる）一段｜ます でます　ない でない　て でて　た でた",
+    "id": "370010cc-f2e7-4b16-be22-4801f30361a3"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "今日中に申請を出します。",
+    "reading": "きょうじゅうにしんせいをだします。",
+    "meaning": "今天之内我会提交申请。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "出す（だす）五段｜ます だします　ない ださない　て だして　た だした",
+    "id": "5a9d9046-9cd6-44b9-97f5-59211faf5419",
+    "basicSplit": "今日中に｜申請を｜出します。",
+    "segmentation": "今日中に｜申請を｜出します。",
+    "advancedSplit": "今日中｜に｜申請｜を｜出します。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "出す",
+    "reading": "だす",
+    "meaning": "提交",
+    "modes": [
+      "reading"
+    ],
+    "example": "今日中に申請を出します。 · 今天之内我会提交申请。",
+    "notes": "出す（だす）五段｜ます だします　ない ださない　て だして　た だした",
+    "id": "0fe0050f-1ab4-46e4-8e6d-7b02dd0bf17d"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "砂糖は入れないでください。",
+    "reading": "さとうはいれないでください。",
+    "meaning": "请不要放糖。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "入れる（いれる）一段｜ます いれます　ない いれない　て いれて　た いれた",
+    "id": "92a371b6-df1a-4c08-b175-25ff501504da",
+    "basicSplit": "砂糖は｜入れないでください。",
+    "segmentation": "砂糖は｜入れないでください。",
+    "advancedSplit": "砂糖｜は｜入れないでください。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "入れる",
+    "reading": "いれる",
+    "meaning": "放入",
+    "modes": [
+      "reading"
+    ],
+    "example": "砂糖は入れないでください。 · 请不要放糖。",
+    "notes": "入れる（いれる）一段｜ます いれます　ない いれない　て いれて　た いれた",
+    "id": "ad20ffba-ab7d-416f-9d7f-a5c879e458e9"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "ここに荷物を置いてもいいですか。",
+    "reading": "ここににもつをおいてもいいですか。",
+    "meaning": "可以把行李放在这里吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "置く（おく）五段｜ます おきます　ない おかない　て おいて　た おいた",
+    "id": "304a47ef-9bec-4b25-9b06-753ea996b4a2",
+    "basicSplit": "ここに｜荷物を｜置いてもいいですか。",
+    "segmentation": "ここに｜荷物を｜置いてもいいですか。",
+    "advancedSplit": "ここ｜に｜荷物｜を｜置いてもいいですか。"
+  },
+  {
+    "deck": "动词与短句·第3周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "置く",
+    "reading": "おく",
+    "meaning": "放置",
+    "modes": [
+      "reading"
+    ],
+    "example": "ここに荷物を置いてもいいですか。 · 可以把行李放在这里吗？",
+    "notes": "置く（おく）五段｜ます おきます　ない おかない　て おいて　た おいた",
+    "id": "f6e8226c-fabe-4761-8fb0-e01a276b4b26"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "店は何時に開きますか。",
+    "reading": "みせはなんじにあきますか。",
+    "meaning": "店几点开门？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "開く（あく）五段｜ます あきます　ない あかない　て あいて　た あいた",
+    "id": "2289ef62-4e6a-472c-b86d-c065bfdd1150",
+    "basicSplit": "店は｜何時に｜開きますか。",
+    "segmentation": "店は｜何時に｜開きますか。",
+    "advancedSplit": "店｜は｜何時｜に｜開きますか。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "開く",
+    "reading": "あく",
+    "meaning": "开启",
+    "modes": [
+      "reading"
+    ],
+    "example": "店は何時に開きますか。 · 店几点开门？",
+    "notes": "開く（あく）五段｜ます あきます　ない あかない　て あいて　た あいた",
+    "id": "933a943d-648c-43f1-adbc-da589854a8fd"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "少し窓を開けましょうか。",
+    "reading": "すこしまどをあけましょうか。",
+    "meaning": "我把窗户打开一点好吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "開ける（あける）一段｜ます あけます　ない あけない　て あけて　た あけた",
+    "id": "6dab1861-7132-443b-a193-6219c72985d9",
+    "basicSplit": "少し｜窓を｜開けましょうか。",
+    "segmentation": "少し｜窓を｜開けましょうか。",
+    "advancedSplit": "少し｜窓｜を｜開けましょうか。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "開ける",
+    "reading": "あける",
+    "meaning": "打开",
+    "modes": [
+      "reading"
+    ],
+    "example": "少し窓を開けましょうか。 · 我把窗户打开一点好吗？",
+    "notes": "開ける（あける）一段｜ます あけます　ない あけない　て あけて　た あけた",
+    "id": "23811ae9-7cb6-4376-af41-0d5551aa44d2"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "ドアが閉まらなくなりました。",
+    "reading": "どあがしまらなくなりました。",
+    "meaning": "门关不上了。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "閉まる（しまる）五段｜ます しまります　ない しまらない　て しまって　た しまった",
+    "id": "bdc122ba-e3f8-48ee-bce5-dcbd613a2fbc",
+    "basicSplit": "ドアが｜閉まらなくなりました。",
+    "segmentation": "ドアが｜閉まらなくなりました。",
+    "advancedSplit": "ドア｜が｜閉まらなくなりました。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "閉まる",
+    "reading": "しまる",
+    "meaning": "关上",
+    "modes": [
+      "reading"
+    ],
+    "example": "ドアが閉まらなくなりました。 · 门关不上了。",
+    "notes": "閉まる（しまる）五段｜ます しまります　ない しまらない　て しまって　た しまった",
+    "id": "1d81467e-43c1-4a12-97f9-79f193162584"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "この画面は閉じても大丈夫です。",
+    "reading": "このがめんはとじてもだいじょうぶです。",
+    "meaning": "这个页面关掉也没关系。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "閉じる（とじる）一段｜ます とじます　ない とじない　て とじて　た とじた",
+    "id": "2cd5d4b3-ceba-4853-a123-28c809955e16",
+    "basicSplit": "この画面は｜閉じても｜大丈夫です。",
+    "segmentation": "この｜画面は｜閉じても｜大丈夫です。",
+    "advancedSplit": "この｜画面｜は｜閉じても｜大丈夫です。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "閉じる",
+    "reading": "とじる",
+    "meaning": "关闭",
+    "modes": [
+      "reading"
+    ],
+    "example": "この画面は閉じても大丈夫です。 · 这个页面关掉也没关系。",
+    "notes": "閉じる（とじる）一段｜ます とじます　ない とじない　て とじて　た とじた",
+    "id": "397ab375-a049-49b8-838f-2432f5dfcc2a"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "入力した内容が消えました。",
+    "reading": "にゅうりょくしたないようがきえました。",
+    "meaning": "刚输入的内容不见了。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "消える（きえる）一段｜ます きえます　ない きえない　て きえて　た きえた",
+    "id": "3b57a494-e246-413a-b924-72f6e921a38d",
+    "basicSplit": "入力した｜内容が｜消えました。",
+    "segmentation": "入力した｜内容が｜消えました。",
+    "advancedSplit": "入力した｜内容｜が｜消えました。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "消える",
+    "reading": "きえる",
+    "meaning": "消失",
+    "modes": [
+      "reading"
+    ],
+    "example": "入力した内容が消えました。 · 刚输入的内容不见了。",
+    "notes": "消える（きえる）一段｜ます きえます　ない きえない　て きえて　た きえた",
+    "id": "e88c5932-9693-423e-9b95-f9b93401a854"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "このファイルは消さないでください。",
+    "reading": "このふぁいるはけさないでください。",
+    "meaning": "请别删这个文件。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "消す（けす）五段｜ます けします　ない けさない　て けして　た けした",
+    "id": "9db9cf0a-6528-4986-8e3a-666c8a1466bd",
+    "basicSplit": "このファイルは｜消さないでください。",
+    "segmentation": "この｜ファイルは｜消さないでください。",
+    "advancedSplit": "この｜ファイル｜は｜消さないでください。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "消す",
+    "reading": "けす",
+    "meaning": "删除",
+    "modes": [
+      "reading"
+    ],
+    "example": "このファイルは消さないでください。 · 请别删这个文件。",
+    "notes": "消す（けす）五段｜ます けします　ない けさない　て けして　た けした",
+    "id": "83994255-e050-49ab-95be-f5619a937092"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "全員そろったので、始めましょう。",
+    "reading": "ぜんいんそろったので、はじめましょう。",
+    "meaning": "人到齐了，我们开始吧。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "始める（はじめる）一段｜ます はじめます　ない はじめない　て はじめて　た はじめた",
+    "id": "78a16ae7-5a68-48cb-9060-58e2b5a405a7",
+    "basicSplit": "全員｜そろったので、｜始めましょう。",
+    "segmentation": "全員｜そろったので、｜始めましょう。",
+    "advancedSplit": "全員｜そろったので、｜始めましょう。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "始める",
+    "reading": "はじめる",
+    "meaning": "开始",
+    "modes": [
+      "reading"
+    ],
+    "example": "全員そろったので、始めましょう。 · 人到齐了，我们开始吧。",
+    "notes": "始める（はじめる）一段｜ます はじめます　ない はじめない　て はじめて　た はじめた",
+    "id": "2dc3f263-69c9-4226-9e3f-54a100828141"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "作業が終わったら連絡します。",
+    "reading": "さぎょうがおわったられんらくします。",
+    "meaning": "干完我就联系你。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "終わる（おわる）五段｜ます おわります　ない おわらない　て おわって　た おわった",
+    "id": "8115efce-647d-496d-8078-e57b23c37817",
+    "basicSplit": "作業が｜終わったら｜連絡します。",
+    "segmentation": "作業が｜終わったら｜連絡します。",
+    "advancedSplit": "作業｜が｜終わったら｜連絡します。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "終わる",
+    "reading": "おわる",
+    "meaning": "结束",
+    "modes": [
+      "reading"
+    ],
+    "example": "作業が終わったら連絡します。 · 干完我就联系你。",
+    "notes": "終わる（おわる）五段｜ます おわります　ない おわらない　て おわって　た おわった",
+    "id": "055afeff-237f-4845-9d7a-8af51743f3a3"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "この状態はいつから続いていますか。",
+    "reading": "このじょうたいはいつからつづいていますか。",
+    "meaning": "这种状态从什么时候开始一直持续到现在的？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "続く（つづく）五段｜ます つづきます　ない つづかない　て つづいて　た つづいた",
+    "id": "a07d15e0-027d-458b-ac9d-68abd26c18d2",
+    "basicSplit": "この状態は｜いつから｜続いていますか。",
+    "segmentation": "この｜状態は｜いつから｜続いていますか。",
+    "advancedSplit": "この｜状態｜は｜いつ｜から｜続いていますか。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "続く",
+    "reading": "つづく",
+    "meaning": "持续",
+    "modes": [
+      "reading"
+    ],
+    "example": "この状態はいつから続いていますか。 · 这种状态从什么时候开始一直持续到现在的？",
+    "notes": "続く（つづく）五段｜ます つづきます　ない つづかない　て つづいて　た つづいた",
+    "id": "34506b09-a908-4e21-b3e0-4d75ecff21a8"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "このまま作業を続けてください。",
+    "reading": "このままさぎょうをつづけてください。",
+    "meaning": "请照这样继续做下去。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "続ける（つづける）一段｜ます つづけます　ない つづけない　て つづけて　た つづけた",
+    "id": "82ce6521-3100-4032-8905-fc9856a9684b",
+    "basicSplit": "このまま｜作業を｜続けてください。",
+    "segmentation": "このまま｜作業を｜続けてください。",
+    "advancedSplit": "このまま｜作業｜を｜続けてください。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "続ける",
+    "reading": "つづける",
+    "meaning": "继续",
+    "modes": [
+      "reading"
+    ],
+    "example": "このまま作業を続けてください。 · 请照这样继续做下去。",
+    "notes": "続ける（つづける）一段｜ます つづけます　ない つづけない　て つづけて　た つづけた",
+    "id": "9a49d5c3-920c-4c64-bec5-2583480b2cb7"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "パソコンが壊れてしまいました。",
+    "reading": "ぱそこんがこわれてしまいました。",
+    "meaning": "电脑坏了。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "壊れる（こわれる）一段｜ます こわれます　ない こわれない　て こわれて　た こわれた",
+    "id": "a3e0472d-75a5-4b23-a7b0-bcd4b69556a6",
+    "basicSplit": "パソコンが｜壊れてしまいました。",
+    "segmentation": "パソコンが｜壊れてしまいました。",
+    "advancedSplit": "パソコン｜が｜壊れてしまいました。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "壊れる",
+    "reading": "こわれる",
+    "meaning": "坏掉",
+    "modes": [
+      "reading"
+    ],
+    "example": "パソコンが壊れてしまいました。 · 电脑坏了。",
+    "notes": "壊れる（こわれる）一段｜ます こわれます　ない こわれない　て こわれて　た こわれた",
+    "id": "db01b0a4-8d87-4fa1-aa12-760df6d8d962"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "子どもがリモコンを壊しちゃった。",
+    "reading": "こどもがりもこんをこわしちゃった。",
+    "meaning": "孩子把遥控器弄坏了。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "壊す（こわす）五段｜ます こわします　ない こわさない　て こわして　た こわした",
+    "id": "35716a4b-0283-470d-8d90-32b4a4303199",
+    "basicSplit": "子どもが｜リモコンを｜壊しちゃった。",
+    "segmentation": "子どもが｜リモコンを｜壊しちゃった。",
+    "advancedSplit": "子ども｜が｜リモコン｜を｜壊しちゃった。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "壊す",
+    "reading": "こわす",
+    "meaning": "弄坏",
+    "modes": [
+      "reading"
+    ],
+    "example": "子どもがリモコンを壊しちゃった。 · 孩子把遥控器弄坏了。",
+    "notes": "壊す（こわす）五段｜ます こわします　ない こわさない　て こわして　た こわした",
+    "id": "b4ebd9f3-58f0-430f-9fa5-601225c5fce3"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "まず皆さんの意見を集めましょう。",
+    "reading": "まずみなさんのいけんをあつめましょう。",
+    "meaning": "先收集一下大家的意见吧。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "集める（あつめる）一段｜ます あつめます　ない あつめない　て あつめて　た あつめた",
+    "id": "8020fefe-e518-4645-9307-42a36ae6eb80",
+    "basicSplit": "まず｜皆さんの｜意見を｜集めましょう。",
+    "segmentation": "まず｜皆さん｜の｜意見を｜集めましょう。",
+    "advancedSplit": "まず｜皆さん｜の｜意見｜を｜集めましょう。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "集める",
+    "reading": "あつめる",
+    "meaning": "收集",
+    "modes": [
+      "reading"
+    ],
+    "example": "まず皆さんの意見を集めましょう。 · 先收集一下大家的意见吧。",
+    "notes": "集める（あつめる）一段｜ます あつめます　ない あつめない　て あつめて　た あつめた",
+    "id": "10797c4e-98ce-4023-89c6-6de995e49104"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "この箱を奥まで運んでください。",
+    "reading": "このはこをおくまではこんでください。",
+    "meaning": "请把这个箱子搬到里面去。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "運ぶ（はこぶ）五段｜ます はこびます　ない はこばない　て はこんで　た はこんだ",
+    "id": "d2cddeba-60e1-42f9-9926-01b19cc5ca4a",
+    "basicSplit": "この箱を｜奥まで｜運んでください。",
+    "segmentation": "この｜箱を｜奥まで｜運んでください。",
+    "advancedSplit": "この｜箱｜を｜奥｜まで｜運んでください。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "運ぶ",
+    "reading": "はこぶ",
+    "meaning": "搬",
+    "modes": [
+      "reading"
+    ],
+    "example": "この箱を奥まで運んでください。 · 请把这个箱子搬到里面去。",
+    "notes": "運ぶ（はこぶ）五段｜ます はこびます　ない はこばない　て はこんで　た はこんだ",
+    "id": "483f779d-7945-4272-b12a-355a8f43b58c"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "後ほどメールで資料を送ります。",
+    "reading": "のちほどめーるでしりょうをおくります。",
+    "meaning": "稍后我会用邮件发资料。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "送る（おくる）五段｜ます おくります　ない おくらない　て おくって　た おくった",
+    "id": "f9dcbfa9-a907-4871-885d-8ab056cd83c7",
+    "basicSplit": "後ほど｜メールで｜資料を｜送ります。",
+    "segmentation": "後ほど｜メールで｜資料を｜送ります。",
+    "advancedSplit": "後ほど｜メール｜で｜資料｜を｜送ります。"
+  },
+  {
+    "deck": "动词与短句·第4周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "送る",
+    "reading": "おくる",
+    "meaning": "发送",
+    "modes": [
+      "reading"
+    ],
+    "example": "後ほどメールで資料を送ります。 · 稍后我会用邮件发资料。",
+    "notes": "送る（おくる）五段｜ます おくります　ない おくらない　て おくって　た おくった",
+    "id": "dd3b0af7-9e2c-499b-9135-7bf919c68d71"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "週に二日は自宅で働いています。",
+    "reading": "しゅうにふつかはじたくではたらいています。",
+    "meaning": "我每周有两天在家工作。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "働く（はたらく）五段｜ます はたらきます　ない はたらかない　て はたらいて　た はたらいた",
+    "id": "b67c626e-297a-4b7b-a1f9-5f23a3bb787a",
+    "basicSplit": "週に｜二日は｜自宅で｜働いています。",
+    "segmentation": "週に｜二日は｜自宅で｜働いています。",
+    "advancedSplit": "週｜に｜二日｜は｜自宅｜で｜働いています。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "働く",
+    "reading": "はたらく",
+    "meaning": "工作",
+    "modes": [
+      "reading"
+    ],
+    "example": "週に二日は自宅で働いています。 · 我每周有两天在家工作。",
+    "notes": "働く（はたらく）五段｜ます はたらきます　ない はたらかない　て はたらいて　た はたらいた",
+    "id": "0738f42b-0346-41c7-a9e4-6504d8dabd89"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "明日は休ませていただきます。",
+    "reading": "あしたはやすませていただきます。",
+    "meaning": "明天我请一天假。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "休む（やすむ）五段｜ます やすみます　ない やすまない　て やすんで　た やすんだ",
+    "id": "3231b5d7-0975-49e2-8275-6984f92140ed",
+    "basicSplit": "明日は｜休ませていただきます。",
+    "segmentation": "明日は｜休ませていただきます。",
+    "advancedSplit": "明日｜は｜休ませていただきます。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "休む",
+    "reading": "やすむ",
+    "meaning": "休息",
+    "modes": [
+      "reading"
+    ],
+    "example": "明日は休ませていただきます。 · 明天我请一天假。",
+    "notes": "休む（やすむ）五段｜ます やすみます　ない やすまない　て やすんで　た やすんだ",
+    "id": "2297964e-68de-4058-a71f-91ea48deecc3"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "少し手伝ってもらえる？",
+    "reading": "すこしてつだってもらえる？",
+    "meaning": "能帮我一下吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "手伝う（てつだう）五段｜ます てつだいます　ない てつだわない　て てつだって　た てつだった",
+    "id": "d10eacb3-2a5e-4e5b-83d2-fdb7058bef43",
+    "basicSplit": "少し｜手伝ってもらえる？",
+    "segmentation": "少し｜手伝ってもらえる？",
+    "advancedSplit": "少し｜手伝ってもらえる？"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "手伝う",
+    "reading": "てつだう",
+    "meaning": "帮忙",
+    "modes": [
+      "reading"
+    ],
+    "example": "少し手伝ってもらえる？ · 能帮我一下吗？",
+    "notes": "手伝う（てつだう）五段｜ます てつだいます　ない てつだわない　て てつだって　た てつだった",
+    "id": "79b55a2e-eaeb-4576-bc85-4dcf041b9fc2"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "テスト用のデータを作りました。",
+    "reading": "てすとようのでーたをつくりました。",
+    "meaning": "我做好了测试用的数据。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "作る（つくる）五段｜ます つくります　ない つくらない　て つくって　た つくった",
+    "id": "99bedfef-644d-46f5-b0fc-a48810a31d2e",
+    "basicSplit": "テスト用の｜データを｜作りました。",
+    "segmentation": "テスト用｜の｜データを｜作りました。",
+    "advancedSplit": "テスト用｜の｜データ｜を｜作りました。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "作る",
+    "reading": "つくる",
+    "meaning": "制作",
+    "modes": [
+      "reading"
+    ],
+    "example": "テスト用のデータを作りました。 · 我做好了测试用的数据。",
+    "notes": "作る（つくる）五段｜ます つくります　ない つくらない　て つくって　た つくった",
+    "id": "7c697e2e-fec6-4cf1-94d6-30e207fadc5d"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "食べる前に手を洗ってね。",
+    "reading": "たべるまえにてをあらってね。",
+    "meaning": "吃饭前要洗手哦。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "洗う（あらう）五段｜ます あらいます　ない あらわない　て あらって　た あらった",
+    "id": "2eb3f8d4-d918-460a-9a2b-552b221b4a58",
+    "basicSplit": "食べる｜前に｜手を｜洗ってね。",
+    "segmentation": "食べる｜前に｜手を｜洗ってね。",
+    "advancedSplit": "食べる｜前｜に｜手｜を｜洗ってね。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "洗う",
+    "reading": "あらう",
+    "meaning": "洗",
+    "modes": [
+      "reading"
+    ],
+    "example": "食べる前に手を洗ってね。 · 吃饭前要洗手哦。",
+    "notes": "洗う（あらう）五段｜ます あらいます　ない あらわない　て あらって　た あらった",
+    "id": "5458431d-dc7e-489d-ab20-6ebeb9957039"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "遅刻して先生に叱られた。",
+    "reading": "ちこくしてせんせいにしかられた。",
+    "meaning": "我迟到了，被老师批评了。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "叱る（しかる）五段｜ます しかります　ない しからない　て しかって　た しかった",
+    "id": "cd8f4718-97be-41e6-92c8-1cc793463dfb",
+    "basicSplit": "遅刻して｜先生に｜叱られた。",
+    "segmentation": "遅刻して｜先生に｜叱られた。",
+    "advancedSplit": "遅刻して｜先生｜に｜叱られた。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "叱る",
+    "reading": "しかる",
+    "meaning": "责备",
+    "modes": [
+      "reading"
+    ],
+    "example": "遅刻して先生に叱られた。 · 我迟到了，被老师批评了。",
+    "notes": "叱る（しかる）五段｜ます しかります　ない しからない　て しかって　た しかった",
+    "id": "185ab90b-da05-4d61-b14c-174e79485e35"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "上司に資料が見やすいと褒められました。",
+    "reading": "じょうしにしりょうがみやすいとほめられました。",
+    "meaning": "上司夸我做的资料看起来很清楚。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "褒める（ほめる）一段｜ます ほめます　ない ほめない　て ほめて　た ほめた",
+    "id": "27d27093-bdaf-48e3-a6e5-42686f310af9",
+    "basicSplit": "上司に｜資料が｜見やすいと｜褒められました。",
+    "segmentation": "上司に｜資料が｜見やすいと｜褒められました。",
+    "advancedSplit": "上司｜に｜資料｜が｜見やすいと｜褒められました。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "褒める",
+    "reading": "ほめる",
+    "meaning": "夸奖",
+    "modes": [
+      "reading"
+    ],
+    "example": "上司に資料が見やすいと褒められました。 · 上司夸我做的资料看起来很清楚。",
+    "notes": "褒める（ほめる）一段｜ます ほめます　ない ほめない　て ほめて　た ほめた",
+    "id": "968d232e-b9f6-4dbc-a0bd-9c2be74e2f38"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "必要なら担当者を呼びます。",
+    "reading": "ひつようならたんとうしゃをよびます。",
+    "meaning": "需要的话我去叫负责人。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "呼ぶ（よぶ）五段｜ます よびます　ない よばない　て よんで　た よんだ",
+    "id": "da7624ad-5b6d-4896-9f79-836ef8c1c7bc",
+    "basicSplit": "必要なら｜担当者を｜呼びます。",
+    "segmentation": "必要なら｜担当者を｜呼びます。",
+    "advancedSplit": "必要なら｜担当者｜を｜呼びます。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "呼ぶ",
+    "reading": "よぶ",
+    "meaning": "叫",
+    "modes": [
+      "reading"
+    ],
+    "example": "必要なら担当者を呼びます。 · 需要的话我去叫负责人。",
+    "notes": "呼ぶ（よぶ）五段｜ます よびます　ない よばない　て よんで　た よんだ",
+    "id": "ef86cdbe-b4e1-4509-b9c5-c6b31f34dddb"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "もう一度言っていただけますか。",
+    "reading": "もういちどいっていただけますか。",
+    "meaning": "能请您再说一遍吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "言う（いう）五段｜ます いいます　ない いわない　て いって　た いった",
+    "id": "3ffe5be7-efad-4620-ade2-df1e8293ca28",
+    "basicSplit": "もう一度｜言っていただけますか。",
+    "segmentation": "もう一度｜言っていただけますか。",
+    "advancedSplit": "もう一度｜言っていただけますか。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "言う",
+    "reading": "いう",
+    "meaning": "说",
+    "modes": [
+      "reading"
+    ],
+    "example": "もう一度言っていただけますか。 · 能请您再说一遍吗？",
+    "notes": "言う（いう）五段｜ます いいます　ない いわない　て いって　た いった",
+    "id": "6a39f2f9-5646-4e74-acee-4b9a53caba76"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "先に日程を決めましょう。",
+    "reading": "さきににっていをきめましょう。",
+    "meaning": "先把日程定下来吧。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "決める（きめる）一段｜ます きめます　ない きめない　て きめて　た きめた",
+    "id": "794fe848-ebf1-49d0-aafa-0b44fcbf14e1",
+    "basicSplit": "先に｜日程を｜決めましょう。",
+    "segmentation": "先に｜日程を｜決めましょう。",
+    "advancedSplit": "先に｜日程｜を｜決めましょう。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "決める",
+    "reading": "きめる",
+    "meaning": "决定",
+    "modes": [
+      "reading"
+    ],
+    "example": "先に日程を決めましょう。 · 先把日程定下来吧。",
+    "notes": "決める（きめる）一段｜ます きめます　ない きめない　て きめて　た きめた",
+    "id": "d7df60c9-1c6d-4286-92bb-3a339b9b3283"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "どちらを選べばいいですか。",
+    "reading": "どちらをえらべばいいですか。",
+    "meaning": "两个里面我该选哪个？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "選ぶ（えらぶ）五段｜ます えらびます　ない えらばない　て えらんで　た えらんだ",
+    "id": "a012b723-d2c0-4e4d-be56-1350c9b32d74",
+    "basicSplit": "どちらを｜選べばいいですか。",
+    "segmentation": "どちらを｜選べばいいですか。",
+    "advancedSplit": "どちら｜を｜選べばいいですか。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "選ぶ",
+    "reading": "えらぶ",
+    "meaning": "选择",
+    "modes": [
+      "reading"
+    ],
+    "example": "どちらを選べばいいですか。 · 两个里面我该选哪个？",
+    "notes": "選ぶ（えらぶ）五段｜ます えらびます　ない えらばない　て えらんで　た えらんだ",
+    "id": "0f611611-86bb-49fd-a4ca-de5b71a02891"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "ここに立ってください。",
+    "reading": "ここにたってください。",
+    "meaning": "请站在这里。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "立つ（たつ）五段｜ます たちます　ない たたない　て たって　た たった",
+    "id": "044b9f8b-09b6-4e9f-9144-c9c71791a29a",
+    "basicSplit": "ここに｜立ってください。",
+    "segmentation": "ここに｜立ってください。",
+    "advancedSplit": "ここ｜に｜立ってください。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "立つ",
+    "reading": "たつ",
+    "meaning": "站立",
+    "modes": [
+      "reading"
+    ],
+    "example": "ここに立ってください。 · 请站在这里。",
+    "notes": "立つ（たつ）五段｜ます たちます　ない たたない　て たって　た たった",
+    "id": "fc1da061-0b9a-4ecc-96c5-2d5be6b0baaf"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "隣に座ってもいいですか。",
+    "reading": "となりにすわってもいいですか。",
+    "meaning": "我能坐你旁边吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "座る（すわる）五段｜ます すわります　ない すわらない　て すわって　た すわった",
+    "id": "20779a2a-2e5c-4c23-827c-b2b2a2daa633",
+    "basicSplit": "隣に｜座ってもいいですか。",
+    "segmentation": "隣に｜座ってもいいですか。",
+    "advancedSplit": "隣｜に｜座ってもいいですか。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "座る",
+    "reading": "すわる",
+    "meaning": "坐",
+    "modes": [
+      "reading"
+    ],
+    "example": "隣に座ってもいいですか。 · 我能坐你旁边吗？",
+    "notes": "座る（すわる）五段｜ます すわります　ない すわらない　て すわって　た すわった",
+    "id": "70744a34-b2b2-46a2-b503-0f371710edc7"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "赤ちゃんが泣き出しました。",
+    "reading": "あかちゃんがなきだしました。",
+    "meaning": "宝宝哭起来了。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "泣く（なく）五段｜ます なきます　ない なかない　て ないて　た ないた",
+    "id": "be781567-263b-496a-b839-ceb6909ee7d1",
+    "basicSplit": "赤ちゃんが｜泣き出しました。",
+    "segmentation": "赤ちゃんが｜泣き出しました。",
+    "advancedSplit": "赤ちゃん｜が｜泣き出しました。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "泣く",
+    "reading": "なく",
+    "meaning": "哭",
+    "modes": [
+      "reading"
+    ],
+    "example": "赤ちゃんが泣き出しました。 · 宝宝哭起来了。",
+    "notes": "泣く（なく）五段｜ます なきます　ない なかない　て ないて　た ないた",
+    "id": "5b32beb4-c018-488a-8246-6e944aefda8f"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "思わず笑ってしまいました。",
+    "reading": "おもわずわらってしまいました。",
+    "meaning": "我忍不住笑了出来。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "笑う（わらう）五段｜ます わらいます　ない わらわない　て わらって　た わらった",
+    "id": "8f6aa5a3-a593-40a7-ae14-cc7e7a0af104",
+    "basicSplit": "思わず｜笑ってしまいました。",
+    "segmentation": "思わず｜笑ってしまいました。",
+    "advancedSplit": "思わず｜笑ってしまいました。"
+  },
+  {
+    "deck": "动词与短句·第5周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "笑う",
+    "reading": "わらう",
+    "meaning": "笑",
+    "modes": [
+      "reading"
+    ],
+    "example": "思わず笑ってしまいました。 · 我忍不住笑了出来。",
+    "notes": "笑う（わらう）五段｜ます わらいます　ない わらわない　て わらって　た わらった",
+    "id": "ef412559-dc6a-48ec-9066-ddc843b26de5"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "研修にはもう申し込みましたか。",
+    "reading": "けんしゅうにはもうもうしこみましたか。",
+    "meaning": "培训你已经报名了吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "申し込む（もうしこむ）五段｜ます もうしこみます　ない もうしこまない　て もうしこんで　た もうしこんだ",
+    "id": "45808a55-32ce-48cd-849f-58dcc7fefa90",
+    "basicSplit": "研修には｜もう｜申し込みましたか。",
+    "segmentation": "研修には｜もう｜申し込みましたか。",
+    "advancedSplit": "研修｜には｜もう｜申し込みましたか。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "申し込む",
+    "reading": "もうしこむ",
+    "meaning": "报名",
+    "modes": [
+      "reading"
+    ],
+    "example": "研修にはもう申し込みましたか。 · 培训你已经报名了吗？",
+    "notes": "申し込む（もうしこむ）五段｜ます もうしこみます　ない もうしこまない　て もうしこんで　た もうしこんだ",
+    "id": "ecc6fb42-7cd8-4a9e-bf3b-67dfca5c25c2"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "会議の時間を間違えました。",
+    "reading": "かいぎのじかんをまちがえました。",
+    "meaning": "我弄错了开会时间。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "間違える（まちがえる）一段｜ます まちがえます　ない まちがえない　て まちがえて　た まちがえた",
+    "id": "a99b48a6-b3e4-4652-b99b-31bec5c756e2",
+    "basicSplit": "会議の｜時間を｜間違えました。",
+    "segmentation": "会議｜の｜時間を｜間違えました。",
+    "advancedSplit": "会議｜の｜時間｜を｜間違えました。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "間違える",
+    "reading": "まちがえる",
+    "meaning": "弄错",
+    "modes": [
+      "reading"
+    ],
+    "example": "会議の時間を間違えました。 · 我弄错了开会时间。",
+    "notes": "間違える（まちがえる）一段｜ます まちがえます　ない まちがえない　て まちがえて　た まちがえた",
+    "id": "ce262de9-3a99-491a-a81d-a4db043ae2d3"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第1天",
+    "kind": "sentence",
+    "word": "送る前に宛先を確かめてください。",
+    "reading": "おくるまえにあてさきをたしかめてください。",
+    "meaning": "发送前请核对收件地址。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "確かめる（たしかめる）一段｜ます たしかめます　ない たしかめない　て たしかめて　た たしかめた",
+    "id": "cd4fad6e-09f0-4bf1-b806-7d2ac55f2c71",
+    "basicSplit": "送る｜前に｜宛先を｜確かめてください。",
+    "segmentation": "送る｜前に｜宛先を｜確かめてください。",
+    "advancedSplit": "送る｜前｜に｜宛先｜を｜確かめてください。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第1天",
+    "kind": "word",
+    "word": "確かめる",
+    "reading": "たしかめる",
+    "meaning": "确认",
+    "modes": [
+      "reading"
+    ],
+    "example": "送る前に宛先を確かめてください。 · 发送前请核对收件地址。",
+    "notes": "確かめる（たしかめる）一段｜ます たしかめます　ない たしかめない　て たしかめて　た たしかめた",
+    "id": "fbbcaa54-276f-4dee-8391-f7d7c1f1d082"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "今、原因を調べています。",
+    "reading": "いま、げんいんをしらべています。",
+    "meaning": "我正在查原因。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "調べる（しらべる）一段｜ます しらべます　ない しらべない　て しらべて　た しらべた",
+    "id": "3b8b9e5f-0f2b-47b5-ad7b-436b14114147",
+    "basicSplit": "今、｜原因を｜調べています。",
+    "segmentation": "今、｜原因を｜調べています。",
+    "advancedSplit": "今、｜原因｜を｜調べています。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "調べる",
+    "reading": "しらべる",
+    "meaning": "调查",
+    "modes": [
+      "reading"
+    ],
+    "example": "今、原因を調べています。 · 我正在查原因。",
+    "notes": "調べる（しらべる）一段｜ます しらべます　ない しらべない　て しらべて　た しらべた",
+    "id": "24ae247b-0615-46d7-b99d-d0f556a68ff2"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "一つ問題を見つけました。",
+    "reading": "ひとつもんだいをみつけました。",
+    "meaning": "我发现了一个问题。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "見つける（みつける）一段｜ます みつけます　ない みつけない　て みつけて　た みつけた",
+    "id": "1dca112f-12fc-42cf-87a8-94745319a904",
+    "basicSplit": "一つ｜問題を｜見つけました。",
+    "segmentation": "一つ｜問題を｜見つけました。",
+    "advancedSplit": "一つ｜問題｜を｜見つけました。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "見つける",
+    "reading": "みつける",
+    "meaning": "找到",
+    "modes": [
+      "reading"
+    ],
+    "example": "一つ問題を見つけました。 · 我发现了一个问题。",
+    "notes": "見つける（みつける）一段｜ます みつけます　ない みつけない　て みつけて　た みつけた",
+    "id": "ec292fb5-2c93-41cf-9b30-6bffcb3f376f"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第2天",
+    "kind": "sentence",
+    "word": "原因はまだ見つかっていません。",
+    "reading": "げんいんはまだみつかっていません。",
+    "meaning": "原因还没找到。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "見つかる（みつかる）五段｜ます みつかります　ない みつからない　て みつかって　た みつかった",
+    "id": "46ed8be1-0868-4999-9f24-2cebb546e854",
+    "basicSplit": "原因は｜まだ｜見つかっていません。",
+    "segmentation": "原因は｜まだ｜見つかっていません。",
+    "advancedSplit": "原因｜は｜まだ｜見つかっていません。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第2天",
+    "kind": "word",
+    "word": "見つかる",
+    "reading": "みつかる",
+    "meaning": "被找到",
+    "modes": [
+      "reading"
+    ],
+    "example": "原因はまだ見つかっていません。 · 原因还没找到。",
+    "notes": "見つかる（みつかる）五段｜ます みつかります　ない みつからない　て みつかって　た みつかった",
+    "id": "d35a950e-8b9f-415c-a148-db2ed8dbbf3c"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "その件は私から伝えておきます。",
+    "reading": "そのけんはわたしからつたえておきます。",
+    "meaning": "那件事我会替你转告。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "伝える（つたえる）一段｜ます つたえます　ない つたえない　て つたえて　た つたえた",
+    "id": "e99f7864-3fdf-4ffd-b594-27c278092149",
+    "basicSplit": "その件は｜私から｜伝えておきます。",
+    "segmentation": "その｜件は｜私から｜伝えておきます。",
+    "advancedSplit": "その｜件｜は｜私｜から｜伝えておきます。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "伝える",
+    "reading": "つたえる",
+    "meaning": "转告",
+    "modes": [
+      "reading"
+    ],
+    "example": "その件は私から伝えておきます。 · 那件事我会替你转告。",
+    "notes": "伝える（つたえる）一段｜ます つたえます　ない つたえない　て つたえて　た つたえた",
+    "id": "989aa4a3-afd6-4103-82c8-facb28c6c167"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "資料を受け取りました。",
+    "reading": "しりょうをうけとりました。",
+    "meaning": "资料我收到了。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "受け取る（うけとる）五段｜ます うけとります　ない うけとらない　て うけとって　た うけとった",
+    "id": "b9e1000e-44c1-4d4f-b6d3-edf43b9560c3",
+    "basicSplit": "資料を｜受け取りました。",
+    "segmentation": "資料を｜受け取りました。",
+    "advancedSplit": "資料｜を｜受け取りました。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "受け取る",
+    "reading": "うけとる",
+    "meaning": "收到",
+    "modes": [
+      "reading"
+    ],
+    "example": "資料を受け取りました。 · 资料我收到了。",
+    "notes": "受け取る（うけとる）五段｜ます うけとります　ない うけとらない　て うけとって　た うけとった",
+    "id": "37935258-7e37-4a12-b70c-06d595ae8a21"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第3天",
+    "kind": "sentence",
+    "word": "カードで払えますか。",
+    "reading": "かーどではらえますか。",
+    "meaning": "可以刷卡吗？",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "払う（はらう）五段｜ます はらいます　ない はらわない　て はらって　た はらった",
+    "id": "97e97e28-8d6d-454f-a959-b14733736580",
+    "basicSplit": "カードで｜払えますか。",
+    "segmentation": "カードで｜払えますか。",
+    "advancedSplit": "カード｜で｜払えますか。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第3天",
+    "kind": "word",
+    "word": "払う",
+    "reading": "はらう",
+    "meaning": "支付",
+    "modes": [
+      "reading"
+    ],
+    "example": "カードで払えますか。 · 可以刷卡吗？",
+    "notes": "払う（はらう）五段｜ます はらいます　ない はらわない　て はらって　た はらった",
+    "id": "a490f8b0-3868-4b52-b64d-396a09883947"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "確認メールが届きません。",
+    "reading": "かくにんめーるがとどきません。",
+    "meaning": "我收不到确认邮件。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "届く（とどく）五段｜ます とどきます　ない とどかない　て とどいて　た とどいた",
+    "id": "410f5886-978c-4ad0-9629-4e2a6b1ba0eb",
+    "basicSplit": "確認メールが｜届きません。",
+    "segmentation": "確認メールが｜届きません。",
+    "advancedSplit": "確認メール｜が｜届きません。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "届く",
+    "reading": "とどく",
+    "meaning": "送达",
+    "modes": [
+      "reading"
+    ],
+    "example": "確認メールが届きません。 · 我收不到确认邮件。",
+    "notes": "届く（とどく）五段｜ます とどきます　ない とどかない　て とどいて　た とどいた",
+    "id": "164dce30-60f2-4e32-b1a8-872956ef5cb0"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "明日の午前中に届けてください。",
+    "reading": "あしたのごぜんちゅうにとどけてください。",
+    "meaning": "请明天上午送到。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "届ける（とどける）一段｜ます とどけます　ない とどけない　て とどけて　た とどけた",
+    "id": "735bd220-e446-4718-9fe1-46ada4294be4",
+    "basicSplit": "明日の｜午前中に｜届けてください。",
+    "segmentation": "明日｜の｜午前中に｜届けてください。",
+    "advancedSplit": "明日｜の｜午前中｜に｜届けてください。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "届ける",
+    "reading": "とどける",
+    "meaning": "送到",
+    "modes": [
+      "reading"
+    ],
+    "example": "明日の午前中に届けてください。 · 请明天上午送到。",
+    "notes": "届ける（とどける）一段｜ます とどけます　ない とどけない　て とどけて　た とどけた",
+    "id": "97ffffdc-427a-4406-9ca1-dc62bfff7d44"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第4天",
+    "kind": "sentence",
+    "word": "十分ほど遅れそうです。",
+    "reading": "じゅっぷんほどおくれそうです。",
+    "meaning": "我可能会迟到十分钟左右。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "遅れる（おくれる）一段｜ます おくれます　ない おくれない　て おくれて　た おくれた",
+    "id": "80963dd2-a143-4e13-bc81-64006f61ae9b",
+    "basicSplit": "十分ほど｜遅れそうです。",
+    "segmentation": "十分ほど｜遅れそうです。",
+    "advancedSplit": "十分｜ほど｜遅れそうです。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第4天",
+    "kind": "word",
+    "word": "遅れる",
+    "reading": "おくれる",
+    "meaning": "迟到",
+    "modes": [
+      "reading"
+    ],
+    "example": "十分ほど遅れそうです。 · 我可能会迟到十分钟左右。",
+    "notes": "遅れる（おくれる）一段｜ます おくれます　ない おくれない　て おくれて　た おくれた",
+    "id": "c1ac184d-7ebe-4b48-81df-b93c3d4d7c9c"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "急がなくても大丈夫ですよ。",
+    "reading": "いそがなくてもだいじょうぶですよ。",
+    "meaning": "不用着急。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "急ぐ（いそぐ）五段｜ます いそぎます　ない いそがない　て いそいで　た いそいだ",
+    "id": "a0518678-8bd0-4d64-9517-4031e229c340",
+    "basicSplit": "急がなくても｜大丈夫ですよ。",
+    "segmentation": "急がなくても｜大丈夫ですよ。",
+    "advancedSplit": "急がなくても｜大丈夫ですよ。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "急ぐ",
+    "reading": "いそぐ",
+    "meaning": "赶时间",
+    "modes": [
+      "reading"
+    ],
+    "example": "急がなくても大丈夫ですよ。 · 不用着急。",
+    "notes": "急ぐ（いそぐ）五段｜ます いそぎます　ない いそがない　て いそいで　た いそいだ",
+    "id": "d6ab2f5c-603d-4699-8603-1c6196b1bff6"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "三時までには戻ります。",
+    "reading": "さんじまでにはもどります。",
+    "meaning": "我最晚三点回来。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "戻る（もどる）五段｜ます もどります　ない もどらない　て もどって　た もどった",
+    "id": "68d871ec-3639-415a-8c48-797f9c6bcbc2",
+    "basicSplit": "三時までには｜戻ります。",
+    "segmentation": "三時までには｜戻ります。",
+    "advancedSplit": "三時｜までには｜戻ります。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "戻る",
+    "reading": "もどる",
+    "meaning": "返回",
+    "modes": [
+      "reading"
+    ],
+    "example": "三時までには戻ります。 · 我最晚三点回来。",
+    "notes": "戻る（もどる）五段｜ます もどります　ない もどらない　て もどって　た もどった",
+    "id": "f47f0c1b-e968-4067-a1c1-7caefab13060"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第5天",
+    "kind": "sentence",
+    "word": "指摘された箇所を直しました。",
+    "reading": "してきされたかしょをなおしました。",
+    "meaning": "指出来的地方我都改好了。",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "notes": "直す（なおす）五段｜ます なおします　ない なおさない　て なおして　た なおした",
+    "id": "12cfe0e1-97a4-4899-9b68-a24c1ec3b7af",
+    "basicSplit": "指摘された｜箇所を｜直しました。",
+    "segmentation": "指摘された｜箇所を｜直しました。",
+    "advancedSplit": "指摘された｜箇所｜を｜直しました。"
+  },
+  {
+    "deck": "动词与短句·第6周",
+    "tags": "第5天",
+    "kind": "word",
+    "word": "直す",
+    "reading": "なおす",
+    "meaning": "修正",
+    "modes": [
+      "reading"
+    ],
+    "example": "指摘された箇所を直しました。 · 指出来的地方我都改好了。",
+    "notes": "直す（なおす）五段｜ます なおします　ない なおさない　て なおして　た なおした",
+    "id": "a1d265f3-84ef-4453-aa35-67665ea9a3b0"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "今日は休みです。",
+    "reading": "きょうはやすみです。",
+    "meaning": "今天休息。",
+    "kind": "sentence",
+    "tags": "～です",
+    "notes": "～です",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "4d616cc9-d706-46ed-ac8a-c7d43d1b4c32",
+    "basicSplit": "今日は｜休みです。",
+    "segmentation": "今日は｜休みです。",
+    "advancedSplit": "今日｜は｜休みです。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "今日は休みじゃないです。",
+    "reading": "きょうはやすみじゃないです。",
+    "meaning": "今天不休息。",
+    "kind": "sentence",
+    "tags": "～じゃない",
+    "notes": "～じゃない",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "08c09011-bdb9-494b-b276-bc69afe80c78",
+    "basicSplit": "今日は｜休みじゃないです。",
+    "segmentation": "今日は｜休みじゃないです。",
+    "advancedSplit": "今日｜は｜休みじゃないです。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "鍵は机の上にあります。",
+    "reading": "かぎはつくえのうえにあります。",
+    "meaning": "钥匙在桌上。",
+    "kind": "sentence",
+    "tags": "～にある",
+    "notes": "～にある",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "a88d0120-b15a-4832-9648-cb2e129dd485",
+    "basicSplit": "鍵は｜机の上に｜あります。",
+    "segmentation": "鍵は｜机｜の上に｜あります。",
+    "advancedSplit": "鍵｜は｜机｜の｜上｜に｜あります。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "妹は家にいます。",
+    "reading": "いもうとはいえにいます。",
+    "meaning": "妹妹在家。",
+    "kind": "sentence",
+    "tags": "～にいる",
+    "notes": "～にいる",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "140bee5a-4d05-471c-905e-2c599cd518ea",
+    "basicSplit": "妹は｜家に｜います。",
+    "segmentation": "妹は｜家に｜います。",
+    "advancedSplit": "妹｜は｜家｜に｜います。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "朝はコーヒーを飲みません。",
+    "reading": "あさはこーひーをのみません。",
+    "meaning": "早上我不喝咖啡。",
+    "kind": "sentence",
+    "tags": "～ません",
+    "notes": "～ません",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "38ad5dd3-ab86-4f24-bf61-9389451400a6",
+    "basicSplit": "朝は｜コーヒーを｜飲みません。",
+    "segmentation": "朝は｜コーヒーを｜飲みません。",
+    "advancedSplit": "朝｜は｜コーヒー｜を｜飲みません。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "昨日、靴を買いました。",
+    "reading": "きのう、くつをかいました。",
+    "meaning": "昨天我买了鞋。",
+    "kind": "sentence",
+    "tags": "～ました",
+    "notes": "～ました",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "c7f4f5da-b76a-410d-91f7-abdef2084448",
+    "basicSplit": "昨日、｜靴を｜買いました。",
+    "segmentation": "昨日、｜靴を｜買いました。",
+    "advancedSplit": "昨日、｜靴｜を｜買いました。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "昨日は出かけませんでした。",
+    "reading": "きのうはでかけませんでした。",
+    "meaning": "昨天没出门。",
+    "kind": "sentence",
+    "tags": "～ませんでした",
+    "notes": "～ませんでした",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "34661dcb-a914-4b3a-9e87-ead957dd20aa",
+    "basicSplit": "昨日は｜出かけませんでした。",
+    "segmentation": "昨日は｜出かけませんでした。",
+    "advancedSplit": "昨日｜は｜出かけませんでした。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "温かいものが食べたいです。",
+    "reading": "あたたかいものがたべたいです。",
+    "meaning": "我想吃点热的。",
+    "kind": "sentence",
+    "tags": "～たい",
+    "notes": "～たい",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "b29149a3-599f-41fb-8f77-c333198546a0",
+    "basicSplit": "温かい｜ものが｜食べたいです。",
+    "segmentation": "温かい｜ものが｜食べたいです。",
+    "advancedSplit": "温かい｜もの｜が｜食べたいです。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "ここで降ろしてください。",
+    "reading": "ここでおろしてください。",
+    "meaning": "请让我在这里下车。",
+    "kind": "sentence",
+    "tags": "～てください",
+    "notes": "～てください",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "9e4273b1-5a88-4657-941c-70d1c7fdf98c",
+    "basicSplit": "ここで｜降ろしてください。",
+    "segmentation": "ここで｜降ろしてください。",
+    "advancedSplit": "ここ｜で｜降ろしてください。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "写真を撮ってもいいですか。",
+    "reading": "しゃしんをとってもいいですか。",
+    "meaning": "可以拍照吗？",
+    "kind": "sentence",
+    "tags": "～てもいい",
+    "notes": "～てもいい",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "6ada4987-fd27-4108-9294-5ea003799416",
+    "basicSplit": "写真を｜撮ってもいいですか。",
+    "segmentation": "写真を｜撮ってもいいですか。",
+    "advancedSplit": "写真｜を｜撮ってもいいですか。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "今日は寒くないです。",
+    "reading": "きょうはさむくないです。",
+    "meaning": "今天不冷。",
+    "kind": "sentence",
+    "tags": "い形容词否定",
+    "notes": "い形容词否定",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "d990b3d1-452f-4898-9047-94edda1b13d9",
+    "basicSplit": "今日は｜寒くないです。",
+    "segmentation": "今日は｜寒くないです。",
+    "advancedSplit": "今日｜は｜寒くないです。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "昨日は暑かったです。",
+    "reading": "きのうはあつかったです。",
+    "meaning": "昨天很热。",
+    "kind": "sentence",
+    "tags": "い形容词过去",
+    "notes": "い形容词过去",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "5934091c-549e-42ae-b1b0-95d85e52641f",
+    "basicSplit": "昨日は｜暑かったです。",
+    "segmentation": "昨日は｜暑かったです。",
+    "advancedSplit": "昨日｜は｜暑かったです。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "夜は静かでした。",
+    "reading": "よるはしずかでした。",
+    "meaning": "晚上很安静。",
+    "kind": "sentence",
+    "tags": "な形容词过去",
+    "notes": "な形容词过去",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "6ec70697-3ef6-4727-8dc1-9a33336ea727",
+    "basicSplit": "夜は｜静かでした。",
+    "segmentation": "夜は｜静かでした。",
+    "advancedSplit": "夜｜は｜静かでした。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "雨ですから、家にいます。",
+    "reading": "あめですから、いえにいます。",
+    "meaning": "因为下雨，所以我待在家里。",
+    "kind": "sentence",
+    "tags": "～から",
+    "notes": "～から",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "92b03375-6def-4647-9495-0b15f3c273d9",
+    "basicSplit": "雨ですから、｜家に｜います。",
+    "segmentation": "雨ですから、｜家に｜います。",
+    "advancedSplit": "雨ですから、｜家｜に｜います。"
+  },
+  {
+    "deck": "N5常用句",
+    "word": "一緒に帰りましょう。",
+    "reading": "いっしょにかえりましょう。",
+    "meaning": "一起回去吧。",
+    "kind": "sentence",
+    "tags": "～ましょう",
+    "notes": "～ましょう",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "0697208f-c565-4f34-a5c0-38407794a8bb",
+    "basicSplit": "一緒に｜帰りましょう。",
+    "segmentation": "一緒に｜帰りましょう。",
+    "advancedSplit": "一緒に｜帰りましょう。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "北海道に行ったことがあります。",
+    "reading": "ほっかいどうにいったことがあります。",
+    "meaning": "我去过北海道。",
+    "kind": "sentence",
+    "tags": "～たことがある",
+    "notes": "～たことがある",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "2a56e82b-5781-4e2e-83fb-9162f7034003",
+    "basicSplit": "北海道に｜行ったことが｜あります。",
+    "segmentation": "北海道に｜行ったことが｜あります。",
+    "advancedSplit": "北海道｜に｜行ったこと｜が｜あります。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "音楽を聞きながら料理します。",
+    "reading": "おんがくをききながらりょうりします。",
+    "meaning": "我边听音乐边做饭。",
+    "kind": "sentence",
+    "tags": "～ながら",
+    "notes": "～ながら",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "38d74a5b-c464-49e8-bef8-e6942a819ee2",
+    "basicSplit": "音楽を｜聞きながら｜料理します。",
+    "segmentation": "音楽を｜聞きながら｜料理します。",
+    "advancedSplit": "音楽｜を｜聞きながら｜料理します。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "先に席を取っておきます。",
+    "reading": "さきにせきをとっておきます。",
+    "meaning": "我先去占好座位。",
+    "kind": "sentence",
+    "tags": "～ておく",
+    "notes": "～ておく",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "37496a6b-6748-4852-b054-4427d30b0bdc",
+    "basicSplit": "先に｜席を｜取っておきます。",
+    "segmentation": "先に｜席を｜取っておきます。",
+    "advancedSplit": "先に｜席｜を｜取っておきます。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "財布を忘れてしまいました。",
+    "reading": "さいふをわすれてしまいました。",
+    "meaning": "我把钱包忘带了。",
+    "kind": "sentence",
+    "tags": "～てしまう",
+    "notes": "～てしまう",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "d018020d-0584-434c-be56-3d476a16d59c",
+    "basicSplit": "財布を｜忘れてしまいました。",
+    "segmentation": "財布を｜忘れてしまいました。",
+    "advancedSplit": "財布｜を｜忘れてしまいました。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "一度使ってみたいです。",
+    "reading": "いちどつかってみたいです。",
+    "meaning": "我想试用一次。",
+    "kind": "sentence",
+    "tags": "～てみる",
+    "notes": "～てみる",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "33103290-17f8-427d-8d57-220904118ae8",
+    "basicSplit": "一度｜使ってみたいです。",
+    "segmentation": "一度｜使ってみたいです。",
+    "advancedSplit": "一度｜使ってみたいです。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "着いたら電話してね。",
+    "reading": "ついたらでんわしてね。",
+    "meaning": "到了给我打电话。",
+    "kind": "sentence",
+    "tags": "～たら",
+    "notes": "～たら",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "4e8821e7-f2dd-4b5c-a73a-27e493d8d80b",
+    "basicSplit": "着いたら｜電話してね。",
+    "segmentation": "着いたら｜電話してね。",
+    "advancedSplit": "着いたら｜電話してね。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "行くなら今がいいよ。",
+    "reading": "いくならいまがいいよ。",
+    "meaning": "要去的话现在正好。",
+    "kind": "sentence",
+    "tags": "～なら",
+    "notes": "～なら",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "685f788f-5acc-491a-aa06-afe513637991",
+    "basicSplit": "行くなら｜今が｜いいよ。",
+    "segmentation": "行くなら｜今が｜いいよ。",
+    "advancedSplit": "行くなら｜今｜が｜いいよ。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "今日は早く休んだほうがいいよ。",
+    "reading": "きょうははやくやすんだほうがいいよ。",
+    "meaning": "今天你最好早点休息。",
+    "kind": "sentence",
+    "tags": "～ほうがいい",
+    "notes": "～ほうがいい",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "95450630-3d65-491e-b748-18b63a2b47e0",
+    "basicSplit": "今日は｜早く｜休んだほうがいいよ。",
+    "segmentation": "今日は｜早く｜休んだほうがいいよ。",
+    "advancedSplit": "今日｜は｜早く｜休んだほうがいいよ。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "明日は来なくてもいいですよ。",
+    "reading": "あしたはこなくてもいいですよ。",
+    "meaning": "明天可以不用来。",
+    "kind": "sentence",
+    "tags": "～なくてもいい",
+    "notes": "～なくてもいい",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "c2307e6d-1f86-41ca-8e44-c034939ef9f4",
+    "basicSplit": "明日は｜来なくても｜いいですよ。",
+    "segmentation": "明日は｜来なくても｜いいですよ。",
+    "advancedSplit": "明日｜は｜来なくても｜いいですよ。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "このケーキ、おいしそう。",
+    "reading": "このけーき、おいしそう。",
+    "meaning": "这蛋糕看起来很好吃。",
+    "kind": "sentence",
+    "tags": "～そうだ（样态）",
+    "notes": "～そうだ（样态）",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "e3c0835b-5a3f-4a98-9217-9ac70b3222ea",
+    "basicSplit": "このケーキ、｜おいしそう。",
+    "segmentation": "この｜ケーキ、｜おいしそう。",
+    "advancedSplit": "この｜ケーキ、｜おいしそう。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "少しずつ話せるようになりました。",
+    "reading": "すこしずつはなせるようになりました。",
+    "meaning": "我渐渐能开口说了。",
+    "kind": "sentence",
+    "tags": "～ようになる",
+    "notes": "～ようになる",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "5e1ba037-dcfc-4a24-993d-d80d30d1119b",
+    "basicSplit": "少しずつ｜話せるように｜なりました。",
+    "segmentation": "少しずつ｜話せるように｜なりました。",
+    "advancedSplit": "少しずつ｜話せるように｜なりました。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "来年引っ越すつもりです。",
+    "reading": "らいねんひっこすつもりです。",
+    "meaning": "我打算明年搬家。",
+    "kind": "sentence",
+    "tags": "～つもり",
+    "notes": "～つもり",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "83a3de6e-7ac7-428d-bf4d-7f66ee140a56",
+    "basicSplit": "来年｜引っ越す｜つもりです。",
+    "segmentation": "来年｜引っ越す｜つもりです。",
+    "advancedSplit": "来年｜引っ越す｜つもりです。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "昨日は食べすぎました。",
+    "reading": "きのうはたべすぎました。",
+    "meaning": "昨天吃多了。",
+    "kind": "sentence",
+    "tags": "～すぎる",
+    "notes": "～すぎる",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "0bf26923-4354-453b-aeb2-c28c95f91351",
+    "basicSplit": "昨日は｜食べすぎました。",
+    "segmentation": "昨日は｜食べすぎました。",
+    "advancedSplit": "昨日｜は｜食べすぎました。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "この靴は歩きやすいです。",
+    "reading": "このくつはあるきやすいです。",
+    "meaning": "这双鞋走路很舒服。",
+    "kind": "sentence",
+    "tags": "～やすい",
+    "notes": "～やすい",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "c7691792-18ac-4efe-ae2d-35b3621fb89a",
+    "basicSplit": "この靴は｜歩きやすいです。",
+    "segmentation": "この｜靴は｜歩きやすいです。",
+    "advancedSplit": "この｜靴｜は｜歩きやすいです。"
+  },
+  {
+    "deck": "N4常用句",
+    "word": "この字は読みにくいです。",
+    "reading": "このじはよみにくいです。",
+    "meaning": "这个字很难认。",
+    "kind": "sentence",
+    "tags": "～にくい",
+    "notes": "～にくい",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "7075c298-f82d-439d-bf72-82cc5dcd1db3",
+    "basicSplit": "この字は｜読みにくいです。",
+    "segmentation": "この｜字は｜読みにくいです。",
+    "advancedSplit": "この｜字｜は｜読みにくいです。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "温かいうちに食べてね。",
+    "reading": "あたたかいうちにたべてね。",
+    "meaning": "趁热吃哦。",
+    "kind": "sentence",
+    "tags": "～うちに",
+    "notes": "～うちに",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "52dd8014-17f4-4247-aae5-0883ff4af7e7",
+    "basicSplit": "温かい｜うちに｜食べてね。",
+    "segmentation": "温かい｜うちに｜食べてね。",
+    "advancedSplit": "温かい｜うち｜に｜食べてね。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "今、駅に着いたばかりです。",
+    "reading": "いま、えきについたばかりです。",
+    "meaning": "我刚到车站。",
+    "kind": "sentence",
+    "tags": "～たばかり",
+    "notes": "～たばかり",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "ffe24776-eddb-4c19-9716-67944cb06b36",
+    "basicSplit": "今、｜駅に｜着いた｜ばかりです。",
+    "segmentation": "今、｜駅に｜着いた｜ばかりです。",
+    "advancedSplit": "今、｜駅｜に｜着いた｜ばかりです。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "今から出かけるところです。",
+    "reading": "いまからでかけるところです。",
+    "meaning": "我正准备出门。",
+    "kind": "sentence",
+    "tags": "～ところだ",
+    "notes": "～ところだ",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "e4fa355b-9b3d-47d0-a1c1-56813e2ffeff",
+    "basicSplit": "今から｜出かける｜ところです。",
+    "segmentation": "今から｜出かける｜ところです。",
+    "advancedSplit": "今｜から｜出かける｜ところです。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "今回は見送ることにしました。",
+    "reading": "こんかいはみおくることにしました。",
+    "meaning": "我决定这次先搁置。",
+    "kind": "sentence",
+    "tags": "～ことにする",
+    "notes": "～ことにする",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "e8bb1882-7551-41c8-b4f9-fb18c6770d47",
+    "basicSplit": "今回は｜見送る｜ことにしました。",
+    "segmentation": "今回は｜見送る｜ことにしました。",
+    "advancedSplit": "今回｜は｜見送る｜ことにしました。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "来月から大阪で働くことになりました。",
+    "reading": "らいげつからおおさかではたらくことになりました。",
+    "meaning": "工作安排定了，下个月起去大阪上班。",
+    "kind": "sentence",
+    "tags": "～ことになる",
+    "notes": "～ことになる",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "dfb01ef0-0297-4dc3-a1ea-02c8febdc880",
+    "basicSplit": "来月から｜大阪で｜働く｜ことになりました。",
+    "segmentation": "来月から｜大阪で｜働く｜ことになりました。",
+    "advancedSplit": "来月｜から｜大阪｜で｜働く｜ことになりました。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "毎日少しでも話すようにしています。",
+    "reading": "まいにちすこしでもはなすようにしています。",
+    "meaning": "我尽量每天都说上几句。",
+    "kind": "sentence",
+    "tags": "～ようにする",
+    "notes": "～ようにする",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "497d597c-40c8-422e-b536-d1a5e5b374bd",
+    "basicSplit": "毎日｜少しでも｜話す｜ようにしています。",
+    "segmentation": "毎日｜少しでも｜話す｜ようにしています。",
+    "advancedSplit": "毎日｜少しでも｜話す｜ようにしています。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "手伝ってくれたおかげで間に合ったよ。",
+    "reading": "てつだってくれたおかげでまにあったよ。",
+    "meaning": "多亏你帮忙，我才赶上了。",
+    "kind": "sentence",
+    "tags": "～おかげで",
+    "notes": "～おかげで",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "8d9e566a-9818-44fe-8339-ea80b2c72d95",
+    "basicSplit": "手伝ってくれた｜おかげで｜間に合ったよ。",
+    "segmentation": "手伝ってくれた｜おかげで｜間に合ったよ。",
+    "advancedSplit": "手伝ってくれた｜おかげで｜間に合ったよ。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "雨のせいで試合が中止になった。",
+    "reading": "あめのせいでしあいがちゅうしになった。",
+    "meaning": "因为下雨，比赛取消了。",
+    "kind": "sentence",
+    "tags": "～せいで",
+    "notes": "～せいで",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "bb918f9c-f7e6-4916-afe1-56413f245931",
+    "basicSplit": "雨のせいで｜試合が｜中止になった。",
+    "segmentation": "雨｜のせいで｜試合が｜中止になった。",
+    "advancedSplit": "雨｜の｜せいで｜試合｜が｜中止になった。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "嫌いなわけではありません。",
+    "reading": "きらいなわけではありません。",
+    "meaning": "我倒也不是讨厌。",
+    "kind": "sentence",
+    "tags": "～わけではない",
+    "notes": "～わけではない",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "93c19f8c-3faa-4e66-8b15-b3d2244f1421",
+    "basicSplit": "嫌いな｜わけではありません。",
+    "segmentation": "嫌いな｜わけではありません。",
+    "advancedSplit": "嫌いな｜わけではありません。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "高いものがいいとは限りません。",
+    "reading": "たかいものがいいとはかぎりません。",
+    "meaning": "贵的东西未必好。",
+    "kind": "sentence",
+    "tags": "～とは限らない",
+    "notes": "～とは限らない",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "43c6e8ba-8180-425c-91be-e147995c9a3e",
+    "basicSplit": "高い｜ものが｜いいとは｜限りません。",
+    "segmentation": "高い｜ものが｜いいとは｜限りません。",
+    "advancedSplit": "高い｜もの｜が｜いいとは｜限りません。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "去年に比べて忙しくなりました。",
+    "reading": "きょねんにくらべていそがしくなりました。",
+    "meaning": "和去年相比变忙了。",
+    "kind": "sentence",
+    "tags": "～に比べて",
+    "notes": "～に比べて",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "7b0f7d6e-083a-4ae6-946d-b745c9f85184",
+    "basicSplit": "去年に比べて｜忙しくなりました。",
+    "segmentation": "去年に比べて｜忙しくなりました。",
+    "advancedSplit": "去年｜に比べて｜忙しくなりました。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "ここに来るたびに道に迷う。",
+    "reading": "ここにくるたびにみちにまよう。",
+    "meaning": "每次来这里都迷路。",
+    "kind": "sentence",
+    "tags": "～たびに",
+    "notes": "～たびに",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "e1ba8d86-54e0-4553-acda-426724da9dfa",
+    "basicSplit": "ここに｜来るたびに｜道に｜迷う。",
+    "segmentation": "ここに｜来るたびに｜道に｜迷う。",
+    "advancedSplit": "ここ｜に｜来るたびに｜道｜に｜迷う。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "電気をつけたまま寝てしまった。",
+    "reading": "でんきをつけたままねてしまった。",
+    "meaning": "我开着灯就睡着了。",
+    "kind": "sentence",
+    "tags": "～まま",
+    "notes": "～まま",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "8092b8de-9d6c-4689-bacb-96268c36b9f1",
+    "basicSplit": "電気を｜つけたまま｜寝てしまった。",
+    "segmentation": "電気を｜つけたまま｜寝てしまった。",
+    "advancedSplit": "電気｜を｜つけたまま｜寝てしまった。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "次の電車を待つしかないね。",
+    "reading": "つぎのでんしゃをまつしかないね。",
+    "meaning": "只能等下一班车了。",
+    "kind": "sentence",
+    "tags": "～しかない",
+    "notes": "～しかない",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "25dd5d62-634d-45fa-986d-548cf0ffc7d7",
+    "basicSplit": "次の｜電車を｜待つしかないね。",
+    "segmentation": "次｜の｜電車を｜待つしかないね。",
+    "advancedSplit": "次｜の｜電車｜を｜待つしかないね。"
+  },
+  {
+    "deck": "N3常用句",
+    "word": "説明書のとおりに設定しました。",
+    "reading": "せつめいしょのとおりにせっていしました。",
+    "meaning": "我照说明书设置好了。",
+    "kind": "sentence",
+    "tags": "～とおり",
+    "notes": "～とおり",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "42a66860-3914-4149-a968-a1786067456d",
+    "basicSplit": "説明書の｜とおりに｜設定しました。",
+    "segmentation": "説明書｜の｜とおりに｜設定しました。",
+    "advancedSplit": "説明書｜の｜とおりに｜設定しました。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "分かり次第、ご連絡します。",
+    "reading": "わかりしだい、ごれんらくします。",
+    "meaning": "一有消息我就联系您。",
+    "kind": "sentence",
+    "tags": "～次第",
+    "notes": "～次第",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "5edf09f8-6e84-4d24-8d7a-d054a3c7af7b",
+    "basicSplit": "分かり次第、｜ご連絡します。",
+    "segmentation": "分かり次第、｜ご連絡します。",
+    "advancedSplit": "分かり次第、｜ご連絡します。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "利用者の増加に伴って、負荷も増えています。",
+    "reading": "りようしゃのぞうかにともなって、ふかもふえています。",
+    "meaning": "随着用户增加，负载也在上升。",
+    "kind": "sentence",
+    "tags": "～に伴って",
+    "notes": "～に伴って",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "d4f45db4-7a16-4f5a-a646-6e6796ee1b91",
+    "basicSplit": "利用者の｜増加に伴って、｜負荷も｜増えています。",
+    "segmentation": "利用者｜の｜増加に伴って、｜負荷も｜増えています。",
+    "advancedSplit": "利用者｜の｜増加｜に伴って、｜負荷｜も｜増えています。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "状況に応じて対応を変えます。",
+    "reading": "じょうきょうにおうじてたいおうをかえます。",
+    "meaning": "会根据情况改变应对方式。",
+    "kind": "sentence",
+    "tags": "～に応じて",
+    "notes": "～に応じて",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "3a61a59a-8485-4d45-bde6-2f741f76d7b7",
+    "basicSplit": "状況に応じて｜対応を｜変えます。",
+    "segmentation": "状況に応じて｜対応を｜変えます。",
+    "advancedSplit": "状況｜に応じて｜対応｜を｜変えます。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "記録に基づいて判断します。",
+    "reading": "きろくにもとづいてはんだんします。",
+    "meaning": "我们根据记录作判断。",
+    "kind": "sentence",
+    "tags": "～に基づいて",
+    "notes": "～に基づいて",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "eac5d917-578a-4680-b0d7-20bdfc4ed60d",
+    "basicSplit": "記録に基づいて｜判断します。",
+    "segmentation": "記録に基づいて｜判断します。",
+    "advancedSplit": "記録｜に基づいて｜判断します。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "利用を始めるにあたって、登録が必要です。",
+    "reading": "りようをはじめるにあたって、とうろくがひつようです。",
+    "meaning": "开始使用前需要注册。",
+    "kind": "sentence",
+    "tags": "～にあたって",
+    "notes": "～にあたって",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "3e1b4959-d0c7-4b03-bca0-3e4e22974d1e",
+    "basicSplit": "利用を｜始める｜にあたって、｜登録が｜必要です。",
+    "segmentation": "利用を｜始める｜にあたって、｜登録が｜必要です。",
+    "advancedSplit": "利用｜を｜始める｜にあたって、｜登録｜が｜必要です。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "今すぐにはお答えしかねます。",
+    "reading": "いますぐにはおこたえしかねます。",
+    "meaning": "目前我难以立即答复。",
+    "kind": "sentence",
+    "tags": "～かねる",
+    "notes": "～かねる",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "2fad6ed1-addd-40fd-85bf-2c5d80819cad",
+    "basicSplit": "今すぐには｜お答えしかねます。",
+    "segmentation": "今すぐには｜お答えしかねます。",
+    "advancedSplit": "今すぐ｜には｜お答えしかねます。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "このままでは事故が起きかねません。",
+    "reading": "このままではじこがおきかねません。",
+    "meaning": "这样下去可能会出事故。",
+    "kind": "sentence",
+    "tags": "～かねない",
+    "notes": "～かねない",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "ac435915-1507-4823-930f-b657db67db19",
+    "basicSplit": "このままでは｜事故が｜起きかねません。",
+    "segmentation": "このままでは｜事故が｜起きかねません。",
+    "advancedSplit": "このままでは｜事故｜が｜起きかねません。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "一部のデータが消えるおそれがあります。",
+    "reading": "いちぶのでーたがきえるおそれがあります。",
+    "meaning": "部分数据可能会丢失。",
+    "kind": "sentence",
+    "tags": "～おそれがある",
+    "notes": "～おそれがある",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "e0907293-167b-4879-a032-9158cc040b86",
+    "basicSplit": "一部の｜データが｜消える｜おそれがあります。",
+    "segmentation": "一部｜の｜データが｜消える｜おそれがあります。",
+    "advancedSplit": "一部｜の｜データ｜が｜消える｜おそれがあります。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "計画を見直さざるを得ません。",
+    "reading": "けいかくをみなおさざるをえません。",
+    "meaning": "不得不重新审视计划。",
+    "kind": "sentence",
+    "tags": "～ざるを得ない",
+    "notes": "～ざるを得ない",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "fc94a208-67b3-4ca0-83e1-37e5887e7656",
+    "basicSplit": "計画を｜見直さざるを得ません。",
+    "segmentation": "計画を｜見直さざるを得ません。",
+    "advancedSplit": "計画｜を｜見直さざるを得ません。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "今は席を外すわけにはいきません。",
+    "reading": "いまはせきをはずすわけにはいきません。",
+    "meaning": "现在我不能离开座位。",
+    "kind": "sentence",
+    "tags": "～わけにはいかない",
+    "notes": "～わけにはいかない",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "19c580ae-e597-47b9-8d21-50feceb31c94",
+    "basicSplit": "今は｜席を｜外す｜わけにはいきません。",
+    "segmentation": "今は｜席を｜外す｜わけにはいきません。",
+    "advancedSplit": "今｜は｜席｜を｜外す｜わけにはいきません。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "平日に限らず、週末も利用できます。",
+    "reading": "へいじつにかぎらず、しゅうまつもりようできます。",
+    "meaning": "不限工作日，周末也能用。",
+    "kind": "sentence",
+    "tags": "～に限らず",
+    "notes": "～に限らず",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "f7cb27c7-2237-416f-9216-8c6f217d139c",
+    "basicSplit": "平日に限らず、｜週末も｜利用できます。",
+    "segmentation": "平日に限らず、｜週末も｜利用できます。",
+    "advancedSplit": "平日｜に限らず、｜週末｜も｜利用できます。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "経験を問わず応募できます。",
+    "reading": "けいけんをとわずおうぼできます。",
+    "meaning": "无论有无经验都能应聘。",
+    "kind": "sentence",
+    "tags": "～を問わず",
+    "notes": "～を問わず",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "c0e44482-89a8-49ca-a89f-6f6bc80e2a06",
+    "basicSplit": "経験を問わず｜応募できます。",
+    "segmentation": "経験を問わず｜応募できます。",
+    "advancedSplit": "経験｜を問わず｜応募できます。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "試してみたものの、うまくいきませんでした。",
+    "reading": "ためしてみたものの、うまくいきませんでした。",
+    "meaning": "虽然试了，但没成功。",
+    "kind": "sentence",
+    "tags": "～ものの",
+    "notes": "～ものの",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "a561baff-2334-4fec-9cb3-c4a4333e846f",
+    "basicSplit": "試してみたものの、｜うまく｜いきませんでした。",
+    "segmentation": "試してみたものの、｜うまく｜いきませんでした。",
+    "advancedSplit": "試してみたものの、｜うまく｜いきませんでした。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "休むどころか、昼ご飯も食べられなかった。",
+    "reading": "やすむどころか、ひるごはんもたべられなかった。",
+    "meaning": "别说休息了，连午饭都没吃上。",
+    "kind": "sentence",
+    "tags": "～どころか",
+    "notes": "～どころか",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "8093d626-feb4-4905-8893-6691b12a3532",
+    "basicSplit": "休むどころか、｜昼ご飯も｜食べられなかった。",
+    "segmentation": "休むどころか、｜昼ご飯も｜食べられなかった。",
+    "advancedSplit": "休むどころか、｜昼ご飯｜も｜食べられなかった。"
+  },
+  {
+    "deck": "N2常用句",
+    "word": "内容を確認した上で、署名してください。",
+    "reading": "ないようをかくにんしたうえで、しょめいしてください。",
+    "meaning": "核对内容后请签字。",
+    "kind": "sentence",
+    "tags": "～上で",
+    "notes": "～上で",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "f2f2ddd0-21cc-49c5-a60a-6daff0fe099d",
+    "basicSplit": "内容を｜確認した｜上で、｜署名してください。",
+    "segmentation": "内容を｜確認した｜上で、｜署名してください。",
+    "advancedSplit": "内容｜を｜確認した｜上｜で、｜署名してください。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "結果いかんで方針が変わります。",
+    "reading": "けっかいかんでほうしんがかわります。",
+    "meaning": "方针会视结果而改变。",
+    "kind": "sentence",
+    "tags": "～いかんで",
+    "notes": "～いかんで",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "ec00fcb5-ea03-40e5-b70e-c80ce3c64abd",
+    "basicSplit": "結果いかんで｜方針が｜変わります。",
+    "segmentation": "結果いかんで｜方針が｜変わります。",
+    "advancedSplit": "結果｜いかんで｜方針｜が｜変わります。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "本日をもって受付を終了します。",
+    "reading": "ほんじつをもってうけつけをしゅうりょうします。",
+    "meaning": "受理工作截至今日结束。",
+    "kind": "sentence",
+    "tags": "～をもって",
+    "notes": "～をもって",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "c1b08dea-5ba0-42c0-8557-02e0c2d1437c",
+    "basicSplit": "本日をもって｜受付を｜終了します。",
+    "segmentation": "本日をもって｜受付を｜終了します。",
+    "advancedSplit": "本日｜をもって｜受付｜を｜終了します。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "東京を皮切りに全国で説明会を開きます。",
+    "reading": "とうきょうをかわきりにぜんこくでせつめいかいをひらきます。",
+    "meaning": "将从东京开始在全国举办说明会。",
+    "kind": "sentence",
+    "tags": "～を皮切りに",
+    "notes": "～を皮切りに",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "b0b0a09b-7bfd-4f16-8feb-aaa9cf036e83",
+    "basicSplit": "東京を皮切りに｜全国で｜説明会を｜開きます。",
+    "segmentation": "東京を皮切りに｜全国で｜説明会を｜開きます。",
+    "advancedSplit": "東京｜を皮切りに｜全国｜で｜説明会｜を｜開きます。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "ご意見を踏まえて修正しました。",
+    "reading": "ごいけんをふまえてしゅうせいしました。",
+    "meaning": "我们结合您的意见作了修改。",
+    "kind": "sentence",
+    "tags": "～を踏まえて",
+    "notes": "～を踏まえて",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "67123713-cee5-4014-bec0-fa83e64c8c09",
+    "basicSplit": "ご意見を踏まえて｜修正しました。",
+    "segmentation": "ご意見を踏まえて｜修正しました。",
+    "advancedSplit": "ご意見｜を踏まえて｜修正しました。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "大雨で予定の変更を余儀なくされました。",
+    "reading": "おおあめでよていのへんこうをよぎなくされました。",
+    "meaning": "因暴雨被迫更改了安排。",
+    "kind": "sentence",
+    "tags": "～を余儀なくされる",
+    "notes": "～を余儀なくされる",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "687ec431-abc3-4947-b412-67eae199caa6",
+    "basicSplit": "大雨で｜予定の｜変更を｜余儀なくされました。",
+    "segmentation": "大雨で｜予定｜の｜変更を｜余儀なくされました。",
+    "advancedSplit": "大雨｜で｜予定｜の｜変更｜を｜余儀なくされました。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "あの映像は見るに堪えない。",
+    "reading": "あのえいぞうはみるにたえない。",
+    "meaning": "那段画面令人不忍直视。",
+    "kind": "sentence",
+    "tags": "～に堪えない",
+    "notes": "～に堪えない",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "99f13988-99ee-426a-b2ed-29e6f020dd9c",
+    "basicSplit": "あの映像は｜見るに堪えない。",
+    "segmentation": "あの｜映像は｜見るに堪えない。",
+    "advancedSplit": "あの｜映像｜は｜見るに堪えない。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "その点は説明するまでもありません。",
+    "reading": "そのてんはせつめいするまでもありません。",
+    "meaning": "这一点无须解释。",
+    "kind": "sentence",
+    "tags": "～までもない",
+    "notes": "～までもない",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "9e2b1250-a92b-4cb4-93b3-5ca14c525e2c",
+    "basicSplit": "その点は｜説明する｜までもありません。",
+    "segmentation": "その｜点は｜説明する｜までもありません。",
+    "advancedSplit": "その｜点｜は｜説明する｜までもありません。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "細部に至るまで確認しました。",
+    "reading": "さいぶにいたるまでかくにんしました。",
+    "meaning": "连细节都确认过了。",
+    "kind": "sentence",
+    "tags": "～に至るまで",
+    "notes": "～に至るまで",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "49a19698-f31d-4d21-905b-277cbc0600d0",
+    "basicSplit": "細部に至るまで｜確認しました。",
+    "segmentation": "細部に至るまで｜確認しました。",
+    "advancedSplit": "細部｜に至るまで｜確認しました。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "今回は謝らずには済まない。",
+    "reading": "こんかいはあやまらずにはすまない。",
+    "meaning": "这次不道歉是过不了关的。",
+    "kind": "sentence",
+    "tags": "～ずには済まない",
+    "notes": "～ずには済まない",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "95d37215-e31c-48de-b146-1f19eb750124",
+    "basicSplit": "今回は｜謝らずには｜済まない。",
+    "segmentation": "今回は｜謝らずには｜済まない。",
+    "advancedSplit": "今回｜は｜謝らずには｜済まない。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "年末ともなると、どこも混みます。",
+    "reading": "ねんまつともなると、どこもこみます。",
+    "meaning": "一到年底，到处都挤。",
+    "kind": "sentence",
+    "tags": "～ともなると",
+    "notes": "～ともなると",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "3b8f370d-1ce4-4185-ad81-dfc6b47a1752",
+    "basicSplit": "年末ともなると、｜どこも｜混みます。",
+    "segmentation": "年末ともなると、｜どこも｜混みます。",
+    "advancedSplit": "年末｜ともなると、｜どこ｜も｜混みます。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "これは地元ならではの味です。",
+    "reading": "これはじもとならではのあじです。",
+    "meaning": "这是当地独有的味道。",
+    "kind": "sentence",
+    "tags": "～ならでは",
+    "notes": "～ならでは",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "c2472ffa-c37a-4e96-ae1b-5b2ce0d37e4f",
+    "basicSplit": "これは｜地元ならではの｜味です。",
+    "segmentation": "これは｜地元ならではの｜味です。",
+    "advancedSplit": "これ｜は｜地元｜ならではの｜味です。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "連休初日とあって、駅は大混雑でした。",
+    "reading": "れんきゅうしょにちとあって、えきはだいこんざつでした。",
+    "meaning": "适逢连休第一天，车站格外拥挤。",
+    "kind": "sentence",
+    "tags": "～とあって",
+    "notes": "～とあって",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "80b93590-fad7-45c9-ba06-5ec1ecd69dbc",
+    "basicSplit": "連休初日とあって、｜駅は｜大混雑でした。",
+    "segmentation": "連休初日とあって、｜駅は｜大混雑でした。",
+    "advancedSplit": "連休初日｜とあって、｜駅｜は｜大混雑でした。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "覚えたそばから忘れてしまう。",
+    "reading": "おぼえたそばからわすれてしまう。",
+    "meaning": "刚记住就忘了。",
+    "kind": "sentence",
+    "tags": "～そばから",
+    "notes": "～そばから",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "977673e2-26f0-4b6a-a7e6-957647a19403",
+    "basicSplit": "覚えた｜そばから｜忘れてしまう。",
+    "segmentation": "覚えた｜そばから｜忘れてしまう。",
+    "advancedSplit": "覚えた｜そばから｜忘れてしまう。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "冗談にもほどがあるよ。",
+    "reading": "じょうだんにもほどがあるよ。",
+    "meaning": "开玩笑也得有个限度。",
+    "kind": "sentence",
+    "tags": "～にもほどがある",
+    "notes": "～にもほどがある",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "36d738f9-5d34-459f-8158-4f5252083f45",
+    "basicSplit": "冗談にも｜ほどが｜あるよ。",
+    "segmentation": "冗談にも｜ほどが｜あるよ。",
+    "advancedSplit": "冗談｜にも｜ほど｜が｜あるよ。"
+  },
+  {
+    "deck": "N1常用句",
+    "word": "判断するに足る情報がありません。",
+    "reading": "はんだんするにたるじょうほうがありません。",
+    "meaning": "没有足以作出判断的信息。",
+    "kind": "sentence",
+    "tags": "～に足る",
+    "notes": "～に足る",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "1177fe7d-bade-4aaa-a97d-9718553b040a",
+    "basicSplit": "判断するに足る｜情報が｜ありません。",
+    "segmentation": "判断するに足る｜情報が｜ありません。",
+    "advancedSplit": "判断するに足る｜情報｜が｜ありません。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "私の理解で合っていますか。",
+    "reading": "わたしのりかいであっていますか。",
+    "meaning": "我这样理解对吗？",
+    "kind": "sentence",
+    "tags": "需求确认",
+    "notes": "需求确认",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "afbfa140-1664-40cd-b725-60e8cdb2a48d",
+    "basicSplit": "私の｜理解で｜合っていますか。",
+    "segmentation": "私｜の｜理解で｜合っていますか。",
+    "advancedSplit": "私｜の｜理解｜で｜合っていますか。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "今回の対象はどこまでですか。",
+    "reading": "こんかいのたいしょうはどこまでですか。",
+    "meaning": "这次的范围到哪里为止？",
+    "kind": "sentence",
+    "tags": "需求确认",
+    "notes": "需求确认",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "df0dca71-eb9e-4fb8-9d71-d3c21007e3a4",
+    "basicSplit": "今回の｜対象は｜どこまでですか。",
+    "segmentation": "今回｜の｜対象は｜どこまでですか。",
+    "advancedSplit": "今回｜の｜対象｜は｜どこまでですか。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "この項目は必須ですか。",
+    "reading": "このこうもくはひっすですか。",
+    "meaning": "这一项必填吗？",
+    "kind": "sentence",
+    "tags": "需求确认",
+    "notes": "需求确认",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "7e6d40a4-8840-443e-8ddc-2e6467bab745",
+    "basicSplit": "この項目は｜必須ですか。",
+    "segmentation": "この｜項目は｜必須ですか。",
+    "advancedSplit": "この｜項目｜は｜必須ですか。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "空欄の場合はどうしますか。",
+    "reading": "くうらんのばあいはどうしますか。",
+    "meaning": "如果留空应该怎么处理？",
+    "kind": "sentence",
+    "tags": "需求确认",
+    "notes": "需求确认",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "c3dd34cc-815d-4693-a2ec-77e1e2c83216",
+    "basicSplit": "空欄の｜場合は｜どうしますか。",
+    "segmentation": "空欄｜の｜場合は｜どうしますか。",
+    "advancedSplit": "空欄｜の｜場合｜は｜どうしますか。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "具体例を一つ挙げていただけますか。",
+    "reading": "ぐたいれいをひとつあげていただけますか。",
+    "meaning": "可以举一个具体例子吗？",
+    "kind": "sentence",
+    "tags": "需求确认",
+    "notes": "需求确认",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "5868ae74-1751-45f9-ab7b-f3fb3d596b85",
+    "basicSplit": "具体例を｜一つ｜挙げていただけますか。",
+    "segmentation": "具体例を｜一つ｜挙げていただけますか。",
+    "advancedSplit": "具体例｜を｜一つ｜挙げていただけますか。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "実装はほぼ終わっています。",
+    "reading": "じっそうはほぼおわっています。",
+    "meaning": "实现部分基本完成了。",
+    "kind": "sentence",
+    "tags": "进度汇报",
+    "notes": "进度汇报",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "ea5ef7ec-590a-4ac3-821a-fe3f2ee64c75",
+    "basicSplit": "実装は｜ほぼ｜終わっています。",
+    "segmentation": "実装は｜ほぼ｜終わっています。",
+    "advancedSplit": "実装｜は｜ほぼ｜終わっています。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "今はテスト結果を確認しています。",
+    "reading": "いまはてすとけっかをかくにんしています。",
+    "meaning": "我现在正在确认测试结果。",
+    "kind": "sentence",
+    "tags": "进度汇报",
+    "notes": "进度汇报",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "713785f9-e266-41ce-b7a6-1f938f9edb3d",
+    "basicSplit": "今は｜テスト結果を｜確認しています。",
+    "segmentation": "今は｜テスト結果を｜確認しています。",
+    "advancedSplit": "今｜は｜テスト結果｜を｜確認しています。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "一点だけ確認待ちです。",
+    "reading": "いってんだけかくにんまちです。",
+    "meaning": "只有一点还在等确认。",
+    "kind": "sentence",
+    "tags": "进度汇报",
+    "notes": "进度汇报",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "f237b523-2eaa-4be0-bbf6-eb3a74a0bb01",
+    "basicSplit": "一点だけ｜確認待ちです。",
+    "segmentation": "一点だけ｜確認待ちです。",
+    "advancedSplit": "一点｜だけ｜確認待ちです。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "今日中には終わる見込みです。",
+    "reading": "きょうじゅうにはおわるみこみです。",
+    "meaning": "预计今天内能完成。",
+    "kind": "sentence",
+    "tags": "进度汇报",
+    "notes": "进度汇报",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "233baee4-ceb8-4742-a69e-f029d5fb1ba7",
+    "basicSplit": "今日中には｜終わる｜見込みです。",
+    "segmentation": "今日中には｜終わる｜見込みです。",
+    "advancedSplit": "今日中｜には｜終わる｜見込みです。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "あと半日ほどかかりそうです。",
+    "reading": "あとはんにちほどかかりそうです。",
+    "meaning": "看起来还需要半天左右。",
+    "kind": "sentence",
+    "tags": "进度汇报",
+    "notes": "进度汇报",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "351e5609-b840-4cee-9226-f55c20f68fe9",
+    "basicSplit": "あと｜半日ほど｜かかりそうです。",
+    "segmentation": "あと｜半日ほど｜かかりそうです。",
+    "advancedSplit": "あと｜半日｜ほど｜かかりそうです。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "こちらの環境では再現できませんでした。",
+    "reading": "こちらのかんきょうではさいげんできませんでした。",
+    "meaning": "在我这边的环境没能复现。",
+    "kind": "sentence",
+    "tags": "排查故障",
+    "notes": "排查故障",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "ce61589b-c0d4-44d3-bfbc-422bc9dd6980",
+    "basicSplit": "こちらの｜環境では｜再現できませんでした。",
+    "segmentation": "こちら｜の｜環境では｜再現できませんでした。",
+    "advancedSplit": "こちら｜の｜環境｜では｜再現できませんでした。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "再現手順を共有していただけますか。",
+    "reading": "さいげんてじゅんをきょうゆうしていただけますか。",
+    "meaning": "可以分享一下复现步骤吗？",
+    "kind": "sentence",
+    "tags": "排查故障",
+    "notes": "排查故障",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "b3b656ca-da42-4642-be0d-c428ba1985f5",
+    "basicSplit": "再現手順を｜共有していただけますか。",
+    "segmentation": "再現手順を｜共有していただけますか。",
+    "advancedSplit": "再現手順｜を｜共有していただけますか。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "ログにエラーが出ています。",
+    "reading": "ろぐにえらーがでています。",
+    "meaning": "日志里有报错。",
+    "kind": "sentence",
+    "tags": "排查故障",
+    "notes": "排查故障",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "43ace231-eec2-4e41-9108-00644b66d280",
+    "basicSplit": "ログに｜エラーが｜出ています。",
+    "segmentation": "ログに｜エラーが｜出ています。",
+    "advancedSplit": "ログ｜に｜エラー｜が｜出ています。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "原因を切り分けています。",
+    "reading": "げんいんをきりわけています。",
+    "meaning": "正在逐项排查原因。",
+    "kind": "sentence",
+    "tags": "排查故障",
+    "notes": "排查故障",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "56d8219e-ffd8-4eeb-8be4-7612d30b0dd0",
+    "basicSplit": "原因を｜切り分けています。",
+    "segmentation": "原因を｜切り分けています。",
+    "advancedSplit": "原因｜を｜切り分けています。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "影響範囲はまだ確認中です。",
+    "reading": "えいきょうはんいはまだかくにんちゅうです。",
+    "meaning": "影响范围还在确认中。",
+    "kind": "sentence",
+    "tags": "排查故障",
+    "notes": "排查故障",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "1bf73c1f-60d9-4e46-9417-6aacefc47568",
+    "basicSplit": "影響範囲は｜まだ｜確認中です。",
+    "segmentation": "影響範囲は｜まだ｜確認中です。",
+    "advancedSplit": "影響範囲｜は｜まだ｜確認中です。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "レビューをお願いできますか。",
+    "reading": "れびゅーをおねがいできますか。",
+    "meaning": "可以请你帮忙做代码评审吗？",
+    "kind": "sentence",
+    "tags": "代码评审",
+    "notes": "代码评审",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "7561eda2-6ef6-484c-bdee-8bcaa0515e5c",
+    "basicSplit": "レビューを｜お願いできますか。",
+    "segmentation": "レビューを｜お願いできますか。",
+    "advancedSplit": "レビュー｜を｜お願いできますか。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "ここで例外を処理する理由は何ですか。",
+    "reading": "ここでれいがいをしょりするりゆうはなんですか。",
+    "meaning": "为什么在这里处理异常？",
+    "kind": "sentence",
+    "tags": "代码评审",
+    "notes": "代码评审",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "e6dbc389-c3a1-4afa-bca6-d16d5145e300",
+    "basicSplit": "ここで｜例外を｜処理する｜理由は｜何ですか。",
+    "segmentation": "ここで｜例外を｜処理する｜理由は｜何ですか。",
+    "advancedSplit": "ここ｜で｜例外｜を｜処理する｜理由｜は｜何ですか。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "この条件は不要だと思います。",
+    "reading": "このじょうけんはふようだとおもいます。",
+    "meaning": "我觉得这个条件可以去掉。",
+    "kind": "sentence",
+    "tags": "代码评审",
+    "notes": "代码评审",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "7fd7fb26-c974-4123-b5e4-b919f6895ebe",
+    "basicSplit": "この条件は｜不要だと｜思います。",
+    "segmentation": "この｜条件は｜不要だと｜思います。",
+    "advancedSplit": "この｜条件｜は｜不要だと｜思います。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "テストケースを追加しました。",
+    "reading": "てすとけーすをついかしました。",
+    "meaning": "我补了测试用例。",
+    "kind": "sentence",
+    "tags": "代码评审",
+    "notes": "代码评审",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "a817b276-717e-42c9-82c6-12461981188d",
+    "basicSplit": "テストケースを｜追加しました。",
+    "segmentation": "テストケースを｜追加しました。",
+    "advancedSplit": "テストケース｜を｜追加しました。"
+  },
+  {
+    "deck": "工作常用句",
+    "word": "修正内容をもう一度見ていただけますか。",
+    "reading": "しゅうせいないようをもういちどみていただけますか。",
+    "meaning": "能再看一下修改内容吗？",
+    "kind": "sentence",
+    "tags": "代码评审",
+    "notes": "代码评审",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "477db759-05cb-4488-be48-5d025dd17e90",
+    "basicSplit": "修正内容を｜もう一度｜見ていただけますか。",
+    "segmentation": "修正内容を｜もう一度｜見ていただけますか。",
+    "advancedSplit": "修正内容｜を｜もう一度｜見ていただけますか。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "二人ですが、入れますか。",
+    "reading": "ふたりですが、はいれますか。",
+    "meaning": "我们两个人，还有位子吗？",
+    "kind": "sentence",
+    "tags": "吃饭",
+    "notes": "吃饭",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "4c9a808b-4cee-4ba8-bae1-f7b614d124c3",
+    "basicSplit": "二人ですが、｜入れますか。",
+    "segmentation": "二人ですが、｜入れますか。",
+    "advancedSplit": "二人ですが、｜入れますか。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "注文してもいいですか。",
+    "reading": "ちゅうもんしてもいいですか。",
+    "meaning": "可以点单了吗？",
+    "kind": "sentence",
+    "tags": "吃饭",
+    "notes": "吃饭",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "bb277e40-01a9-4d55-bde1-04b9d326da11",
+    "basicSplit": "注文しても｜いいですか。",
+    "segmentation": "注文しても｜いいですか。",
+    "advancedSplit": "注文しても｜いいですか。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "ご飯は少なめでお願いします。",
+    "reading": "ごはんはすくなめでおねがいします。",
+    "meaning": "米饭请少给一点。",
+    "kind": "sentence",
+    "tags": "吃饭",
+    "notes": "吃饭",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "ec18dd29-5d31-468c-a58b-a4d9c850e429",
+    "basicSplit": "ご飯は｜少なめで｜お願いします。",
+    "segmentation": "ご飯は｜少なめで｜お願いします。",
+    "advancedSplit": "ご飯｜は｜少なめで｜お願いします。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "お水をもう一杯いただけますか。",
+    "reading": "おみずをもういっぱいいただけますか。",
+    "meaning": "可以再给我一杯水吗？",
+    "kind": "sentence",
+    "tags": "吃饭",
+    "notes": "吃饭",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "1bcc06db-7e3b-4e8a-9195-d1cb410e807a",
+    "basicSplit": "お水を｜もう一杯｜いただけますか。",
+    "segmentation": "お水を｜もう一杯｜いただけますか。",
+    "advancedSplit": "お水｜を｜もう一杯｜いただけますか。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "別々に払えますか。",
+    "reading": "べつべつにはらえますか。",
+    "meaning": "可以分开结账吗？",
+    "kind": "sentence",
+    "tags": "吃饭",
+    "notes": "吃饭",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "176e7898-2558-4864-9ed4-d3552a66c018",
+    "basicSplit": "別々に｜払えますか。",
+    "segmentation": "別々に｜払えますか。",
+    "advancedSplit": "別々に｜払えますか。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "この電車は新宿に止まりますか。",
+    "reading": "このでんしゃはしんじゅくにとまりますか。",
+    "meaning": "这趟电车停新宿吗？",
+    "kind": "sentence",
+    "tags": "出行",
+    "notes": "出行",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "d1e5dd4d-060f-49d0-bb7a-50a6909d41c5",
+    "basicSplit": "この電車は｜新宿に｜止まりますか。",
+    "segmentation": "この｜電車は｜新宿に｜止まりますか。",
+    "advancedSplit": "この｜電車｜は｜新宿｜に｜止まりますか。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "どこで乗り換えればいいですか。",
+    "reading": "どこでのりかえればいいですか。",
+    "meaning": "在哪里换乘好？",
+    "kind": "sentence",
+    "tags": "出行",
+    "notes": "出行",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "92de3af4-3d14-455f-91f6-46f223805d85",
+    "basicSplit": "どこで｜乗り換えればいいですか。",
+    "segmentation": "どこで｜乗り換えればいいですか。",
+    "advancedSplit": "どこ｜で｜乗り換えればいいですか。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "出口はどちらですか。",
+    "reading": "でぐちはどちらですか。",
+    "meaning": "出口往哪边走？",
+    "kind": "sentence",
+    "tags": "出行",
+    "notes": "出行",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "014c6dd4-8f1d-4a2a-8b30-2451c6be80ef",
+    "basicSplit": "出口は｜どちらですか。",
+    "segmentation": "出口は｜どちらですか。",
+    "advancedSplit": "出口｜は｜どちらですか。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "道に迷ってしまいました。",
+    "reading": "みちにまよってしまいました。",
+    "meaning": "我迷路了。",
+    "kind": "sentence",
+    "tags": "出行",
+    "notes": "出行",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "36f0f0c0-07e5-4a3e-91be-223f1ab5821c",
+    "basicSplit": "道に｜迷ってしまいました。",
+    "segmentation": "道に｜迷ってしまいました。",
+    "advancedSplit": "道｜に｜迷ってしまいました。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "駅までどのくらいかかりますか。",
+    "reading": "えきまでどのくらいかかりますか。",
+    "meaning": "到车站要多久？",
+    "kind": "sentence",
+    "tags": "出行",
+    "notes": "出行",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "dbdca90f-aff2-4f71-bc0e-8fd8d28bd9c1",
+    "basicSplit": "駅まで｜どのくらい｜かかりますか。",
+    "segmentation": "駅まで｜どのくらい｜かかりますか。",
+    "advancedSplit": "駅｜まで｜どのくらい｜かかりますか。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "これを試着してもいいですか。",
+    "reading": "これをしちゃくしてもいいですか。",
+    "meaning": "可以试穿这件吗？",
+    "kind": "sentence",
+    "tags": "购物",
+    "notes": "购物",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "95db0c6a-59ea-4398-87c2-42e9d3786ef7",
+    "basicSplit": "これを｜試着してもいいですか。",
+    "segmentation": "これを｜試着してもいいですか。",
+    "advancedSplit": "これ｜を｜試着してもいいですか。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "もう少し大きいサイズはありますか。",
+    "reading": "もうすこしおおきいさいずはありますか。",
+    "meaning": "有稍大一点的尺码吗？",
+    "kind": "sentence",
+    "tags": "购物",
+    "notes": "购物",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "c9865cb8-91bf-4b58-a7b7-54760beedc05",
+    "basicSplit": "もう少し｜大きい｜サイズは｜ありますか。",
+    "segmentation": "もう少し｜大きい｜サイズは｜ありますか。",
+    "advancedSplit": "もう少し｜大きい｜サイズ｜は｜ありますか。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "これの色違いはありますか。",
+    "reading": "これのいろちがいはありますか。",
+    "meaning": "这款有其他颜色吗？",
+    "kind": "sentence",
+    "tags": "购物",
+    "notes": "购物",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "8fde2fff-a097-481b-96b9-b508bac7ac3e",
+    "basicSplit": "これの｜色違いは｜ありますか。",
+    "segmentation": "これ｜の｜色違いは｜ありますか。",
+    "advancedSplit": "これ｜の｜色違い｜は｜ありますか。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "これにします。",
+    "reading": "これにします。",
+    "meaning": "就要这个了。",
+    "kind": "sentence",
+    "tags": "购物",
+    "notes": "购物",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "09af243a-f925-4224-a003-ee181ecb7655",
+    "basicSplit": "これに｜します。",
+    "segmentation": "これに｜します。",
+    "advancedSplit": "これ｜に｜します。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "レシートをください。",
+    "reading": "れしーとをください。",
+    "meaning": "请给我小票。",
+    "kind": "sentence",
+    "tags": "购物",
+    "notes": "购物",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "35e2788d-d441-41d9-9f03-91e821dfa485",
+    "basicSplit": "レシートを｜ください。",
+    "segmentation": "レシートを｜ください。",
+    "advancedSplit": "レシート｜を｜ください。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "土曜日は空いてる？",
+    "reading": "どようびはあいてる？",
+    "meaning": "周六有空吗？",
+    "kind": "sentence",
+    "tags": "约时间",
+    "notes": "约时间",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "d2f4c14b-b34d-4ff0-990f-0c57b1ba5e3c",
+    "basicSplit": "土曜日は｜空いてる？",
+    "segmentation": "土曜日は｜空いてる？",
+    "advancedSplit": "土曜日｜は｜空いてる？"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "何時がいい？",
+    "reading": "なんじがいい？",
+    "meaning": "几点方便？",
+    "kind": "sentence",
+    "tags": "约时间",
+    "notes": "约时间",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "88cce2fb-3071-4622-81a2-ea2ba5175018",
+    "basicSplit": "何時が｜いい？",
+    "segmentation": "何時が｜いい？",
+    "advancedSplit": "何時｜が｜いい？"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "三時なら大丈夫だよ。",
+    "reading": "さんじならだいじょうぶだよ。",
+    "meaning": "三点的话我可以。",
+    "kind": "sentence",
+    "tags": "约时间",
+    "notes": "约时间",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "2a3a0c2a-5dea-4d6c-b39d-6c1e94c522eb",
+    "basicSplit": "三時なら｜大丈夫だよ。",
+    "segmentation": "三時なら｜大丈夫だよ。",
+    "advancedSplit": "三時｜なら｜大丈夫だよ。"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "少し遅くしてもいい？",
+    "reading": "すこしおそくしてもいい？",
+    "meaning": "可以推迟一点吗？",
+    "kind": "sentence",
+    "tags": "约时间",
+    "notes": "约时间",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "924e0f0c-b694-4bc6-9861-07cffa7bf5de",
+    "basicSplit": "少し｜遅くしても｜いい？",
+    "segmentation": "少し｜遅くしても｜いい？",
+    "advancedSplit": "少し｜遅くしても｜いい？"
+  },
+  {
+    "deck": "日常常用句",
+    "word": "また今度にしよう。",
+    "reading": "またこんどにしよう。",
+    "meaning": "改天再约吧。",
+    "kind": "sentence",
+    "tags": "约时间",
+    "notes": "约时间",
+    "modes": [
+      "puzzle",
+      "compose",
+      "audio"
+    ],
+    "id": "70c1cc02-0c59-4205-8a37-7b7bdb7cf26f",
+    "basicSplit": "また｜今度に｜しよう。",
+    "segmentation": "また｜今度に｜しよう。",
+    "advancedSplit": "また｜今度｜に｜しよう。"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "いい",
+    "meaning": "好（いい）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "いい（いい）",
+    "tags": "普通体肯定",
+    "id": "ad204fea-4309-4e44-a41f-bb7cda6344b2"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "よくない",
+    "meaning": "好（いい）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "いい（いい）",
+    "tags": "普通体否定（口语）",
+    "id": "efcc5f30-cbad-4482-8565-d8f353dca079"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "よかった",
+    "meaning": "好（いい）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "いい（いい）",
+    "tags": "普通体过去",
+    "id": "eb03d0c8-8224-45ca-b42e-141052c5559c"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "よくなかった",
+    "meaning": "好（いい）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "いい（いい）",
+    "tags": "普通体过去否定（口语）",
+    "id": "6f526f43-9f58-4d84-bcfa-71d4a3ae9c7a"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "よくて",
+    "meaning": "好（いい）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "いい（いい）",
+    "tags": "连接形",
+    "id": "d696ce59-321c-4a98-b13b-0fe13cde82b7"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "高い",
+    "meaning": "贵（高い）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "高い（たかい）",
+    "tags": "普通体肯定",
+    "id": "54859a75-afd2-4fbe-b754-a0fe828d2bb5"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "高くない",
+    "meaning": "贵（高い）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "高い（たかい）",
+    "tags": "普通体否定（口语）",
+    "id": "7ca034d4-c74a-49c9-96c3-7aead531e190"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "高かった",
+    "meaning": "贵（高い）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "高い（たかい）",
+    "tags": "普通体过去",
+    "id": "c78fb6de-2fd3-43b0-afb3-f9abf812b9cd"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "高くなかった",
+    "meaning": "贵（高い）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "高い（たかい）",
+    "tags": "普通体过去否定（口语）",
+    "id": "3704cf2f-a486-4f75-9a54-05bcc0eecbbd"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "高くて",
+    "meaning": "贵（高い）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "高い（たかい）",
+    "tags": "连接形",
+    "id": "9f51bdbf-3013-454f-b0ef-4e6d9172965b"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "安い",
+    "meaning": "便宜（安い）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "安い（やすい）",
+    "tags": "普通体肯定",
+    "id": "d1fd07fa-f365-43b6-a344-95da874dae5d"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "安くない",
+    "meaning": "便宜（安い）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "安い（やすい）",
+    "tags": "普通体否定（口语）",
+    "id": "a7439182-aa18-4c43-a673-dc7890bcd6b9"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "安かった",
+    "meaning": "便宜（安い）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "安い（やすい）",
+    "tags": "普通体过去",
+    "id": "e5c99997-8f43-406f-a901-a7d575eba45d"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "安くなかった",
+    "meaning": "便宜（安い）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "安い（やすい）",
+    "tags": "普通体过去否定（口语）",
+    "id": "a0603442-6b8e-4ad7-b1fe-afb76d602eaa"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "安くて",
+    "meaning": "便宜（安い）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "安い（やすい）",
+    "tags": "连接形",
+    "id": "6a67cdcf-8027-48c3-be07-83fa2a09e3e5"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "忙しい",
+    "meaning": "忙（忙しい）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "忙しい（いそがしい）",
+    "tags": "普通体肯定",
+    "id": "588fd71e-0474-43c0-90ae-cc12ff16faf5"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "忙しくない",
+    "meaning": "忙（忙しい）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "忙しい（いそがしい）",
+    "tags": "普通体否定（口语）",
+    "id": "08930f4c-59fb-45ca-81e2-ec22adfe753c"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "忙しかった",
+    "meaning": "忙（忙しい）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "忙しい（いそがしい）",
+    "tags": "普通体过去",
+    "id": "73e1f63c-6467-4706-8f1e-9eaa8e6e62e7"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "忙しくなかった",
+    "meaning": "忙（忙しい）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "忙しい（いそがしい）",
+    "tags": "普通体过去否定（口语）",
+    "id": "0d70ec38-0085-4516-8aea-842eaa9c858c"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "忙しくて",
+    "meaning": "忙（忙しい）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "忙しい（いそがしい）",
+    "tags": "连接形",
+    "id": "b94cff56-3e72-4075-8511-ecce6d6b15f2"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "難しい",
+    "meaning": "难（難しい）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "難しい（むずかしい）",
+    "tags": "普通体肯定",
+    "id": "f68fcfc2-d56c-4927-8018-c286e7dd1630"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "難しくない",
+    "meaning": "难（難しい）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "難しい（むずかしい）",
+    "tags": "普通体否定（口语）",
+    "id": "da89ee3d-c250-4c9f-8e91-69c6d11c698e"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "難しかった",
+    "meaning": "难（難しい）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "難しい（むずかしい）",
+    "tags": "普通体过去",
+    "id": "7949dd11-aed8-430a-954e-406751bac0f7"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "難しくなかった",
+    "meaning": "难（難しい）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "難しい（むずかしい）",
+    "tags": "普通体过去否定（口语）",
+    "id": "1a8c2b99-809d-4dbc-92e4-20042785ec00"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "難しくて",
+    "meaning": "难（難しい）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "難しい（むずかしい）",
+    "tags": "连接形",
+    "id": "9640b264-79ff-489f-b078-49d122df7a73"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "早い",
+    "meaning": "早（早い）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "早い（はやい）",
+    "tags": "普通体肯定",
+    "id": "0bf5d461-f661-4f36-8e09-cb509b4e21af"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "早くない",
+    "meaning": "早（早い）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "早い（はやい）",
+    "tags": "普通体否定（口语）",
+    "id": "3cb55530-1df1-4d19-af61-663887d57c86"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "早かった",
+    "meaning": "早（早い）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "早い（はやい）",
+    "tags": "普通体过去",
+    "id": "6ea1f9cd-84e0-43cf-9331-82e77cadb00b"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "早くなかった",
+    "meaning": "早（早い）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "早い（はやい）",
+    "tags": "普通体过去否定（口语）",
+    "id": "9cb459e9-6950-4903-b924-e1fd3b0f0ead"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "早くて",
+    "meaning": "早（早い）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "早い（はやい）",
+    "tags": "连接形",
+    "id": "e2e17fd0-435b-4dc8-b354-986914314e35"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "遅い",
+    "meaning": "晚（遅い）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "遅い（おそい）",
+    "tags": "普通体肯定",
+    "id": "deaa6029-10aa-434c-90f2-776d17fed2a8"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "遅くない",
+    "meaning": "晚（遅い）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "遅い（おそい）",
+    "tags": "普通体否定（口语）",
+    "id": "9dae4cd0-05c9-47b3-9e69-9c60d7d74b69"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "遅かった",
+    "meaning": "晚（遅い）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "遅い（おそい）",
+    "tags": "普通体过去",
+    "id": "fea27cb7-0a9f-472f-8879-6be4d03ab166"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "遅くなかった",
+    "meaning": "晚（遅い）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "遅い（おそい）",
+    "tags": "普通体过去否定（口语）",
+    "id": "a04ae3c1-ebcf-4cf2-aebf-6ff5dc4e8c9d"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "遅くて",
+    "meaning": "晚（遅い）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "遅い（おそい）",
+    "tags": "连接形",
+    "id": "83cd7692-7f9b-4e83-b59b-c370b1cbf2e4"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "近い",
+    "meaning": "近（近い）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "近い（ちかい）",
+    "tags": "普通体肯定",
+    "id": "2fce5a6e-9357-48d6-a810-984cad8d9c9a"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "近くない",
+    "meaning": "近（近い）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "近い（ちかい）",
+    "tags": "普通体否定（口语）",
+    "id": "b3baf893-3f42-4e2a-9ee9-c516ebd8f269"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "近かった",
+    "meaning": "近（近い）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "近い（ちかい）",
+    "tags": "普通体过去",
+    "id": "d6c1f434-af83-4b3a-8945-6d8ae4ea04f2"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "近くなかった",
+    "meaning": "近（近い）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "近い（ちかい）",
+    "tags": "普通体过去否定（口语）",
+    "id": "87d346a7-db49-40ea-bbb6-c73bf6a33ea5"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "近くて",
+    "meaning": "近（近い）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "近い（ちかい）",
+    "tags": "连接形",
+    "id": "d0534ab7-3579-4eef-94d0-af60d6c1e0ab"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "遠い",
+    "meaning": "远（遠い）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "遠い（とおい）",
+    "tags": "普通体肯定",
+    "id": "cc21805a-a40c-4a73-bff1-1f727eccb99e"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "遠くない",
+    "meaning": "远（遠い）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "遠い（とおい）",
+    "tags": "普通体否定（口语）",
+    "id": "76b72bc1-b7f3-4dff-8338-6d39ce495496"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "遠かった",
+    "meaning": "远（遠い）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "遠い（とおい）",
+    "tags": "普通体过去",
+    "id": "b2c103fc-1f18-4204-9466-8ad14bce417a"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "遠くなかった",
+    "meaning": "远（遠い）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "遠い（とおい）",
+    "tags": "普通体过去否定（口语）",
+    "id": "50d16d74-ddea-434e-8e78-abd61facc42b"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "遠くて",
+    "meaning": "远（遠い）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "遠い（とおい）",
+    "tags": "连接形",
+    "id": "ee8e2036-9f51-4109-9fe7-5cd89933d815"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "おいしい",
+    "meaning": "好吃（おいしい）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "おいしい（おいしい）",
+    "tags": "普通体肯定",
+    "id": "b5c7ad97-f38b-4d8c-8c1b-b7bcee383e36"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "おいしくない",
+    "meaning": "好吃（おいしい）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "おいしい（おいしい）",
+    "tags": "普通体否定（口语）",
+    "id": "9c94632f-e621-4297-bdc4-6217c0b64a1f"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "おいしかった",
+    "meaning": "好吃（おいしい）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "おいしい（おいしい）",
+    "tags": "普通体过去",
+    "id": "932c2c4e-ec5c-495a-988f-0f7a7ef0272f"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "おいしくなかった",
+    "meaning": "好吃（おいしい）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "おいしい（おいしい）",
+    "tags": "普通体过去否定（口语）",
+    "id": "f2f91650-10d3-46cf-a35c-04b89ac9698e"
+  },
+  {
+    "deck": "い形容词·常用",
+    "kind": "word",
+    "word": "おいしくて",
+    "meaning": "好吃（おいしい）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "おいしい（おいしい）",
+    "tags": "连接形",
+    "id": "a5ab820a-1a66-41aa-8ae3-0253b61f9bbf"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "便利だ",
+    "meaning": "方便（便利）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "便利（べんり）",
+    "tags": "普通体肯定",
+    "id": "d4c12c39-d34f-4152-b40e-eb39a0bc3527"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "便利じゃない",
+    "meaning": "方便（便利）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "便利（べんり）",
+    "tags": "普通体否定（口语）",
+    "id": "d3124bca-1e48-4bcc-a304-96d3f94e228e"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "便利だった",
+    "meaning": "方便（便利）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "便利（べんり）",
+    "tags": "普通体过去",
+    "id": "b55b86ef-c5e9-491f-88e5-0d6482b06fca"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "便利じゃなかった",
+    "meaning": "方便（便利）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "便利（べんり）",
+    "tags": "普通体过去否定（口语）",
+    "id": "80f1e07d-785f-4891-9437-e22f6d5f2b8b"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "便利で",
+    "meaning": "方便（便利）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "便利（べんり）",
+    "tags": "连接形",
+    "id": "f2a629e1-6f3c-48c9-9325-6248b71611b9"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "静かだ",
+    "meaning": "安静（静か）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "静か（しずか）",
+    "tags": "普通体肯定",
+    "id": "c489805a-15dc-4a9d-b3a4-262ec8f5440f"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "静かじゃない",
+    "meaning": "安静（静か）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "静か（しずか）",
+    "tags": "普通体否定（口语）",
+    "id": "6936e4c6-06fb-42d1-aee0-aece56cfb287"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "静かだった",
+    "meaning": "安静（静か）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "静か（しずか）",
+    "tags": "普通体过去",
+    "id": "d1411c7f-fdac-4bec-a6e7-c4b3d035e4f5"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "静かじゃなかった",
+    "meaning": "安静（静か）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "静か（しずか）",
+    "tags": "普通体过去否定（口语）",
+    "id": "b746ed36-17c8-430c-9b87-07f6e47dc126"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "静かで",
+    "meaning": "安静（静か）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "静か（しずか）",
+    "tags": "连接形",
+    "id": "7024c0ed-b5ca-408d-97ed-f99df38f1e30"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "大丈夫だ",
+    "meaning": "没问题（大丈夫）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "大丈夫（だいじょうぶ）",
+    "tags": "普通体肯定",
+    "id": "ba44e38a-06e7-49d4-ad62-e68b6d789575"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "大丈夫じゃない",
+    "meaning": "没问题（大丈夫）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "大丈夫（だいじょうぶ）",
+    "tags": "普通体否定（口语）",
+    "id": "531d2b41-4fde-461a-b3a7-bd5b91244ffc"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "大丈夫だった",
+    "meaning": "没问题（大丈夫）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "大丈夫（だいじょうぶ）",
+    "tags": "普通体过去",
+    "id": "e9ccd96c-1a5b-4bef-8c9b-15ace6ac3f6a"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "大丈夫じゃなかった",
+    "meaning": "没问题（大丈夫）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "大丈夫（だいじょうぶ）",
+    "tags": "普通体过去否定（口语）",
+    "id": "f6504ee7-776e-4184-87b1-7b761ec1bb4b"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "大丈夫で",
+    "meaning": "没问题（大丈夫）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "大丈夫（だいじょうぶ）",
+    "tags": "连接形",
+    "id": "b3149cb3-bf23-4087-979f-7f1fe4c1959c"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "簡単だ",
+    "meaning": "简单（簡単）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "簡単（かんたん）",
+    "tags": "普通体肯定",
+    "id": "e364cb9f-21ab-42b0-a553-5c4c005d10d0"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "簡単じゃない",
+    "meaning": "简单（簡単）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "簡単（かんたん）",
+    "tags": "普通体否定（口语）",
+    "id": "2f833d0f-fa15-4594-9655-1f942203bc30"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "簡単だった",
+    "meaning": "简单（簡単）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "簡単（かんたん）",
+    "tags": "普通体过去",
+    "id": "82855254-9dcb-4c02-acba-22f912ddb7b9"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "簡単じゃなかった",
+    "meaning": "简单（簡単）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "簡単（かんたん）",
+    "tags": "普通体过去否定（口语）",
+    "id": "3c6eb55e-9cf7-4e45-b504-4cae5f661123"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "簡単で",
+    "meaning": "简单（簡単）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "簡単（かんたん）",
+    "tags": "连接形",
+    "id": "b5870669-dea1-4a2f-a1a7-c608baeffeed"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "必要だ",
+    "meaning": "必要（必要）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "必要（ひつよう）",
+    "tags": "普通体肯定",
+    "id": "98430a98-d4c8-47e7-a2bc-2ea373bb8706"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "必要じゃない",
+    "meaning": "必要（必要）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "必要（ひつよう）",
+    "tags": "普通体否定（口语）",
+    "id": "07475a84-c301-41d2-a21c-0f3bbe5388bb"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "必要だった",
+    "meaning": "必要（必要）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "必要（ひつよう）",
+    "tags": "普通体过去",
+    "id": "691857ed-f323-47f7-a07f-192eb11ca3b6"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "必要じゃなかった",
+    "meaning": "必要（必要）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "必要（ひつよう）",
+    "tags": "普通体过去否定（口语）",
+    "id": "30d06a6e-b56e-42f1-a394-e125a14fad3f"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "必要で",
+    "meaning": "必要（必要）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "必要（ひつよう）",
+    "tags": "连接形",
+    "id": "96e783ea-03e9-499f-aef6-e87cca07751d"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "暇だ",
+    "meaning": "有空（暇）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "暇（ひま）",
+    "tags": "普通体肯定",
+    "id": "49debc69-537f-4e30-ba0b-c0cfb5c455dd"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "暇じゃない",
+    "meaning": "有空（暇）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "暇（ひま）",
+    "tags": "普通体否定（口语）",
+    "id": "b3459a02-a1f2-4dbc-add1-6c52bcac449f"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "暇だった",
+    "meaning": "有空（暇）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "暇（ひま）",
+    "tags": "普通体过去",
+    "id": "d1ce22ec-fc38-49b0-9e5a-59a3ab08e5cd"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "暇じゃなかった",
+    "meaning": "有空（暇）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "暇（ひま）",
+    "tags": "普通体过去否定（口语）",
+    "id": "f50a040f-1e5b-4f3b-a4d0-ed17671e13de"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "暇で",
+    "meaning": "有空（暇）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "暇（ひま）",
+    "tags": "连接形",
+    "id": "bf7c37ba-58ae-40d1-9ca8-a0ac67251864"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "元気だ",
+    "meaning": "有精神（元気）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "元気（げんき）",
+    "tags": "普通体肯定",
+    "id": "bfb7de7a-313d-4c3e-99ac-f32c1ebe22e1"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "元気じゃない",
+    "meaning": "有精神（元気）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "元気（げんき）",
+    "tags": "普通体否定（口语）",
+    "id": "6f933e1a-4ebe-4048-971f-bc2329209afd"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "元気だった",
+    "meaning": "有精神（元気）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "元気（げんき）",
+    "tags": "普通体过去",
+    "id": "002a729a-ae08-4913-aff0-f01598ac918a"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "元気じゃなかった",
+    "meaning": "有精神（元気）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "元気（げんき）",
+    "tags": "普通体过去否定（口语）",
+    "id": "9739abfd-1343-40c8-807d-fa375444f5ab"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "元気で",
+    "meaning": "有精神（元気）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "元気（げんき）",
+    "tags": "连接形",
+    "id": "6f75724b-418f-4a06-aa33-7af43658e755"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "きれいだ",
+    "meaning": "漂亮（きれい）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "きれい（きれい）",
+    "tags": "普通体肯定",
+    "id": "bf17ae2a-9a55-420d-ba2b-fd8c6cdc4a3f"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "きれいじゃない",
+    "meaning": "漂亮（きれい）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "きれい（きれい）",
+    "tags": "普通体否定（口语）",
+    "id": "75c48a88-d21e-4fc7-8ed9-c7bafef35163"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "きれいだった",
+    "meaning": "漂亮（きれい）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "きれい（きれい）",
+    "tags": "普通体过去",
+    "id": "2791df84-f7a4-44eb-866e-3e795716077f"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "きれいじゃなかった",
+    "meaning": "漂亮（きれい）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "きれい（きれい）",
+    "tags": "普通体过去否定（口语）",
+    "id": "0f12b1b9-8cb6-4f3c-b011-692d08848da1"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "きれいで",
+    "meaning": "漂亮（きれい）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "きれい（きれい）",
+    "tags": "连接形",
+    "id": "c2616c7b-53b9-496c-9bbb-e8c98ff5407f"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "大切だ",
+    "meaning": "重要（大切）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "大切（たいせつ）",
+    "tags": "普通体肯定",
+    "id": "48bd3078-4ac5-41fc-9fca-1a9a216b270d"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "大切じゃない",
+    "meaning": "重要（大切）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "大切（たいせつ）",
+    "tags": "普通体否定（口语）",
+    "id": "68022f68-e798-4268-b07e-24d23e121d8b"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "大切だった",
+    "meaning": "重要（大切）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "大切（たいせつ）",
+    "tags": "普通体过去",
+    "id": "924a256c-26e0-43d6-895f-a4b0dd44d349"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "大切じゃなかった",
+    "meaning": "重要（大切）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "大切（たいせつ）",
+    "tags": "普通体过去否定（口语）",
+    "id": "93c06251-4d8a-462b-9083-46f51f2932f5"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "大切で",
+    "meaning": "重要（大切）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "大切（たいせつ）",
+    "tags": "连接形",
+    "id": "d51ce84a-1c64-47f2-b12b-a784fd47f301"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "安全だ",
+    "meaning": "安全（安全）→ 普通体肯定",
+    "modes": [
+      "recall"
+    ],
+    "notes": "安全（あんぜん）",
+    "tags": "普通体肯定",
+    "id": "42f4f91f-8952-4df2-8dec-d23f0233506f"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "安全じゃない",
+    "meaning": "安全（安全）→ 普通体否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "安全（あんぜん）",
+    "tags": "普通体否定（口语）",
+    "id": "84183e8d-75a1-4f7a-a90f-291e67f263be"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "安全だった",
+    "meaning": "安全（安全）→ 普通体过去",
+    "modes": [
+      "recall"
+    ],
+    "notes": "安全（あんぜん）",
+    "tags": "普通体过去",
+    "id": "a85fa283-2748-4680-b30d-690672640d1c"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "安全じゃなかった",
+    "meaning": "安全（安全）→ 普通体过去否定（口语）",
+    "modes": [
+      "recall"
+    ],
+    "notes": "安全（あんぜん）",
+    "tags": "普通体过去否定（口语）",
+    "id": "c92761ab-21d8-4667-88eb-88f5a8111ee1"
+  },
+  {
+    "deck": "な形容词·常用",
+    "kind": "word",
+    "word": "安全で",
+    "meaning": "安全（安全）→ 连接形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "安全（あんぜん）",
+    "tags": "连接形",
+    "id": "7e53465b-7afc-4273-94d5-820a5effe152"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "よみます",
+    "meaning": "读（読む）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "読む（よむ）",
+    "tags": "ます形",
+    "id": "6529a0e1-17a4-4320-b06f-6752a1f017a4"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "よまない",
+    "meaning": "读（読む）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "読む（よむ）",
+    "tags": "ない形",
+    "id": "79624cd5-d781-4ecb-814f-76260f3d3b3a"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "よんで",
+    "meaning": "读（読む）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "読む（よむ）",
+    "tags": "て形",
+    "id": "4ce5fd8c-9839-4995-b369-9fa774368e7b"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "よんだ",
+    "meaning": "读（読む）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "読む（よむ）",
+    "tags": "た形",
+    "id": "b88ed466-1c66-4ad9-abf1-bfadfca9e7d8"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "かきます",
+    "meaning": "写（書く）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "書く（かく）",
+    "tags": "ます形",
+    "id": "3b07c4b1-d021-4cda-825f-0185da8a4b0f"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "かかない",
+    "meaning": "写（書く）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "書く（かく）",
+    "tags": "ない形",
+    "id": "1355149b-7d54-4de9-9398-650e9c9e195e"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "かいて",
+    "meaning": "写（書く）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "書く（かく）",
+    "tags": "て形",
+    "id": "3e67e833-27df-4c6f-b213-2276b3d2e9ad"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "かいた",
+    "meaning": "写（書く）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "書く（かく）",
+    "tags": "た形",
+    "id": "d069a860-374a-43b6-8c60-6fa108e4df62"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "ききます",
+    "meaning": "问（聞く）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "聞く（きく）",
+    "tags": "ます形",
+    "id": "73f684b9-1723-4b47-9bfa-bf1b8c3e4181"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "きかない",
+    "meaning": "问（聞く）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "聞く（きく）",
+    "tags": "ない形",
+    "id": "b7e4e81c-71b9-4299-8b39-71fe2d482a54"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "きいて",
+    "meaning": "问（聞く）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "聞く（きく）",
+    "tags": "て形",
+    "id": "deccaaf8-3432-444a-9e44-7689b44241b2"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "きいた",
+    "meaning": "问（聞く）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "聞く（きく）",
+    "tags": "た形",
+    "id": "1672178e-9a69-421f-8964-b86649ddfed8"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "はなします",
+    "meaning": "谈（話す）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "話す（はなす）",
+    "tags": "ます形",
+    "id": "6e81e928-6f85-4363-a352-7ec0a2dc8995"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "はなさない",
+    "meaning": "谈（話す）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "話す（はなす）",
+    "tags": "ない形",
+    "id": "3c268299-37f7-46bb-9ee3-0bcba7f1f53d"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "はなして",
+    "meaning": "谈（話す）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "話す（はなす）",
+    "tags": "て形",
+    "id": "236eaab6-9812-4520-bfe6-b523032604eb"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "はなした",
+    "meaning": "谈（話す）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "話す（はなす）",
+    "tags": "た形",
+    "id": "a579c619-bcb5-40aa-accc-1522b5ebc461"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "みます",
+    "meaning": "看（見る）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "見る（みる）",
+    "tags": "ます形",
+    "id": "9cc9cf93-40f0-4cbd-a372-4a767489407c"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "みない",
+    "meaning": "看（見る）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "見る（みる）",
+    "tags": "ない形",
+    "id": "7bbd91ca-12c3-43fa-a5fb-43a58a8683d1"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "みて",
+    "meaning": "看（見る）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "見る（みる）",
+    "tags": "て形",
+    "id": "b6713787-c5b0-456b-89ed-2889b1e4a344"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "みた",
+    "meaning": "看（見る）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "見る（みる）",
+    "tags": "た形",
+    "id": "11539267-6b93-4fd9-abb4-e948149f8e43"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "たべます",
+    "meaning": "吃（食べる）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "食べる（たべる）",
+    "tags": "ます形",
+    "id": "c8e07af4-be63-4a4f-8911-30a3e4639b08"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "たべない",
+    "meaning": "吃（食べる）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "食べる（たべる）",
+    "tags": "ない形",
+    "id": "6f86bbde-a9d6-45aa-943f-902d0115b475"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "たべて",
+    "meaning": "吃（食べる）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "食べる（たべる）",
+    "tags": "て形",
+    "id": "8f6ed4b7-f4b1-4211-b3cc-e6f395e06bb4"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "たべた",
+    "meaning": "吃（食べる）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "食べる（たべる）",
+    "tags": "た形",
+    "id": "5a1b7c8d-b897-400f-b7a8-4d270bd75088"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "のみます",
+    "meaning": "喝（飲む）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "飲む（のむ）",
+    "tags": "ます形",
+    "id": "e6cf71ff-6404-4d7f-b117-bc077779377b"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "のまない",
+    "meaning": "喝（飲む）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "飲む（のむ）",
+    "tags": "ない形",
+    "id": "e58f02ec-9a69-4569-9fce-530d4768ee38"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "のんで",
+    "meaning": "喝（飲む）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "飲む（のむ）",
+    "tags": "て形",
+    "id": "17a8ba46-f692-4ad0-9d2b-d3c41954d55a"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "のんだ",
+    "meaning": "喝（飲む）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "飲む（のむ）",
+    "tags": "た形",
+    "id": "643075f2-c3a3-4b0f-a353-65b7288a93cc"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "かいます",
+    "meaning": "买（買う）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "買う（かう）",
+    "tags": "ます形",
+    "id": "5ee7d940-c68a-4547-b756-8dfc6e12d503"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "かわない",
+    "meaning": "买（買う）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "買う（かう）",
+    "tags": "ない形",
+    "id": "46ea333b-1f8d-4428-bfc4-e0378a876f95"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "かって",
+    "meaning": "买（買う）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "買う（かう）",
+    "tags": "て形",
+    "id": "66f99ec4-80a7-44ab-9e7c-4444a76f6195"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "かった",
+    "meaning": "买（買う）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "買う（かう）",
+    "tags": "た形",
+    "id": "50aeb7b0-aa56-45f2-83ba-b0cd91454924"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "いきます",
+    "meaning": "去（行く）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "行く（いく）",
+    "tags": "ます形",
+    "id": "f98fe622-2fac-4f80-af07-02ac4165e1de"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "いかない",
+    "meaning": "去（行く）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "行く（いく）",
+    "tags": "ない形",
+    "id": "e2afabdf-cd50-40a8-8e6c-1776bc048754"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "いって",
+    "meaning": "去（行く）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "行く（いく）",
+    "tags": "て形",
+    "id": "7977e35e-660c-4033-a531-a96b7a62d8c7"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "いった",
+    "meaning": "去（行く）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "行く（いく）",
+    "tags": "た形",
+    "id": "4383b999-1bdd-4024-8e66-19fdc17bd86a"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "きます",
+    "meaning": "来（来る）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "来る（くる）",
+    "tags": "ます形",
+    "id": "914345fa-37f9-4db1-9b90-7b3348aa204b"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "こない",
+    "meaning": "来（来る）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "来る（くる）",
+    "tags": "ない形",
+    "id": "f6e544d8-6fde-4581-8872-3e98b8d23da6"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "きて",
+    "meaning": "来（来る）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "来る（くる）",
+    "tags": "て形",
+    "id": "92b2dfb2-ae2f-4014-a117-c32619a5826e"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "きた",
+    "meaning": "来（来る）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "来る（くる）",
+    "tags": "た形",
+    "id": "5373bca2-2ee2-4f5e-a3dc-c9f2b94de5fb"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "します",
+    "meaning": "做（する）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "する（する）",
+    "tags": "ます形",
+    "id": "a2c57664-fdf5-4cbe-b561-10497248cdf4"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "しない",
+    "meaning": "做（する）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "する（する）",
+    "tags": "ない形",
+    "id": "7a741ff1-a5af-45be-8c7c-3786a6ecaccc"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "して",
+    "meaning": "做（する）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "する（する）",
+    "tags": "て形",
+    "id": "e8558835-771b-405a-bf33-1bb530511cff"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "した",
+    "meaning": "做（する）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "する（する）",
+    "tags": "た形",
+    "id": "f7d537d4-8a16-4c99-b790-330da090a49a"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "おきます",
+    "meaning": "起床（起きる）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "起きる（おきる）",
+    "tags": "ます形",
+    "id": "75124352-42d0-4423-8172-1fb0c4a474f4"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "おきない",
+    "meaning": "起床（起きる）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "起きる（おきる）",
+    "tags": "ない形",
+    "id": "e0193afc-905e-4436-8c83-7cdcb988ca8f"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "おきて",
+    "meaning": "起床（起きる）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "起きる（おきる）",
+    "tags": "て形",
+    "id": "fc3c6431-4a58-4f60-b07b-039922e57989"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "おきた",
+    "meaning": "起床（起きる）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "起きる（おきる）",
+    "tags": "た形",
+    "id": "be702f61-f0fb-4cd5-8b12-90a2b6c2c889"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "ねます",
+    "meaning": "睡觉（寝る）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "寝る（ねる）",
+    "tags": "ます形",
+    "id": "058785f5-24bc-4a90-8bd8-54b2af877891"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "ねない",
+    "meaning": "睡觉（寝る）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "寝る（ねる）",
+    "tags": "ない形",
+    "id": "a005748b-b979-4ac8-8ea4-c8c1431ebf60"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "ねて",
+    "meaning": "睡觉（寝る）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "寝る（ねる）",
+    "tags": "て形",
+    "id": "8646c285-8768-4f6b-b600-f2350d302d0e"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "ねた",
+    "meaning": "睡觉（寝る）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "寝る（ねる）",
+    "tags": "た形",
+    "id": "2ae509f8-7400-4395-bb3b-d59de28b324c"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "かえります",
+    "meaning": "回去（帰る）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "帰る（かえる）",
+    "tags": "ます形",
+    "id": "c7a6cbb2-b738-4a47-8dc4-e3c5b713b598"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "かえらない",
+    "meaning": "回去（帰る）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "帰る（かえる）",
+    "tags": "ない形",
+    "id": "3ac78fc2-a89a-4809-844e-4a1d19a4058d"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "かえって",
+    "meaning": "回去（帰る）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "帰る（かえる）",
+    "tags": "て形",
+    "id": "7c4a0698-8a01-4cd0-be99-f995361b6542"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "かえった",
+    "meaning": "回去（帰る）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "帰る（かえる）",
+    "tags": "た形",
+    "id": "724d77ab-9397-4752-9c0a-8451da79e209"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "はいります",
+    "meaning": "进入（入る）→ ます形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "入る（はいる）",
+    "tags": "ます形",
+    "id": "2b9f39a6-167d-427e-9945-7300b9e4cfaa"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "はいらない",
+    "meaning": "进入（入る）→ ない形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "入る（はいる）",
+    "tags": "ない形",
+    "id": "4d9df681-b874-4e0b-944f-c3dc05231b88"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "はいって",
+    "meaning": "进入（入る）→ て形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "入る（はいる）",
+    "tags": "て形",
+    "id": "2ca6231e-0d74-488e-b1e0-8af7f68e1065"
+  },
+  {
+    "deck": "动词·全形态",
+    "kind": "word",
+    "word": "はいった",
+    "meaning": "进入（入る）→ た形",
+    "modes": [
+      "recall"
+    ],
+    "notes": "入る（はいる）",
+    "tags": "た形",
+    "id": "e3357f24-e208-44aa-bd4d-33007a70a567"
+  }
+]

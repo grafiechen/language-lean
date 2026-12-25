@@ -18,6 +18,8 @@
     <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-database-postgresql</artifactId></dependency>
     <dependency><groupId>org.postgresql</groupId><artifactId>postgresql</artifactId><scope>runtime</scope></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-actuator</artifactId></dependency>
+    <dependency><groupId>org.springframework.security</groupId><artifactId>spring-security-oauth2-authorization-server</artifactId></dependency>
+    <dependency><groupId>commons-logging</groupId><artifactId>commons-logging</artifactId></dependency>
     <!-- 仅开发运行时监听已重新编译的类；打包插件默认不把 DevTools 放入生产 JAR。 -->
     <dependency>
       <groupId>org.springframework.boot</groupId><artifactId>spring-boot-devtools</artifactId>

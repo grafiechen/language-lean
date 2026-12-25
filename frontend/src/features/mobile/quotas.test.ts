@@ -159,6 +159,26 @@ it("推荐优先听音、假名，逐步激活最早学过的其他方向，单�
   expect(recommend(now)).toHaveLength(0);
 });
 
+it("今日十句拼接可从历史回算，重练只增加次数，撤销和跨日不多算", () => {
+  const s = fixture();
+  for (let n = 38; n < 48; n++) {
+    const item = s.items[n]!;
+    item.kind = "sentence";
+    item.word = "明日学校へ行く。";
+    item.segmentation = "明日｜学校｜へ｜行く。";
+    grade(s, n, "puzzle");
+  }
+  const usage = (at = now) => dailyUsage(active(s), at, s.timezone);
+  expect(usage().exercises).toEqual([{ mode: "puzzle", sentences: 10, attempts: 10 }]);
+  expect(usage().used.sentences).toBe(0);
+  grade(s, 38, "puzzle");
+  expect(usage().exercises[0]?.attempts).toBe(11);
+  expect(usage().exercises[0]?.sentences).toBe(10);
+  undo(s);
+  expect(usage().exercises[0]?.attempts).toBe(10);
+  expect(usage(tomorrow).exercises).toEqual([]);
+});
+
 it("新句上限10但卡额度为零时，专项与自由练习仍可评分，正常新学保留限制", () => {
   const s = fixture();
   s.quotas = { words: 0, wordCards: 0, sentences: 10, sentenceCards: 0 };

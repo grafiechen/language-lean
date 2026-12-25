@@ -1,3 +1,4 @@
+import { practiceBooks } from "./practiceBooks";
 import raw from "./foundation.json?raw";
 import { commonSentences, sentenceBook } from "./commonSentences";
 import { type Study, type Item } from "./study";
@@ -30,6 +31,20 @@ export const route = [0, 1, 2, 3];
 
 /** 一个义项只出现一次。按级别推进，生活补充每三词穿插一次；其他专项轮流取词。 */
 export function selection(input: number[]) {
+  const book =
+    input.length === 1 && practiceBooks.find((b) => b.key === input[0]);
+  if (book)
+    return {
+      groups: [book.key],
+      label: book.label,
+      seeds: book.items.map((i) => ({
+        ...i,
+        groups: [book.key],
+        topics: [],
+        alt: [],
+        edited: false,
+      })) as Seed[],
+    };
   if (input.length === 1 && input[0] === 7) {
     return {
       groups: [7],
@@ -84,6 +99,25 @@ export function selection(input: number[]) {
 /** 按共用词单顺序投影本账号卡片，浏览和切换词单不写入个人数据。 */
 export function foundationItems(s: Study, seeds: Seed[]): Item[] {
   const ids = new Set(s.items.map((i) => i.id));
+  const book = practiceBooks.find((b) => b.key === seeds[0]?.groups[0]);
+  if (book) {
+    const bySource = new Map(s.items.map((i) => [i.sourceId, i]));
+    const signature = (i: Item) =>
+      JSON.stringify([i.kind, i.word, i.reading, i.meaning]);
+    const byText = new Map(
+      s.items
+        .filter((i) => !i.sourceId && i.kind === "word")
+        .map((i) => [signature(i), i]),
+    );
+    return book.items.map(
+      (i) =>
+        bySource.get(i.sourceId) ??
+        byText.get(signature(i)) ?? {
+          ...i,
+          id: ids.has(i.id) ? crypto.randomUUID() : i.id,
+        },
+    );
+  }
   if (seeds[0]?.groups[0] === 7) {
     const personal = s.items.filter((i) => i.kind === "sentence");
     const norm = (v: string) => v.normalize("NFKC").trim();

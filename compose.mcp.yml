@@ -1,0 +1,17 @@
+services:
+  api:
+    environment:
+      APP_MCP_SERVICEKEY: "${MCP_SERVICE_KEY:?Set MCP service key}"
+  mcp:
+    build: ./mcp-server
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8792:8792"
+    environment:
+      MCP_HOST: 0.0.0.0
+      MCP_GATEWAY: http://api:8080
+      MCP_ISSUER: "${MCP_ISSUER:?Set OAuth issuer}"
+      MCP_RESOURCE: "${MCP_RESOURCE:?Set MCP URL}"
+      MCP_ORIGINS: "${MCP_ORIGINS:-}"
+      MCP_SERVICE_KEY: "${MCP_SERVICE_KEY:?Set MCP service key}"

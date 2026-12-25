@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { transitivity } from "../features/mobile/transitivity";
+import { practiceBooks } from "../features/mobile/practiceBooks";
 import {
   IonPage,
   IonContent,
@@ -21,8 +23,10 @@ import ConjugationPanel from "../features/mobile/ConjugationPanel.vue";
 import { nextSlot, todayWork } from "../features/mobile/conjugation";
 import MemoryPanel from "../features/mobile/MemoryPanel.vue";
 import SceneLinks from "../features/mobile/SceneLinks.vue";
-import BridgeInbox from "../features/mobile/BridgeInbox.vue";
 import BridgePanel from "../features/mobile/BridgePanel.vue";
+import AiConnections from "../features/mobile/AiConnections.vue";
+import BridgeInbox from "../features/mobile/BridgeInbox.vue";
+import PluginInbox from "../features/mobile/PluginInbox.vue";
 import DiagnosisPanel from "../features/mobile/DiagnosisPanel.vue";
 import {
   upcoming,
@@ -217,6 +221,7 @@ async function train(
     go(5);
   }
 }
+const oauthEnabled = import.meta.env.VITE_OAUTH_ENABLED === "true";
 const tabs = ["首页", "学习", "词库", "统计", "设置"],
   pages = [
     "今日学习",
@@ -285,6 +290,7 @@ const session = computed(() => state.value.session),
 const current = computed(() =>
   state.value.items.find((i) => i.id === session.value?.queue[0]),
 );
+const verbLabel = computed(() => current.value && transitivity(current.value));
 const retest = computed(() => {
   const ids = new Set(round.value.map((r) => r.wordId));
   return state.value.items.filter(
@@ -359,7 +365,8 @@ const shared = computed(() => {
   const key = route.query.foundation;
   return [1, 5, 9, 13, 16].includes(page.value) &&
     typeof key === "string" &&
-    /^(?:7|[0-6](,[0-6]){0,6})$/.test(key)
+    (/^(?:7|[0-6](,[0-6]){0,6})$/.test(key) ||
+      practiceBooks.some((b) => String(b.key) === key))
     ? selection(key.split(",").map(Number))
     : null;
 });
@@ -368,11 +375,27 @@ const sharedPrefix = computed(() => {
   while (state.value.decks.some((d) => d.startsWith(prefix))) prefix += ":";
   return prefix;
 });
-const sentenceScope = computed(() => shared.value?.groups[0] === 7);
+const practiceBook = computed(() =>
+  practiceBooks.find((b) => b.key === shared.value?.groups[0]),
+);
+const sentenceScope = computed(
+  () =>
+    shared.value?.groups[0] === 7 ||
+    !!practiceBook.value?.modes.includes("puzzle"),
+);
+const previewLines = computed(
+  () =>
+    practiceBook.value?.items.filter((i) => i.kind === "sentence") ??
+    commonSentences,
+);
 watch(
   [shared, page],
   () => {
     if (!shared.value || page.value !== 1) return;
+    if (practiceBook.value) {
+      mode.value = practiceBook.value.modes[0]!;
+      return;
+    }
     if (sentenceScope.value && wordModes.includes(mode.value))
       mode.value = "compose";
     if (!sentenceScope.value && !wordModes.includes(mode.value))
@@ -498,7 +521,8 @@ function prefKey() {
   return JSON.stringify([
     "round",
     accountKey(scope()),
-    shared.value ? wordModes.includes(mode.value) : "personal",
+    practiceBook.value?.label ??
+      (shared.value ? wordModes.includes(mode.value) : "personal"),
   ]);
 }
 function remember() {
@@ -537,7 +561,7 @@ watch(
         !saved.list.length ||
         !saved.list.every(
           (m: Mode) =>
-            choices.includes(m) &&
+            (practiceBook.value?.modes ?? choices).includes(m) &&
             wordModes.includes(m) ===
               wordModes.includes(shared.value ? mode.value : saved.list[0]),
         )
@@ -2077,6 +2101,13 @@ async function apply() {
               已练 {{ new Set(todayLogs.map((r) => r.wordId)).size }} 个词句 ·
               {{ studiedCards }} 张卡 · 复习 {{ usage.reviews }} 次
             </p>
+            <div v-if="usage.exercises.length">
+              <p v-for="entry in usage.exercises" :key="entry.mode">
+                <b>{{ modes[entry.mode] }} {{ entry.sentences }} 句</b>
+                · 已评分 {{ entry.attempts }} 次
+              </p>
+              <small>专项练习按模式去重计句，已计入上方总数，不占新学额度。</small>
+            </div>
             <small
               >答题 {{ Math.floor(usage.responseMs / 60000) }} 分
               {{ Math.floor(usage.responseMs / 1000) % 60 }} 秒 · 回忆成功率
@@ -2112,7 +2143,15 @@ async function apply() {
             :key="owner"
           />
           <template v-if="page === 0">
-            <BridgeInbox :key="owner" :state="state" :busy="busy || syncing" :save="change" @sync="retry" />
+            <PluginInbox v-if="owner && oauthEnabled" :key="'plugin-' + owner"
+              :owner="owner" :busy="busy || syncing || offline || pendingCount > 0" @sync="retry" />
+            <BridgeInbox
+              :key="owner"
+              :state="state"
+              :busy="busy || syncing"
+              :save="change"
+              @sync="retry"
+            />
             <button v-if="offline || pendingCount" @click="go(4)">
               离线学习与同步
             </button>
@@ -2206,6 +2245,10 @@ async function apply() {
               :scope="scope()"
               quick
             />
+            <button class="row" @click="current ? go(5) : go(1, '13')">
+              <b>共用拼句与变形</b
+              ><small>工作 · 日常 · N5～N1 · 动词与形容词</small>
+            </button>
             <button class="row" @click="openSentences">
               <b>基础常用句</b
               ><small
@@ -2312,6 +2355,13 @@ async function apply() {
               <option value="">全部词书</option>
               <option v-for="d in state.decks" :key="d">{{ d }}</option>
               <optgroup v-if="[1, 13, 16].includes(page)" label="共用词单">
+                <option
+                  v-for="b in practiceBooks"
+                  :key="b.key"
+                  :value="sharedPrefix + b.key"
+                >
+                  共用 · {{ b.label }}
+                </option>
                 <option :value="sharedPrefix + '7'">
                   共用 · {{ sentenceBook }}
                 </option>
@@ -2450,8 +2500,8 @@ async function apply() {
             ><button @click="go(11)">语法 · 动词 · 数字 · Podcast</button>
             <SceneLinks v-if="sentenceScope" />
             <details v-if="sentenceScope">
-              <summary>浏览与试听 · {{ commonSentences.length }} 句</summary>
-              <section v-for="line in commonSentences" :key="line.id">
+              <summary>浏览与试听 · {{ previewLines.length }} 句</summary>
+              <section v-for="line in previewLines" :key="line.id">
                 <b lang="ja">{{ line.word }}</b><small lang="ja">{{
                   line.reading
                 }}</small>
@@ -2471,11 +2521,12 @@ async function apply() {
             >
             <div class="mode-list study-modes">
               <button
-                v-for="m in shared
+                v-for="m in practiceBook?.modes ??
+                (shared
                   ? choices.filter(
                       (m) => wordModes.includes(m) !== sentenceScope,
                     )
-                  : choices"
+                  : choices)"
                 :key="m"
                 :aria-pressed="directions.includes(m)"
                 @click="pick(m)"
@@ -2989,6 +3040,7 @@ async function apply() {
             </section>
             <router-link to="/">账号与更多功能</router-link>
             <BridgePanel v-if="owner" :key="owner" :owner="owner" />
+            <AiConnections v-if="owner && oauthEnabled" :key="'oauth-' + owner" :owner="owner" />
             <section>
               <h2>学习设置 · {{ state.timezone }}</h2>
               <label
@@ -3164,6 +3216,7 @@ async function apply() {
                   不计评分</small
                 >
                 <h2 lang="ja">{{ current.word }}　{{ current.reading }}</h2>
+                <b v-if="verbLabel">{{ verbLabel }}</b>
                 <p>{{ current.meaning }}</p>
                 <p>{{ current.example }}</p>
                 <button :disabled="!clipReady" @click="speak(current)">
@@ -3215,6 +3268,17 @@ async function apply() {
                               : current.word
                     }}
                   </h2>
+                  <p
+                    v-if="
+                      verbLabel &&
+                      (shown ||
+                        session.mode === 'meaning' ||
+                        session.mode === 'reading')
+                    "
+                    class="verb-label"
+                  >
+                    {{ verbLabel }}
+                  </p>
                   <p v-if="!shown && session.mode === 'cloze'">
                     {{ current.meaning }}
                   </p>
@@ -3881,7 +3945,15 @@ async function apply() {
     grid-template-columns: minmax(0, 1fr);
   }
   /* Ionic globally disables the native iOS long-press menu. */
-  main :is(h1, h2, h3, p, small, b, span, [lang="ja"]):not(button, button *, summary, summary *, a, a *) {
+  main
+    :is(h1, h2, h3, p, small, b, span, [lang="ja"]):not(
+      button,
+      button *,
+      summary,
+      summary *,
+      a,
+      a *
+    ) {
     -webkit-touch-callout: default;
     -webkit-user-select: text;
     user-select: text;

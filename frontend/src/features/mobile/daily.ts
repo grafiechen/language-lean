@@ -289,6 +289,7 @@ export function dailySummary(
     recordedResponseMs: reviews.reduce((n, r) => n + r.durationMs, 0),
     dailyLimits: s.quotas ?? defaultQuotas,
     newCounts: usage.used,
+    exercises: usage.exercises,
     reviewCount: usage.reviews,
     uniqueCards: new Set(reviews.map((r) => r.wordId + ":" + r.mode)).size,
     recallRate: usage.events ? usage.success / usage.events : null,

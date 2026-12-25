@@ -394,6 +394,7 @@ export function dailyUsage(
   const first = new Map<string, string>(),
     cards = new Set<string>();
   const used = { words: 0, wordCards: 0, sentences: 0, sentenceCards: 0 };
+  const exercises = new Map<Mode, { ids: Set<string>; attempts: number }>();
   let reviews = 0,
     success = 0,
     events = 0,
@@ -404,6 +405,12 @@ export function dailyUsage(
     const word = wordModes.includes(r.mode);
     if (day(r.reviewedAt, zone) === date) {
       events++;
+      if (exerciseMode(r.mode)) {
+        const group = exercises.get(r.mode) ?? { ids: new Set<string>(), attempts: 0 };
+        group.ids.add(r.wordId);
+        group.attempts++;
+        exercises.set(r.mode, group);
+      }
       responseMs += r.durationMs;
       if (r.rating >= 3) success++;
       if (isNew && !r.retraining) {
@@ -418,6 +425,11 @@ export function dailyUsage(
     first,
     cards,
     used,
+    exercises: Array.from(exercises, ([mode, group]) => ({
+      mode,
+      sentences: group.ids.size,
+      attempts: group.attempts,
+    })),
     reviews,
     events,
     responseMs,

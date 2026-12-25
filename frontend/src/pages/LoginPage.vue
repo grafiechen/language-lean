@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useRoute } from 'vue-router'
 import { IonPage, IonContent, onIonViewWillLeave } from '@ionic/vue'
 import { useAuth } from '../features/auth/store'
+import { apiUrl } from '../shared/api'
 const identifier = ref('')
 const password = ref('')
 const auth = useAuth()
@@ -18,6 +19,10 @@ async function submit() {
   if (auth.busy || !identifier.value.trim() || !password.value) return
   if (await auth.login(identifier.value.trim(), password.value)) {
     clearPassword()
+    if (route.query.next === 'oauth' && !auth.user?.mustChangePassword) {
+      window.location.replace(apiUrl('/api/v1/oauth/resume'))
+      return
+    }
     await router.replace(auth.user?.mustChangePassword ? '/' : '/study')
   }
 }

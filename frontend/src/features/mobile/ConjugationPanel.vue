@@ -152,8 +152,17 @@ watch(
     since = performance.now();
   },
 );
-async function launch(mode: Training) {
-  const v = settingsSchema.safeParse(cfg.value);
+async function launch(mode: Training, allVerbs = false) {
+  const v = settingsSchema.safeParse(
+    allVerbs
+      ? {
+          ...defaultConfig,
+          pos: "动词",
+          minutes: cfg.value.minutes,
+          count: cfg.value.count,
+        }
+      : cfg.value,
+  );
   if (!v.success) {
     message.value = "请填写 1–120 分钟和 1–100 道题的整数";
     return;
@@ -165,7 +174,7 @@ async function launch(mode: Training) {
       ? { ...v.data, kind: "", pos: "", title: "", tail: "" }
       : v.data;
   if (await props.save((s) => start(s, mode, config))) {
-    cfg.value = { ...v.data };
+    if (!allVerbs) cfg.value = { ...v.data };
     spent = 0;
     since = performance.now();
   }
@@ -307,6 +316,12 @@ function answerText(e: Attempt) {
       >
       <p>到期错题 {{ work.due }} · 规则复测 {{ work.rules }}</p>
       <button :disabled="busy" @click="launch('每日')">开始每日训练</button>
+      <button :disabled="busy" @click="launch('专项', true)">
+        动词全形态混练
+      </button>
+      <small
+        >按题量随机抽取适用形式，含可能、被动、使役和使役被动的肯定、否定、过去与礼貌变化。此轮不沿用范围筛选。</small
+      >
       <small
         >到期优先，穿插换词与随机抽查。只累计日常练习，不占新词额度。</small
       >

@@ -20,8 +20,8 @@ class BridgeQueries {
         this.mobile = mobile;
     }
 
-    private MobileStudyController.Snapshot snapshot(String token) {
-        var s = mobile.load(grants.resolve(token));
+    private MobileStudyController.Snapshot snapshot(UserAccountPrincipal principal) {
+        var s = mobile.load(principal);
         if (s.payload() == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         if (!"mobile-1".equals(s.payload().path("schemaVersion").asString("")))
             throw new ResponseStatusException(HttpStatus.CONFLICT);
@@ -41,7 +41,11 @@ class BridgeQueries {
 
     @GetMapping("/books")
     Map<String,Object> books(@RequestHeader(value="X-Learning-Grant", required=false) String grant) {
-        var s = snapshot(grant);
+        return booksFor(grants.resolve(grant));
+    }
+
+    Map<String,Object> booksFor(UserAccountPrincipal principal) {
+        var s = snapshot(principal);
         var data = s.payload();
         Set<String> learned = new HashSet<>();
         for (var r : active(data)) learned.add(r.path("wordId").asString(""));
@@ -68,7 +72,11 @@ class BridgeQueries {
     @GetMapping("/stats")
     Map<String,Object> stats(@RequestHeader(value="X-Learning-Grant", required=false) String grant,
                              @RequestParam LocalDate from, @RequestParam LocalDate to) {
-        var s = snapshot(grant);
+        return statsFor(grants.resolve(grant), from, to);
+    }
+
+    Map<String,Object> statsFor(UserAccountPrincipal principal, LocalDate from, LocalDate to) {
+        var s = snapshot(principal);
         var data = s.payload();
         var now = Instant.now();
         try {

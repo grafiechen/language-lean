@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ref, onUnmounted } from "vue";
-import { postJson } from "../../shared/api";
+import { ApiError, postJson } from "../../shared/api";
+import { useAuth } from "../auth/store";
 
+const auth = useAuth();
 const props = defineProps<{ owner: string }>();
 const busy = ref(false);
 const inbox = ref(false);
@@ -36,8 +38,12 @@ async function manage(action: "status" | "code" | "revoke") {
     message.value = data.expiresAt
       ? ((data.code ? inbox.value : data.inbox) ? "可投递 · " : "只读 · ") + (data.code || data.pending ? "待绑定，绑定码有效至 " : "已授权，有效至 ") + new Date(data.expiresAt).toLocaleString()
       : "当前没有有效授权或绑定码。";
-  } catch {
-    message.value = "无法确认授权状态，请检查网络和登录账号后重试。";
+  } catch (error) {
+    message.value = error instanceof ApiError && error.status === 401
+      ? "登录已失效，请重新登录后再试。"
+      : error instanceof ApiError && error.status === 403
+        ? "授权请求被拒绝。请刷新页面，确认当前账号并检查是否需要修改初始密码。"
+        : "无法确认授权状态，请检查网络后重试。";
   } finally {
     busy.value = false;
   }
@@ -47,6 +53,11 @@ async function manage(action: "status" | "code" | "revoke") {
 <template>
   <details @toggle="code = ''">
     <summary>Language Learn Bridge · 授权管理</summary>
+    <p v-if="auth.user?.mustChangePassword" role="status">
+      此账号需要先修改初始密码。保存新密码后，回到设置生成绑定码。
+      <router-link to="/">前往修改初始密码</router-link>
+    </p>
+    <template v-else>
     <small>仅共享已同步的个人词书名称、学习进度与统计。一次只能绑定一个账号。授权最长 30 天，服务重启后需重绑。</small>
     <button :disabled="busy" @click="manage('status')">查询授权状态</button>
     <label>新绑定码权限<select v-model="inbox" :disabled="busy" @change="code = ''">
@@ -61,6 +72,7 @@ async function manage(action: "status" | "code" | "revoke") {
     </template>
     <small role="status">{{ message }}</small>
     <button :disabled="busy" @click="manage('revoke')">撤销授权和绑定码</button>
+    </template>
   </details>
 </template>
 

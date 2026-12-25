@@ -1,0 +1,15 @@
+# 可选叠加。密钥及客户端注册文件必须在项目目录之外。
+services:
+  api:
+    environment:
+      APP_OAUTH_ENABLED: "true"
+      APP_OAUTH_KEYFILE: /run/secrets/oauth-signing.jwk
+      SPRING_CONFIG_IMPORT: file:/run/secrets/oauth.yml
+      SESSION_COOKIE_SECURE: "true"
+    volumes:
+      - "${LL_OAUTH_CONFIG_FILE:?Set external OAuth config path}:/run/secrets/oauth.yml:ro"
+      - "${LL_OAUTH_SIGNING_FILE:?Set external OAuth key path}:/run/secrets/oauth-signing.jwk:ro"
+  web:
+    build:
+      args:
+        VITE_OAUTH_ENABLED: "true"
