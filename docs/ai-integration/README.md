@@ -29,6 +29,7 @@ Get-ChildItem mcp-server/src,mcp-server/tests
 
 |需要确认的内容|资料|
 |---|---|
+|现有学习记录、多学科知识库、设备同步与逐库授权|[20 个人知识库与各类学习记录接入 MCP](20-personal-knowledge.md)|
 |旧系统、账号和两条学习路径|[00 代码分析](00-current-state-analysis.md) · [01 架构](01-architecture.md)|
 |授权、令牌和网站连接管理|[02 OAuth](02-oauth-design.md) · [12 授权试点](12-phase1-local.md) · [06 安全](06-security.md)|
 |工具、业务流程和模型|[03 初始矩阵](03-mcp-tools.md) · [04 流程](04-learning-workflows.md) · [05 数据库草案](05-database-design.md) · [15 读音练习](15-plugin-practice.md)|
