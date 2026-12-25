@@ -83,11 +83,15 @@ class AiLearningController {
             case "createResource" -> Set.of("op","requestId","title","type","stages");
             case "task" -> Set.of("op","requestId","planId","taskId","version","state","reason");
             case "activity" -> Set.of("op","requestId","eventId","date","type","minutes","note",
-                "resourceId","completedStages","version");
+                "resourceId","completedStages","version","sessionId","sessionVersion");
             case "assess" -> Set.of("op","requestId","attemptId","advice");
             default -> throw bad();
         };
         if(!fields.containsAll(body.propertyNames())) throw bad();
+        if(op.equals("activity")) {
+            if(body.has("sessionId")!=body.has("sessionVersion")) throw bad();
+            if(body.has("sessionId") && !access.scopes().containsAll(Set.of("sessions:read","sessions:write"))) throw denied;
+        }
         if(op.equals("activity") && body.has("resourceId") && !access.scopes().contains("resources:read")) throw denied;
         if(op.equals("activity") && body.has("completedStages") && !access.scopes().contains("resources:write")) throw denied;
         if(!WRITES.contains(op)) return switch(op) {
@@ -105,6 +109,10 @@ class AiLearningController {
                     if(!access.scopes().containsAll(REQUIRED.get(operation))) throw denied;
                     if(operation.equals("activity") && saved.has("version") &&
                         !access.scopes().containsAll(Set.of("resources:read","resources:write"))) throw denied;
+                    if(saved.has("sessionVersion")) {
+                        if(!access.scopes().containsAll(Set.of("sessions:read","sessions:write"))) throw denied;
+                        response.put("sessionVersion",saved.get("sessionVersion").asInt());
+                    }
                     response.put("status","SAVED").put("operation",operation).put("id",saved.get("id").asString());
                     if(saved.has("version")) response.put("version",saved.get("version").asInt());
                 }
@@ -144,6 +152,7 @@ class AiLearningController {
             case "assess" -> assess(owner,access.id(),body);
             default -> throw bad();
         };
+        if(op.equals("activity") && body.has("sessionId")) study.linkActivity(owner,body,result);
         result.put("requestId",requestId.toString()).put("status","SAVED");
         db.update("insert into ai_learning_receipt(connection_id,request_id,fingerprint,result_json,attempt_id) values(?,?,?,?,?)",
             access.id(),requestId,fingerprint,json.writeValueAsString(result.deepCopy().put("operation",op)),op.equals("assess")?id(body,"attemptId"):null);

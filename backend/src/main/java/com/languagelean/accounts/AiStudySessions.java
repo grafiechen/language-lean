@@ -78,7 +78,59 @@ class AiStudySessions {
             return item;
         },params.toArray());
         if(session!=null && rows.isEmpty()) throw missing();
+        if(session!=null) detail(access,session,rows.getFirst());
         return Map.of("items",rows.stream().limit(10).toList(),"hasMore",rows.size()>10);
+    }
+
+    private void detail(AiReadGateway.Access access,UUID session,ObjectNode item) {
+        UUID owner=access.owner().userId();
+        for(String kind:List.of("plan","resource")) {
+            if(!item.has(kind+"Id")) continue;
+            var current=versions.current(owner,kind,id(item,kind+"Id"));
+            boolean plan=kind.equals("plan");
+            item.put(kind+"Version",current.get("version").asInt());
+            var pending=item.putArray(plan?"pendingTasks":"pendingStages");
+            for(var child:current.get(plan?"tasks":"stages")) {
+                String state=child.get("state").asString();
+                if(!Set.of("COMPLETED","CANCELLED","SKIPPED").contains(state))
+                    pending.addObject().put("id",child.get("id").asString())
+                        .put("title",child.get("title").asString()).put("state",state);
+            }
+        }
+        if(!access.scopes().contains("activities:read")) return;
+        var recent=db.query("""
+            select a.payload from ai_session_link l join ai_activity a
+            on a.owner_id=l.owner_id and a.event_id=l.event_id
+            where l.owner_id=? and l.session_id=? and l.kind='activity' and l.session_version<=?
+            order by l.session_version desc,l.event_id limit 6
+            """,(r,i)->json.readTree(r.getString(1)),owner,session,item.get("version").asInt());
+        var events=item.putArray("recentActivities");
+        for(var event:recent.stream().limit(5).toList()) {
+            var brief=events.addObject();
+            for(String field:List.of("eventId","date","type","minutes"))
+                if(event.has(field)) brief.set(field,event.get(field));
+        }
+        item.put("hasMoreActivities",recent.size()>5);
+    }
+
+    // Called inside the account-locked transaction, after the activity insert.
+    void linkActivity(UUID owner,ObjectNode body,ObjectNode result) {
+        UUID session=id(body,"sessionId");
+        int version=number(body.path("sessionVersion"),1,Integer.MAX_VALUE-1);
+        var rows=db.queryForList("select resource_id from ai_study_session where owner_id=? and id=?",
+            UUID.class,owner,session);
+        if(rows.isEmpty()) throw missing();
+        UUID resource=rows.getFirst();
+        if(resource!=null && (!body.has("resourceId") || !resource.equals(id(body,"resourceId")))) throw conflict();
+        if(db.update("""
+            update ai_study_session set version=version+1,updated_at=current_timestamp
+            where owner_id=? and id=? and state='ACTIVE' and version=?
+            """,owner,session,version)!=1) throw conflict();
+        db.update("""
+            insert into ai_session_link(owner_id,session_id,kind,event_id,session_version)
+            values(?,?,'activity',?,?)
+            """,owner,session,id(body,"eventId"),version+1);
+        result.put("sessionVersion",version+1);
     }
 
     ObjectNode change(UUID owner,ObjectNode body) {

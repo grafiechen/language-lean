@@ -268,7 +268,8 @@ class AiOAuthIntegrationTest {
                     "date","2020-01-01","eventId",legacyEvent,"type","podcast","minutes",10)));
             new org.springframework.jdbc.datasource.init.ResourceDatabasePopulator(
                 new org.springframework.core.io.ClassPathResource("db/migration/V31__ai_events.sql"),
-                new org.springframework.core.io.ClassPathResource("db/migration/V32__ai_study_sessions.sql"))
+                new org.springframework.core.io.ClassPathResource("db/migration/V32__ai_study_sessions.sql"),
+                new org.springframework.core.io.ClassPathResource("db/migration/V33__ai_session_links.sql"))
                 .execute(Objects.requireNonNull(db.getDataSource()));
             assertEquals(1,db.queryForObject("""
                 select count(*) from ai_event e join ai_activity a on e.owner_id=a.owner_id and e.event_id=a.event_id
@@ -380,6 +381,7 @@ class AiOAuthIntegrationTest {
             }
             assertEquals(0,node.exitValue());
             assertEquals(backfill?4:3,db.queryForObject("select count(*) from ai_event",Integer.class));
+            assertEquals(1,db.queryForObject("select count(*) from ai_session_link",Integer.class));
             assertEquals(3,db.queryForObject("select count(*) from ai_action_audit where action='activity' and outcome='SAVED'",Integer.class));
             assertEquals(3,db.queryForObject("""
                 select count(*) from ai_event e join ai_activity a on e.owner_id=a.owner_id and e.event_id=a.event_id

@@ -36,7 +36,7 @@ try {
   async function tool(auth,name,args={},fail=false){
     const reply=await rpc(server,auth,'tools/call',{name,arguments:args});
     const result=reply.body?.result;
-    assert.ok(result,name);
+    assert.ok(result,`${name} HTTP ${reply.status}`);
     assert.equal(Boolean(result.isError),fail,name);
     return result.structuredContent;
   }
@@ -166,24 +166,38 @@ try {
   const pause={...queryStudy,version:1,action:'PAUSE',requestId:randomUUID()};
   const paused=await tool(token,'change_study_session',pause);
   assert.equal(paused.state,'PAUSED');
+  await run('record_learning_activity',{...queryStudy,sessionVersion:2,requestId:randomUUID(),
+    eventId:randomUUID(),type:'podcast',resourceId:book.id,date,minutes:1},true);
   await run('change_study_session',{...pause,action:'COMPLETE',requestId:randomUUID()},true);
   const resume={...queryStudy,version:2,action:'RESUME',requestId:randomUUID()};
   assert.equal((await run('change_study_session',resume)).state,'ACTIVE');
   assert.deepEqual(await tool(token,'change_study_session',pause),paused);
-  assert.equal((await run('get_study_session')).items[0].version,3);
-  const finishStudy={...queryStudy,version:3,action:'COMPLETE',requestId:randomUUID()};
-  assert.equal((await run('change_study_session',finishStudy)).state,'COMPLETED');
-  assert.equal((await receiptFor(finishStudy.requestId)).operation,'studyChange');
-  await run('change_study_session',{...resume,version:4,requestId:randomUUID()},true);
-  assert.equal((await run('get_study_session')).items.length,0);
-  assert.equal((await run('get_study_session',{state:'COMPLETED'})).items[0].resourceId,book.id);
-  const againStudy=await run('start_study_session',{...beginStudy,requestId:randomUUID()});
-  assert.equal((await run('change_study_session',{sessionId:againStudy.id,version:1,action:'ABANDON',requestId:randomUUID()})).state,'ABANDONED');
-  const listened={requestId:randomUUID(),eventId:randomUUID(),date,type:'podcast',minutes:12,resourceId:book.id,
+  assert.equal((await tool(token,'get_study_session')).items[0].version,3);
+  const listened={...queryStudy,sessionVersion:3,requestId:randomUUID(),eventId:randomUUID(),date,type:'podcast',minutes:12,resourceId:book.id,
     version:book.version,completedStages:[episode.stages[0].id]};
+  await run('record_learning_activity',{...listened,sessionVersion:2},true);
+  assert.equal((await run('get_resource_progress',{resourceId:book.id})).version,book.version);
   const activity=await run('record_learning_activity',listened);
   assert.deepEqual(await receiptFor(listened.requestId),{...activity,operation:'activity'});
   assert.deepEqual(await run('record_learning_activity',listened),activity);
+  assert.equal(activity.sessionVersion,4);
+  const view=(await run('get_study_session',queryStudy)).items[0];
+  assert.equal(view.version,4);
+  assert.equal(view.pendingStages[0].title,'精听');
+  assert.equal(view.pendingTasks.length,3);
+  const shared=(await tool(token,'get_study_session',queryStudy)).items[0];
+  assert.equal(shared.recentActivities[0].minutes,12);
+  assert.ok(!Object.hasOwn(shared,'pendingStages'));
+  const hidden=(await tool(reader,'get_study_session',queryStudy)).items[0];
+  assert.ok(!Object.hasOwn(hidden,'recentActivities')&&!Object.hasOwn(hidden,'pendingTasks'));
+  const finishStudy={...queryStudy,version:4,action:'COMPLETE',requestId:randomUUID()};
+  assert.equal((await run('change_study_session',finishStudy)).state,'COMPLETED');
+  assert.equal((await receiptFor(finishStudy.requestId)).operation,'studyChange');
+  await tool(token,'change_study_session',{...resume,version:5,requestId:randomUUID()},true);
+  assert.equal((await tool(token,'get_study_session')).items.length,0);
+  assert.equal((await run('get_study_session',{state:'COMPLETED'})).items[0].resourceId,book.id);
+  const againStudy=await run('start_study_session',{...beginStudy,requestId:randomUUID()});
+  assert.equal((await run('change_study_session',{sessionId:againStudy.id,version:1,action:'ABANDON',requestId:randomUUID()})).state,'ABANDONED');
   const duplicate={requestId:randomUUID(),eventId:listened.eventId,date,type:'podcast',minutes:12};
   await run('record_learning_activity',duplicate,true);
   await tool(token,'record_learning_activity',duplicate,true);
@@ -205,7 +219,7 @@ try {
   assert.equal(daily.entries[0].openCount,3);
   assert.deepEqual(daily.entries[0].pending.map(t=>t.title),['整理生词','跟读']);
   assert.equal(daily.hasMore,false);
-  assert.deepEqual((await run('get_learning_context',{scenario:'DAILY_PLAN',date:'2025-03-11'})).entries,[]);
+  assert.deepEqual((await tool(token,'get_learning_context',{scenario:'DAILY_PLAN',date:'2025-03-11'})).entries,[]);
   const listening=await run('get_learning_context',{scenario:'LISTENING'});
   assert.equal(listening.entries[0].id,book.id);
   assert.equal(listening.entries[0].pending[0].title,'精听');
@@ -215,7 +229,7 @@ try {
   const report=await tool(token,'get_learning_context',{scenario:'LEARNING_REPORT',date});
   assert.deepEqual(report.groups,[{type:'podcast',events:3,knownMinutes:12,unknownDuration:1}]);
   assert.equal(report.source,'PLUGIN_ACTIVITIES');
-  await run('get_learning_context',{scenario:'LEARNING_REPORT'},true);
+  await tool(token,'get_learning_context',{scenario:'LEARNING_REPORT'},true);
   const limited=readCatalog.find(t=>t.name==='get_learning_context');
   assert.ok(!JSON.stringify(limited.inputSchema).includes('DAILY_PLAN'));
   const advise={requestId:randomUUID(),attemptId:first.attempt.attemptId,advice:'再练一次长短音。'};

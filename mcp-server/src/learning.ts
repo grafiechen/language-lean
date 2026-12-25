@@ -64,18 +64,25 @@ export function registerLearning(server:McpServer,allowed:string[],
   const refs:Record<string,z.ZodType>={};
   if(allowed.includes("plans:read"))refs.planId=id.optional();
   if(allowed.includes("resources:read"))refs.resourceId=id.optional();
+  const detail:Record<string,z.ZodType>={};
+  const pending=z.array(z.object({id,title,state:z.string()})).max(30).optional();
+  if(allowed.includes("plans:read"))Object.assign(detail,{planVersion:version.optional(),pendingTasks:pending});
+  if(allowed.includes("resources:read"))Object.assign(detail,{resourceVersion:version.optional(),pendingStages:pending});
+  if(allowed.includes("activities:read"))Object.assign(detail,{
+    recentActivities:z.array(z.object({eventId:id,date:day,type,minutes:z.int().optional()})).max(5).optional(),
+    hasMoreActivities:z.boolean().optional()});
   const studyReceipt=receipt.extend({state:studyState,version});
   tool("start_study_session","studyStart",["sessions:write"],"新建跨客户端学习会话。先查未结束会话，按授权可关联计划和教材。不会创建读音题或完成任务。",
     {scenario,...refs},studyReceipt,true);
-  tool("get_study_session","studyList",["sessions:read"],"查询跨端学习会话，默认显示进行中和暂停的会话，每页10条。按 sessionId 读取时不传状态或分页。按授权返回计划与教材引用。",
+  tool("get_study_session","studyList",["sessions:read"],"查询跨端学习会话，默认显示进行中和暂停的会话，每页10条。按 sessionId 读取时不传状态或分页。详情按授权返回当前未结任务、剩余阶段和最近5次关联活动。",
     {sessionId:id.optional(),state:studyState.optional(),...page},
-    list(z.object({sessionId:id,scenario,state:studyState,version,updatedAt:z.iso.datetime(),...refs})));
+    list(z.object({sessionId:id,scenario,state:studyState,version,updatedAt:z.iso.datetime(),...refs,...detail})));
   tool("change_study_session","studyChange",["sessions:read","sessions:write"],"暂停、恢复、完成或放弃跨端会话。完成与放弃不可撤回，不改变关联任务、教材或单独的读音练习。",
     {sessionId:id,version,action:z.enum(["PAUSE","RESUME","COMPLETE","ABANDON"])},studyReceipt,true);
   tool("get_learning_receipt","receipt",["learning:read"],
     "按原 requestId 查询当前连接的计划、任务、教材、活动或评价回执。NOT_RECORDED 仅限本连接，UNAVAILABLE 表示旧回执无法核验。请核对历史，勿换编号重复提交。",
     {requestId:id},z.object({requestId:id,status:z.enum(["SAVED","NOT_RECORDED","UNAVAILABLE"]),
-      operation:z.enum(["studyStart","studyChange","savePlan","task","createResource","activity","assess"]).optional(),id:id.optional(),version:version.optional()}));
+      operation:z.enum(["studyStart","studyChange","savePlan","task","createResource","activity","assess"]).optional(),id:id.optional(),sessionVersion:version.optional(),version:version.optional()}));
   tool("get_learning_profile","profile",["profile:read"],"查询已同步的日语学习时区和已配置的每日额度。",{},
     z.object({language:z.literal("ja"),timezone:z.string(),quotas:z.object({
       words:z.int().optional(),sentences:z.int().optional(),wordCards:z.int().optional(),sentenceCards:z.int().optional()
@@ -95,10 +102,12 @@ export function registerLearning(server:McpServer,allowed:string[],
   const canRead=allowed.includes("resources:read"),canChange=canRead&&allowed.includes("resources:write");
   const fields:z.ZodRawShape=canChange?{...event,...attached,version:version.optional()}:
     canRead?{...event,resourceId:id.optional()}:event;
+  const link=allowed.includes("sessions:read")&&allowed.includes("sessions:write");
   tool("record_learning_activity","activity",["activities:write"],
-    "记录用户实际报告的学习活动。每个事件用独立 eventId，未知时长省略。勿重复记录 Sites 已投递的内容。"+
+    "记录用户实际报告的学习活动。每个事件用独立 eventId，未知时长省略。勿重复记录 Sites 已投递的内容。关联活动中会话时同时传 sessionId 和 sessionVersion，教材版本另传 version。"+
     (canChange?"更新阶段时同时提供 resourceId、version 与实际完成的阶段 ID 数组 completedStages。":""),
-    fields,receipt,true);
+    link?{...fields,sessionId:id.optional(),sessionVersion:version.optional()}:fields,
+    receipt.extend({sessionVersion:version.optional()}),true);
   tool("get_learning_history","history",["activities:read"],"查询插件记录的学习活动，首尾含当日，最多90天，每页20项。",{
     from:day,to:day,...page},list(z.object({...event,...attached})));
   tool("record_ai_assessment","assess",["practice:read","assessment:write"],

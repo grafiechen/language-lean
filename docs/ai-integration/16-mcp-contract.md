@@ -7,7 +7,13 @@
 - start_study_session 需 sessions:write，传 requestId、scenario 和可选 planId、resourceId。关联计划需 plans:read，关联教材需 resources:read。场景为 DAILY_PLAN、DAILY_PRACTICE、VOCABULARY、GRAMMAR、LISTENING、SPEAKING、REVIEW 或 LEARNING_REPORT。同账户相同场景与关联 ID 组合只允许一条未结束会话。
 - get_study_session 需 sessions:read。默认列出进行中或暂停的会话，按最近更新时间分页，每页 10 条，offset 从 0 开始。可按 state 筛选或单独指定 sessionId。未授权计划或教材读取时隐藏相应 ID。
 - change_study_session 需 sessions:read、sessions:write，传 requestId、sessionId、version、action。PAUSE 从 ACTIVE 转 PAUSED，RESUME 反向恢复，COMPLETE 和 ABANDON 分别转入 COMPLETED 和 ABANDONED 终态。写入返回 id、version、state、requestId、status。旧版本冲突时重新查详情。相同请求重试返回原回执，不能据此推断最新版本。
-- V32 仅负责会话生命周期和计划、教材引用。完成会话不自动完成任务、阶段或单独的汉字读音练习。关联活动、待办和批量保存尚待实现。当前 SESSION_RESUME 仍仅恢复读音练习，通用会话需显式调用 get_study_session。
+- V32 仅负责会话生命周期和计划、教材引用。完成会话不自动完成任务、阶段或单独的汉字读音练习。V33 支持活动关联与当前待办查询，独立待办和批量保存尚待实现。当前 SESSION_RESUME 仍仅恢复读音练习，通用会话需显式调用 get_study_session。
+
+### 关联活动与跨端待办
+
+record_learning_activity 可同时传 sessionId、sessionVersion，另需 sessions:read 和 sessions:write。仅 ACTIVE 且版本一致时可写。会话绑定教材后需传相同 resourceId 并具备 resources:read。教材阶段更新用 version，会话用 sessionVersion。成功后返回新 sessionVersion，同一请求重试返回原回执。活动、阶段、事件、成功审计、会话版本、关联和回执同事务提交。旧版无会话调用保持独立。
+
+get_study_session 按 sessionId 查详情时，按权限提供 planVersion 和 pendingTasks、resourceVersion 和 pendingStages。待办来自关联对象最新版本，即使会话已结束也不能视为结束时的历史快照。有 activities:read 时返回 recentActivities 和 hasMoreActivities。最多五条，按会话写入顺序倒序，仅含事件 ID、日期、类型和已填分钟数。无对应权限时整个区块省略。列表不含这些详情。
 
 ## 跨会话恢复
 
